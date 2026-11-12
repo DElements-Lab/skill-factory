@@ -1,0 +1,31 @@
+{
+  "owner": "ithelpdesk-delements",
+  "targets": {
+    "it": "IT-skills",
+    "tiktok": "MKT-Tiktok-Skills",
+    "shopee": "MKT-Shopee-Skills",
+    "content": "MKT-Content-Skills",
+    "common": "Common-Skills"
+  },
+  "autoGroup": "auto",
+  "installAgent": "system_coder",
+  "rejectedFile": "config/rejected-repos.txt",
+  "routingFile": "config/routing.tsv",
+  "rulesFile": "config/rules.tsv",
+  "allowedMetadataKeys": ["version", "author"],
+  "allowedCodeLanguages": ["text", "txt", "json", "yaml", "yml", "csv", "markdown", "md", "mermaid"],
+  "agents": { "reviewer": "skill_reviewer", "sandbox": "skill_sandbox" },
+  "review": { "batchSize": 1, "thinking": "off" },
+  "prompts": { "reviewer": "prompts/reviewer.md", "sandbox": "prompts/sandbox.md" },
+  "git": {
+    "branch": "main",
+    "tokenFile": "~/.config/harness-mirror/github-write-token",
+    "askpass": "~/skills-sync/bin/askpass.sh",
+    "user": "skill-factory-bot",
+    "email": "skill-factory-bot@users.noreply.github.com"
+  },
+  "validator": "~/skills-sync/bin/validate-skills.mjs",
+  "maxNewSkillsPerDay": 5,
+  "pauseFile": "~/.config/skill-factory/PAUSE",
+  "stateFile": "~/.local/state/skill-factory/published.jsonl"
+}

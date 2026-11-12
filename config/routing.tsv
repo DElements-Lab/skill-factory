@@ -1,0 +1,7 @@
+# <target><TAB><regex, case-insensitive>. Checked against a skill's name, description and headings.
+# One department matching sends the skill there; two or more send it to "common"; none leaves it to the AI.
+# Adding a department = adding a target in factory.json and a line here.
+it	\b(security|cyber|pentest|vulnerab\w*|siem|forensic\w*|malware|database|sql|postgres\w*|mysql|mongodb|redis|payment gateway|paygate|devops|kubernetes|infrastructure|backend)\b|bảo mật|an ninh mạng|an toàn thông tin|cơ sở dữ liệu|cổng thanh toán|hạ tầng
+shopee	\bshopee\b
+tiktok	\btiktok\b|\blive ?stream\w*
+content	\b(video editing|premiere|after effects|capcut|canva|copywriting|content creation|content calendar)\b|biên tập video|viết nội dung
