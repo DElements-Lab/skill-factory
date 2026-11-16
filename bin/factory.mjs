@@ -3,7 +3,7 @@
 // Default is a dry run: review, sandbox and the release commit are prepared and shown, nothing is pushed.
 // With --publish, what it decided about skills select-skills staged goes back to select-skills' state (lib/state.mjs).
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
-import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo } from "../lib/publish.mjs";
+import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -163,30 +163,16 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
     if (elsewhere.length) c.status = `refused-name-used-in-${elsewhere.join(",")}`;
     return !elsewhere.length;
   });
-  for (const target of new Set(batch.map((c) => c.target))) {
-    const group = batch.filter((c) => c.target === target);
-    let result;
-    try {
-      result = await publishRepo(git, {
-        owner: config.owner, repo: config.targets[target], branch: config.git.branch, group: config.autoGroup, agent: config.installAgent,
-        skills: group.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
-        user: config.git.user, email: config.git.email, dryRun: !publish,
-      });
-    } catch (err) {
-      // Validator refusal or git failure for this repo: its skills are errors, the other repos still go out.
-      for (const c of group) [c.status, c.notes] = ["error-publish", [...c.notes, `publish ${config.targets[target]}: ${short(err)}`]];
-      continue;
-    }
-    releases.push(result);
-    for (const c of group) {
-      c.status = result.added.includes(c.slug) ? (publish ? "released" : "ready-dry-run") : "skipped-already-in-repo";
-      if (c.status === "released") c.tag = result.tag;
-    }
-    if (publish && result.pushed) {
-      mkdirSync(dirname(stateFile), { recursive: true });
-      for (const slug of result.added) appendFileSync(stateFile, `${JSON.stringify({ date, slug, repo: result.repo, tag: result.tag })}\n`);
-    }
-  }
+  // Validator refusal or git failure for a repo: one commit per skill, so only the skill that fails is an error; the
+  // other repos still go out.
+  releases.push(...await releaseSkills(batch, {
+    repoOf: (c) => config.targets[c.target], publish, stateFile, date,
+    publishOne: (repo, cs) => publishRepo(git, {
+      owner: config.owner, repo, branch: config.git.branch, group: config.autoGroup, agent: config.installAgent,
+      skills: cs.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
+      user: config.git.user, email: config.git.email, dryRun: !publish,
+    }),
+  }));
 }
 
 // Outcomes for select-skills: released and refused close a candidate, deferred and errors let it be selected again.
@@ -203,7 +189,17 @@ for (const c of candidates) {
   if (!c.review.pass) console.log(`  reviewer: ${c.review.reasons.join(" | ")}`);
   for (const t of (c.sandbox?.calls ?? []).filter((x) => !x.ok)) console.log(`  sandbox refused: ${t.name} ${t.detail}`);
 }
-for (const r of releases) console.log(`release ${r.repo}: ${r.added.length ? `${r.added.join(", ")} as ${r.tag}` : "nothing new"}${r.pushed ? " (pushed)" : " (dry run, not pushed)"}`);
+for (const r of releases) {
+  const as = r.tag ?? (r.pushed ? "no tag (tag push failed)" : "no tag");
+  console.log(`release ${r.repo}: ${r.added.length ? `${r.added.join(", ")} as ${as}` : "nothing new"}${r.pushed ? " (pushed)" : " (dry run, not pushed)"}`);
+}
+// Released but not tagged: the Macs install it only at the repo's next tag. Exit 3 (2 is a usage error) so the
+// scheduled run reports it; running the same staged dir again would only refuse these skills as already in the repo.
+const untagged = releases.filter((r) => r.pushed && !r.tag);
+if (untagged.length) {
+  console.error(`WARNING tag push failed for ${untagged.map((r) => `${r.repo} (${r.added.join(", ")})`).join("; ")}: released, not installed until the next Ver tag`);
+  process.exitCode = 3;
+}
 if (selectState) {
   const tally = Object.entries(Object.groupBy(outcomes.lines, (l) => l.result)).map(([k, v]) => `${k} ${v.length}`).join(", ") || "none";
   console.log(`select-skills outcomes: ${tally}${publish ? ` recorded in ${selectState}` : " (dry run, not recorded)"}`

@@ -59,8 +59,14 @@ a repository without a licence text (a NOTICE alone is not one), or whose file f
 `stateFile` (JSON lines, `lib/state.mjs`); use it only for real runs. `factory.mjs --publish` appends an outcome per
 skill it decided on (`--sources` names that state file): released or refused closes the candidate for good; deferred
 (daily limit, pause) or an error lets the next run select it again, ahead of new candidates, until `select.maxErrors`
-errors. A selection without an outcome counts as on its way for `select.inFlightDays` days (not selected again, uses up
+errors. Those close it only for `select.errorCooldownDays` after the latest error (a gateway or GitHub outage must not
+shut a good skill out for ever); it then gets one more try, and one more error closes it for another cooldown.
+A selection without an outcome counts as on its way for `select.inFlightDays` days (not selected again, uses up
 room), then as lost: one error, and free again. A factory step that fails (review turn, sandbox, validator, push) marks
-its skills as errors instead of stopping the run. Nothing is selected while the pause file exists. `select-report.json` `state` counts closed, in-flight and retried candidates.
+its skills as errors instead of stopping the run. When a repo's commit fails (validator, git), its skills are published
+again one at a time, so only the skill that fails is an error. A push that fails on this side counts as done when the
+remote branch tip is the commit. Once the commit is pushed the skills are released even if the `Ver*` tag fails to push
+(the report warns and `factory.mjs` exits 3; 2 is a usage error): the repo's next tag points past that commit, and the Macs install
+them then. Nothing is selected while the pause file exists. `select-report.json` `state` counts closed, in-flight and retried candidates.
 `<new-dir>/factory-report-<run>.json` keeps the reviewer's raw replies, the sandbox tool calls and each release.
 Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is `maxNewSkillsPerDay` in `config/factory.json`.

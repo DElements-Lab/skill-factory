@@ -24,6 +24,6 @@
     "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
   },
   "dedup": { "duplicateAt": 0.8, "similarShown": 3 },
-  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2 },
+  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14 },
   "stateFile": "~/.local/state/skill-factory/sources.jsonl"
 }

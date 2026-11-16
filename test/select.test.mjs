@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, createVerify, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -213,19 +213,36 @@ test("state: factory outcomes close or free a candidate, selections wait in flig
     sel("stale", "2026-11-13", "20261113000000"), sel("stale", "2026-11-15", "20261115000000"), out("stale", "deferred", "20261113000000"),
     sel("stale-final", "2026-11-13", "20261113000000"), sel("stale-final", "2026-11-15", "20261115000000"), out("stale-final", "refused", "20261113000000"),
     out("unrecorded", "released"), // the factory released a dry-run selection
+    // Three errors 25 days ago: the cooldown is over, one more try; failing that try closes it for another cooldown.
+    sel("cooled", "2026-10-20"), { ...out("cooled", "error"), date: "2026-10-20" }, { ...out("cooled", "error"), date: "2026-10-21" },
+    { ...out("cooled", "error"), date: "2026-10-22" },
+    sel("cooled-again", "2026-10-20"), out("cooled-again", "error"), out("cooled-again", "error"), out("cooled-again", "error"),
+    sel("cooled-again", "2026-11-15"), { ...out("cooled-again", "error"), date: "2026-11-15" },
+    sel("cooled-final", "2026-10-01"), out("cooled-final", "error"), out("cooled-final", "error"), out("cooled-final", "refused"),
+    sel("undated", "someday"), out("undated", "error"), out("undated", "error"), out("undated", "error"), // no date to count from
+    // One error with a broken date keeps it closed even though the others are old enough.
+    sel("mixed-dates", "2026-10-01"), { ...out("mixed-dates", "error"), date: "2026-10-01" }, { ...out("mixed-dates", "error"), date: "2026-10-02" },
+    { ...out("mixed-dates", "error"), date: "2026-13-01" },
+    sel("day-13", "2026-11-03"), out("day-13", "error"), out("day-13", "error"), out("day-13", "error"), // reopens tomorrow
+    sel("day-14", "2026-11-02"), out("day-14", "error"), out("day-14", "error"), out("day-14", "error"), // reopens today
     { kind: "outcome", result: "maybe", ...at("x") }, { kind: "candidate", status: "selected" }, { kind: "note" },
   ];
-  const { keys, ignored } = candidateStates(lines, { maxErrors: 3, inFlightDays: 2, today: "2026-11-16" });
+  const { keys, ignored } = candidateStates(lines, { maxErrors: 3, inFlightDays: 2, errorCooldownDays: 14, today: "2026-11-16" });
   const view = (n) => {
     const s = keys.get(stateKey("acme/pack", `skills/${n}/SKILL.md`, blob));
     return [s.closed, s.inFlight, s.last, s.errors];
   };
   assert.deepEqual(Object.fromEntries(["released", "refused", "deferred", "errors", "one-error", "waiting", "lost", "lost-thrice", "bad-date",
-    "stale", "stale-final", "unrecorded"].map((n) => [n, view(n)])), {
+    "stale", "stale-final", "unrecorded", "cooled", "cooled-again", "cooled-final", "undated", "mixed-dates", "day-13", "day-14"].map((n) => [n, view(n)])), {
     released: [true, false, "released", 0], refused: [true, false, "refused", 0], deferred: [false, false, "deferred", 0],
     errors: [true, false, "error", 3], "one-error": [false, false, "error", 1], waiting: [false, true, null, 0], lost: [false, false, null, 1],
     "lost-thrice": [true, false, null, 3], "bad-date": [false, false, null, 1], stale: [false, true, null, 1], "stale-final": [true, false, null, 1],
-    unrecorded: [true, false, "released", 0] });
+    unrecorded: [true, false, "released", 0], cooled: [false, false, "error", 3], "cooled-again": [true, false, "error", 4],
+    "cooled-final": [true, false, "refused", 2], undated: [true, false, "error", 3], "mixed-dates": [true, false, "error", 3],
+    "day-13": [true, false, "error", 3], "day-14": [false, false, "error", 3] });
+  const reopens = (n) => keys.get(stateKey("acme/pack", `skills/${n}/SKILL.md`, blob)).reopensOn;
+  assert.deepEqual(["errors", "lost-thrice", "cooled", "cooled-again", "cooled-final", "undated", "mixed-dates", "day-13", "day-14"].map(reopens),
+    ["2026-11-30", "2026-11-24", null, "2026-11-29", null, null, null, "2026-11-17", null]);
   assert.equal(ignored, 3);
 
   assert.deepEqual(["released", "refused-by-reviewer", "refused-name-used-in-IT-skills", "skipped-already-in-repo", "deferred-daily-limit",
@@ -448,6 +465,24 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, --record, t
     const copyErr = await withToken("copy", join(dir, "read-token"), tokenConfig);
     assert.match(copyErr, /holds the same token as git.tokenFile/);
     assert.doesNotMatch(copyErr, /aaaaaaaa/);
+    // A write token in a folder this user may not enter cannot have been copied or linked by this user: noted, and the
+    // run goes on (it is still paused, so it selects nothing). Folder permissions mean nothing on Windows or to root.
+    if (process.platform !== "win32" && process.getuid?.() !== 0) {
+      const locked = join(dir, "locked");
+      mkdirSync(locked);
+      writeFileSync(join(locked, "github-write-token"), `ghp_${"b".repeat(36)}`);
+      const lockedConfig = join(dir, "factory-locked.json");
+      writeFileSync(lockedConfig, JSON.stringify({ ...factory, stateFile: join(dir, "published.jsonl"),
+        git: { ...factory.git, tokenFile: join(locked, "github-write-token") } }));
+      chmodSync(locked, 0o000);
+      try {
+        const { stderr } = await run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", join(dir, "locked-run"), "--library", library,
+          "--sources", writeSources("locked", { github: { tokenFile: join(dir, "read-token") } }), "--config", lockedConfig]);
+        assert.match(stderr, /not reachable \(EACCES\), not compared/);
+      } finally {
+        chmodSync(locked, 0o700);
+      }
+    }
   } finally {
     server.close();
   }

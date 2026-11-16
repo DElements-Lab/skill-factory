@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { parseJsonOutput, removeSkill } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { judgeTrajectory, runSandbox } from "../lib/sandbox.mjs";
-import { ensureAssignment, nextTag, publishedOn, slugsIn } from "../lib/publish.mjs";
+import { ensureAssignment, nextTag, publishedOn, publishGroup, publishRepo, releaseSkills, slugsIn } from "../lib/publish.mjs";
+import { outcomeLines } from "../lib/state.mjs";
 import { findDuplicates } from "../lib/dedup.mjs";
 
 const targets = ["it", "tiktok", "shopee", "content", "common"];
@@ -164,4 +165,87 @@ test("release helpers: next tag, assignment line, daily count, names in a repo",
   writeFileSync(join(repo, "skills/top-skill/SKILL.md"), "x");
   assert.deepEqual([...slugsIn(repo)].sort(), ["grouped-skill", "not-a-skill-dir", "top-skill"]);
   assert.ok(readFileSync(state, "utf8").length > 0);
+});
+
+test("release: a tag that fails to push after the commit is out still releases the skills", async () => {
+  const skill = join(tmp("sf-skill-"), "demo-skill");
+  mkdirSync(skill);
+  writeFileSync(join(skill, "SKILL.md"), "x");
+  const validator = join(tmp("sf-validator-"), "ok.mjs");
+  writeFileSync(validator, "");
+  const calls = [];
+  const clones = [];
+  const git = (failOn, remoteTip = "") => async (args) => {
+    calls.push(args.join(" "));
+    if (args[0] === "clone") clones.push(args.at(-1));
+    if (args.join(" ").includes(failOn)) throw new Error(`git ${args[0]} failed: remote said no`);
+    return { "tag -l": "Ver1.0.4\n", "rev-parse HEAD": "abc123\n", "ls-remote origin": remoteTip }[args.slice(0, 2).join(" ")] ?? "";
+  };
+  const p = { owner: "acme", repo: "IT-skills", branch: "main", group: "auto", agent: "system_coder", skills: [{ slug: "demo-skill", dir: skill }],
+    validator, node: process.execPath, user: "bot", email: "bot@example.com", dryRun: false };
+  const tagFailed = await publishRepo(git("origin Ver1.0.5"), p);
+  assert.deepEqual([tagFailed.added, tagFailed.tag, tagFailed.pushed], [["demo-skill"], null, true]);
+  assert.match(tagFailed.tagError, /remote said no/);
+  assert.ok(calls.includes("push --quiet origin HEAD:main") && calls.includes("tag Ver1.0.5"));
+  // The commit push failed and the remote tip is something else: not out, an error the caller may retry.
+  await assert.rejects(publishRepo(git("HEAD:main", "fff999\trefs/heads/main\n"), p), /remote said no/);
+  // The push "failed" on this side but the remote took the commit: released and tagged as usual.
+  const tookIt = await publishRepo(git("HEAD:main", "abc123\trefs/heads/main\n"), p);
+  assert.deepEqual([tookIt.tag, tookIt.pushed, tookIt.tagError], ["Ver1.0.5", true, undefined]);
+  assert.equal((await publishRepo(git("no-such-arg"), p)).tag, "Ver1.0.5");
+  assert.equal(clones.length, 4);
+  assert.ok(clones.every((d) => !existsSync(d)), "the checkouts are removed");
+});
+
+test("release: statuses, notes, tags and the daily-limit file across repos, failing skills and a failed tag", async () => {
+  const skill = (slug, target) => ({ slug, target, status: "staged", notes: [] });
+  const skills = [skill("good", "it"), skill("bad", "it"), skill("fine", "it"), skill("untagged", "common"), skill("old", "common")];
+  const publishOne = async (repo, cs) => {
+    const slugs = cs.map((c) => c.slug);
+    if (slugs.includes("bad")) throw new Error("validator refused bad");
+    const added = slugs.filter((s) => s !== "old");
+    return repo === "Common-Skills" ? { repo, added, skipped: [{ slug: "old" }], tag: null, pushed: true, tagError: "git push failed: tag rule" }
+      : { repo, added, skipped: [], tag: `Ver1.0.${added.length}`, pushed: true };
+  };
+  const stateFile = join(tmp("sf-release-"), "state", "published.jsonl");
+  const repoOf = (c) => ({ it: "IT-skills", common: "Common-Skills" })[c.target];
+  const releases = await releaseSkills(skills, { repoOf, publishOne, publish: true, stateFile, date: "2026-11-16" });
+  assert.deepEqual(skills.map((c) => [c.slug, c.status, c.tag ?? null]), [["good", "released", "Ver1.0.1"], ["bad", "error-publish", null],
+    ["fine", "released", "Ver1.0.1"], ["untagged", "released", null], ["old", "skipped-already-in-repo", null]]);
+  assert.match(skills[1].notes.join(" "), /published one by one after: validator refused bad.*publish IT-skills: validator refused bad/);
+  assert.match(skills[0].notes.join(" "), /published one by one/);
+  assert.match(skills[3].notes.join(" "), /tag push failed \(git push failed: tag rule\); the next Ver tag of Common-Skills carries it/);
+  assert.deepEqual(releases.map((r) => [r.repo, r.added]), [["IT-skills", ["good"]], ["IT-skills", ["fine"]], ["Common-Skills", ["untagged"]]]);
+  assert.equal(publishedOn(stateFile, "2026-11-16"), 3); // the untagged skill counts against the daily limit
+  assert.deepEqual(readFileSync(stateFile, "utf8").trim().split("\n").map((l) => JSON.parse(l).tag), ["Ver1.0.1", "Ver1.0.1", null]);
+  const lines = outcomeLines(skills.map((c) => ({ ...c, upstream: { repo: "acme/pack", path: `skills/${c.slug}/SKILL.md`, blob: "c".repeat(40) } })),
+    { date: "2026-11-16", run: "20261116010000" }).lines;
+  assert.deepEqual(lines.map((l) => [l.name, l.result, "tag" in l]), [["good", "released", true], ["bad", "error", false], ["fine", "released", true],
+    ["untagged", "released", false], ["old", "refused", false]]);
+
+  const dry = [skill("a", "it")];
+  const dryState = join(tmp("sf-release-"), "published.jsonl");
+  await releaseSkills(dry, { repoOf, publish: false, stateFile: dryState, date: "2026-11-16",
+    publishOne: async (repo, cs) => ({ repo, added: cs.map((c) => c.slug), skipped: [], tag: "Ver1.0.9", pushed: false }) });
+  assert.deepEqual([dry[0].status, dry[0].tag, existsSync(dryState)], ["ready-dry-run", undefined, false]);
+});
+
+test("release: a failing group is published one skill at a time, only the failing skill is an error", async () => {
+  const tries = [];
+  const publishOne = async (skills) => {
+    tries.push(skills.join("+"));
+    if (skills.includes("bad")) throw new Error("validator refused bad");
+    return { added: skills };
+  };
+  const mixed = await publishGroup(publishOne, ["good", "bad", "fine"]);
+  assert.deepEqual(tries, ["good+bad+fine", "good", "bad", "fine"]);
+  assert.deepEqual(mixed.done.map((d) => d.skills), [["good"], ["fine"]]);
+  assert.deepEqual(mixed.failed.map((f) => [f.skill, f.error.message]), [["bad", "validator refused bad"]]);
+  assert.match(mixed.groupError.message, /refused bad/);
+
+  tries.length = 0;
+  const alone = await publishGroup(publishOne, ["bad"]);
+  assert.deepEqual([tries, alone.done, alone.failed.length, alone.groupError], [["bad"], [], 1, null]);
+  const fine = await publishGroup(publishOne, ["a", "b"]);
+  assert.deepEqual([fine.done.map((d) => d.skills), fine.failed, fine.groupError], [[["a", "b"]], [], null]);
 });

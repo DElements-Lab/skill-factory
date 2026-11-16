@@ -65,7 +65,7 @@ function loadSources(path) {
   need(!s.corpus.targetRepos || typeof s.github.tokenFile === "string", "corpus.targetRepos needs github.tokenFile (the repos are private)");
   need(s.dedup && s.dedup.duplicateAt > 0 && s.dedup.duplicateAt <= 1 && count(s.dedup.similarShown), "dedup");
   need(s.select && ["perTarget", "unrouted", "perSourceRepo", "maxPerRun"].every((k) => count(s.select[k]))
-    && positive(s.select.maxErrors) && positive(s.select.inFlightDays), "select");
+    && positive(s.select.maxErrors) && positive(s.select.inFlightDays) && positive(s.select.errorCooldownDays) && s.select.errorCooldownDays <= 3650, "select");
   need(typeof s.stateFile === "string" && s.stateFile, "stateFile");
   return s;
 }
@@ -92,8 +92,13 @@ function loadToken(tokenFile, writeTokenFile) {
   const token = readFileSync(path, "utf8").trim();
   if (!GITHUB_TOKEN_RE.test(token)) die(`${tokenFile}: does not look like a GitHub token (value not shown)`);
   // The same file under another name (link) by device and inode; a copy by content. A write token this user cannot
-  // read cannot have been copied by this user either, so it is only noted.
-  const writeStat = writePath ? statSync(writePath, { throwIfNoEntry: false }) : null;
+  // read (or reach: a folder it may not enter) cannot have been copied or linked by this user either, so it is only noted.
+  let writeStat = null;
+  try {
+    writeStat = writePath ? statSync(writePath, { throwIfNoEntry: false }) ?? null : null;
+  } catch (err) {
+    console.error(`note: ${writeTokenFile} not reachable (${err.code ?? "error"}), not compared`);
+  }
   if (writeStat) {
     const readStat = statSync(path);
     let writeText = "";
@@ -245,7 +250,8 @@ try {
       const c = { key: stateKey(slug, s.path, s.sha), repo: slug, path: s.path, blob: s.sha, commit: r.listing.commit, licence: r.info.licence,
         videoIds: r.videoIds, similar: [], status: "listed" };
       const before = known.keys.get(c.key);
-      if (before?.closed) [c.status, c.reason] = ["skipped-decided-before", before.final ? `factory: ${before.final}` : `${before.errors} factory errors`];
+      if (before?.closed) [c.status, c.reason] = ["skipped-decided-before", before.final ? `factory: ${before.final}`
+        : `${before.errors} factory errors${before.reopensOn ? `, tried again from ${before.reopensOn}` : ""}`];
       else if (before?.inFlight) [c.status, c.reason] = ["skipped-in-flight", `selected ${before.lastSelected.date}, no factory outcome yet`];
       else if (!s.plainPath) [c.status, c.reason] = ["refused-path", "path holds characters other than letters, digits and ._@+/-"];
       else if (!s.standalone) [c.status, c.reason] = ["refused-not-standalone", `${s.otherFiles} other files in its folder`];
