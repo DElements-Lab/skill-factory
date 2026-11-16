@@ -4,4 +4,4 @@
 it	\b(security|cyber|pentest|vulnerab\w*|siem|forensic\w*|malware|database|sql|postgres\w*|mysql|mongodb|redis|payment gateway|paygate|devops|kubernetes|infrastructure|backend)\b|bảo mật|an ninh mạng|an toàn thông tin|cơ sở dữ liệu|cổng thanh toán|hạ tầng
 shopee	\bshopee\b
 tiktok	\btiktok\b|\blive ?stream\w*
-content	\b(video editing|premiere|after effects|capcut|canva|copywriting|content creation|content calendar)\b|biên tập video|viết nội dung
+content	\b(video editing|premiere|after effects|capcut|canva|copywriting|copy editing|content creation|content calendar|content strategy|seo|search engine optimi[sz]ation|marketing|ad creatives?|landing pages?|email campaigns?|social media)\b|biên tập video|viết nội dung|tiếp thị

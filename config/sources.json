@@ -17,12 +17,13 @@
   "licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"],
   "maxIdleDays": 365,
   "maxSkillBytes": 262144,
+  "maxLicenceBytes": 32768,
   "standaloneIgnore": ["README.md", "LICENSE", "LICENSE.md", "LICENSE.txt"],
   "corpus": {
     "targetRepos": true,
     "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
   },
   "dedup": { "duplicateAt": 0.8, "similarShown": 3 },
-  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20 },
+  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2 },
   "stateFile": "~/.local/state/skill-factory/sources.jsonl"
 }

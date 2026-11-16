@@ -7,6 +7,13 @@
     "content": "MKT-Content-Skills",
     "common": "Common-Skills"
   },
+  "departments": {
+    "it": "IT staff: backend and database engineering, payment gateways, security and incident response, infrastructure and DevOps, data work.",
+    "tiktok": "MKT TikTok staff: TikTok Shop listings and orders, livestream selling (scripts, run sheets, hosting), TikTok short videos and ads.",
+    "shopee": "MKT Shopee staff: Shopee shop listings and product content, promotions and vouchers, buyer chat, shop performance reports.",
+    "content": "MKT Content staff: content for all channels: video editing, design, copywriting, content calendars, SEO, marketing plans.",
+    "common": "Work that two or more of the departments above do in the same way."
+  },
   "autoGroup": "auto",
   "installAgent": "system_coder",
   "rejectedFile": "config/rejected-repos.txt",
@@ -25,7 +32,7 @@
     "email": "skill-factory-bot@users.noreply.github.com"
   },
   "validator": "~/skills-sync/bin/validate-skills.mjs",
-  "maxNewSkillsPerDay": 5,
+  "maxNewSkillsPerDay": 20,
   "pauseFile": "~/.config/skill-factory/PAUSE",
   "stateFile": "~/.local/state/skill-factory/published.jsonl"
 }

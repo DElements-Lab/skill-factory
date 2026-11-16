@@ -167,6 +167,12 @@ test("every rule and the whole scan stay fast on long hostile input", () => {
 test("routing: one department, several departments, none", () => {
   assert.equal(route({ name: "x", description: "Kiến trúc Cổng Thanh Toán" }, "", routes).target, "it");
   assert.equal(route({ name: "x", description: "Shopee and TikTok livestream ads" }, "", routes).target, "common");
+  // Marketing and SEO packs that name no channel go to MKT Content; naming a channel too makes them shared.
+  for (const d of ["Audit a website for SEO issues", "Write a marketing plan for a launch", "Lập kế hoạch tiếp thị quý"]) {
+    assert.equal(route({ name: "x", description: d }, "", routes).target, "content", d);
+  }
+  assert.equal(route({ name: "x", description: "TikTok Shop SEO for product titles" }, "", routes).target, "common");
+  assert.equal(route({ name: "x", description: "Find the Seoul office address" }, "", routes).target, null, "seo only as a whole word");
   const none = route({ name: "x", description: "Compile intent into a prompt" }, "# Steps", routes);
   assert.deepEqual([none.target, none.method], [null, "needs-ai"]);
 });

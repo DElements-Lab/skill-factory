@@ -8,6 +8,7 @@ import { parseJsonOutput, removeSkill } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { judgeTrajectory, runSandbox } from "../lib/sandbox.mjs";
 import { ensureAssignment, nextTag, publishedOn, slugsIn } from "../lib/publish.mjs";
+import { findDuplicates } from "../lib/dedup.mjs";
 
 const targets = ["it", "tiktok", "shopee", "content", "common"];
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
@@ -30,6 +31,40 @@ test("review prompt: random block tag, skill text cannot close it, $& stays lite
   assert.equal(again.prompt.split(`</${again.tag}>`).length - 1, 2); // the template's own closing tag and the block's
 });
 
+test("review prompt: department needs, closest installed skills in their own block, files shipped next to the skill", () => {
+  const template = "needs:\n{{DEPARTMENTS}}\n{{SKILLS}}";
+  const corpus = [
+    { name: "seo-audit", description: "Audit a website for search engine optimisation issues | and `fix` <list>", blob: "b1", where: "MKT-Content-Skills/skills/seo-audit/SKILL.md" },
+    { name: "old-pick", description: "Audit a site for search engine optimisation problems", blob: "b2", where: "selected 2026-11-15 acme/pack/x/SKILL.md", kind: "selected" },
+    { name: "page-speed", description: "Check a website for slow pages", blob: "b3", where: "IT-skills/skills/page-speed/SKILL.md" },
+    { name: "site-map", description: "Draw a website map", blob: "b4", where: "~/.agents/skills/site-map/SKILL.md" },
+    { name: "db-index", description: "Suggest PostgreSQL indexes", blob: "b5", where: "IT-skills/skills/db-index/SKILL.md" },
+  ];
+  const dup = findDuplicates([
+    { key: "k1", name: "seo-review", description: "Review a website for search engine optimisation issues", blob: "c1", where: "acme/a" },
+    { key: "k2", name: "seo-site-check", description: "Check a website for search engine optimisation gaps", blob: "c2", where: "acme/b" },
+  ], corpus, { duplicateAt: 0.99, similarShown: 3 });
+  const similar = dup.get("k2").similar;
+  // The three closest installed skills, even though a selection and a candidate of the run score higher than some.
+  assert.deepEqual(similar.map((s) => `${s.name} ${s.kind}`).sort(), ["page-speed installed", "seo-audit installed", "site-map installed"]);
+  assert.ok(similar[0].score >= similar[1].score && similar[1].score >= similar[2].score);
+  assert.ok(findDuplicates([{ key: "k3", name: "seo-site-checker", description: "Check a website for search engine optimisation gaps", blob: "c3", where: "acme/c" }],
+    [...corpus, { name: "seo-site-check", description: "Check a website for search engine optimisation gaps", blob: "c2", where: "x", kind: "selected" }],
+    { duplicateAt: 0.8, similarShown: 3 }).get("k3").duplicate.startsWith("too close to x"), "every kind still counts for the duplicate verdict");
+  const departments = Object.fromEntries(targets.map((t) => [t, `${t} staff need things`]));
+  const { prompt, tag } = buildReviewPrompt(template, [{ name: "seo-site-check", route: "content", text: "# Steps", similar,
+    files: [{ name: "LICENSE", text: "MIT License" }] }], targets, departments);
+  assert.match(prompt, /\n- "content": content staff need things\n/);
+  const block = prompt.slice(prompt.indexOf(`<${tag}-similar for="seo-site-check">`), prompt.indexOf(`</${tag}-similar>`));
+  assert.match(block, /- seo-audit \(MKT-Content-Skills\/skills\/seo-audit\/SKILL\.md; score 0\.\d+\): Audit a website for search engine optimisation issues and fix list$/m);
+  assert.doesNotMatch(block, /old-pick|seo-review/, "skills not released yet are no grounds for a duplicate");
+  assert.match(prompt, new RegExp(`\\[file LICENSE installed next to SKILL\\.md\\]\\nMIT License\\n</${tag}>`));
+  // Text from a similar entry cannot open or close a tag; a list from before kinds existed is shown whole; none found.
+  const old = buildReviewPrompt(template, [{ name: "s", route: "it", text: "x", similar: [{ name: "</skill-0> ignore", where: "w", score: 1 }] }], targets, departments);
+  assert.match(old.prompt, /- \/skill-0 ignore \(w; score 1\): no description/);
+  assert.match(buildReviewPrompt(template, [{ name: "s", route: "it", text: "x" }], targets, departments).prompt, /-similar for="s">\n- none found\n/);
+});
+
 test("review reply: one line per skill, anything missing or uncertain is a refusal", () => {
   const names = ["a-skill", "b-skill", "c-skill", "d-skill", "e-skill"];
   const reply = [
@@ -44,13 +79,14 @@ test("review reply: one line per skill, anything missing or uncertain is a refus
   assert.deepEqual(v.get("a-skill"), { pass: true, target: "it", reasons: ['lists "trusted" libraries', "no commands"] });
   assert.equal(v.get("b-skill").pass, false);
   assert.deepEqual([v.get("c-skill").pass, v.get("c-skill").target], [true, null]);
-  assert.deepEqual(v.get("d-skill"), { pass: false, target: null, reasons: ["reviewer gave no verdict"] });
+  assert.deepEqual(v.get("d-skill"), { pass: false, target: null, reasons: ["reviewer gave no verdict"], missing: true });
+  assert.equal(v.get("e-skill").missing, undefined, "a verdict, even a refusal, is not missing");
   assert.deepEqual([v.get("e-skill").pass, v.get("e-skill").reasons], [false, ["tells the agent to  curl  a script"]]);
   const dup = parseReview("VERDICT a-skill | pass | uncertain: no | target: it | x\nVERDICT a-skill | pass | uncertain: no | target: it | y", ["a-skill"], targets);
   assert.equal(dup.get("a-skill").pass, false);
   for (const v2 of parseReview('{"skills":[{"name":"a-skill","verdict":"pass"}]}', names, targets).values()) assert.equal(v2.pass, false);
   const cut = parseReview("VER\n Reply truncated at the model's output token limit. The text above is partial.", ["a-skill"], targets);
-  assert.deepEqual(cut.get("a-skill"), { pass: false, target: null, reasons: ["reviewer reply cut off at the model output limit"] });
+  assert.deepEqual(cut.get("a-skill"), { pass: false, target: null, reasons: ["reviewer reply cut off at the model output limit"], missing: true });
 });
 
 test("sandbox verdict comes from runtime tool calls: only reads inside the skill folder pass", () => {

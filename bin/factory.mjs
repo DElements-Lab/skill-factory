@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Layers 4-6 and release for skills staged by import-manual. Runs on the IT Mac (OpenClaw, trusted validator, bot token).
 // Default is a dry run: review, sandbox and the release commit are prepared and shown, nothing is pushed.
-// Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>]
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+// With --publish, what it decided about skills select-skills staged goes back to select-skills' state (lib/state.mjs).
+// Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
 import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo } from "../lib/publish.mjs";
+import { appendLines, outcomeLines } from "../lib/state.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const die = (msg, code = 1) => {
@@ -28,6 +30,9 @@ function loadConfig(path) {
   const need = (cond, what) => cond || die(`config: ${what}`);
   need(typeof c.owner === "string" && /^[\w.-]+$/.test(c.owner), "owner");
   need(c.targets && Object.values(c.targets).every((r) => /^[\w.-]+$/.test(r)), "targets");
+  // What each department needs goes into the reviewer prompt: one line of plain text per target, none missing.
+  need(c.departments && Object.keys(c.targets).every((t) => typeof c.departments[t] === "string" && /^[^\n<>`|]{20,400}$/.test(c.departments[t])),
+    "departments: one line of 20-400 characters (no < > ` |) for every target");
   need(typeof c.installAgent === "string" && c.agents?.reviewer && c.agents?.sandbox, "installAgent / agents");
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
   need(c.git?.branch && c.git?.tokenFile && c.git?.askpass && c.git?.user && c.git?.email, "git");
@@ -53,42 +58,68 @@ const candidates = JSON.parse(readFileSync(reportFile, "utf8")).results
   .map((r) => {
     const dir = resolve(stagedDir, r.dir);
     const text = readFileSync(join(dir, "SKILL.md"), "utf8");
-    return { slug: r.slug, dir, text, description: parseSkill(normalise(text)).fields.description ?? "", tableTarget: r.target, status: "staged", notes: [] };
+    // Files installed next to SKILL.md (the upstream LICENSE and NOTICE) are reviewed too; PROVENANCE.md is the factory's own.
+    const files = readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && f.name !== "SKILL.md" && f.name !== "PROVENANCE.md")
+      .map((f) => ({ name: f.name, text: readFileSync(join(dir, f.name), "utf8") })).sort((a, b) => a.name.localeCompare(b.name));
+    return { slug: r.slug, dir, text, files, description: parseSkill(normalise(text)).fields.description ?? "", tableTarget: r.target,
+      upstream: r.upstream, similar: Array.isArray(r.similar) ? r.similar : [], status: "staged", notes: [] };
   });
 if (!candidates.length) {
   console.log("nothing staged");
   process.exit(0);
 }
+// select-skills' state file, read before any AI turn so a missing setting stops the run early.
+let selectState = null;
+if (candidates.some((c) => c.upstream)) {
+  const sourcesFile = option("--sources") ?? join(ROOT, "config/sources.json");
+  const s = JSON.parse(readFileSync(sourcesFile, "utf8"));
+  if (typeof s.stateFile !== "string" || !s.stateFile) die(`${sourcesFile}: stateFile missing`);
+  selectState = expandHome(s.stateFile);
+}
+
+// A failing step marks the skills it was working on as errors and the run goes on, so every skill ends with a status
+// and select-skills gets an outcome for it: an error is retried up to select.maxErrors times, a crash would be retried
+// for ever and take the other skills of the run down with it.
+const short = (err) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, 200);
 
 // Layer 4: review turns of `review.batchSize` skills each, on an agent that cannot run commands. Small batches keep the
-// answer short enough for the model's output limit; a missing or cut-off verdict refuses the skill.
+// answer short enough for the model's output limit; a missing or cut-off verdict, or a failed turn, is an error.
 const reviewTemplate = readFileSync(join(ROOT, config.prompts.reviewer), "utf8");
 const batchSize = Math.max(1, config.review?.batchSize ?? 2);
 const reviewReplies = [];
 const verdicts = new Map();
 for (let i = 0; i < candidates.length; i += batchSize) {
   const batch = candidates.slice(i, i + batchSize);
-  const { prompt } = buildReviewPrompt(reviewTemplate, batch.map((c) => ({ name: c.slug, route: c.tableTarget ?? "needs-ai", text: c.text })), targets);
+  const { prompt } = buildReviewPrompt(reviewTemplate, batch.map((c) => ({ name: c.slug, route: c.tableTarget ?? "needs-ai", text: c.text,
+    files: c.files, similar: c.similar })), targets, config.departments);
   const reviewFile = join(work, `review-${i / batchSize + 1}.md`);
   writeFileSync(reviewFile, prompt);
-  const reply = await agentTurn(openclaw, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${i / batchSize + 1}`,
-    messageFile: reviewFile, thinking: config.review?.thinking });
+  let reply;
+  try {
+    reply = await agentTurn(openclaw, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${i / batchSize + 1}`,
+      messageFile: reviewFile, thinking: config.review?.thinking });
+  } catch (err) {
+    for (const c of batch) verdicts.set(c.slug, { pass: false, target: null, reasons: [`review turn failed: ${short(err)}`], missing: true });
+    continue;
+  }
   reviewReplies.push(reply.text);
   for (const [name, v] of parseReview(reply.text, batch.map((c) => c.slug), targets)) verdicts.set(name, v);
 }
 for (const c of candidates) {
   c.review = verdicts.get(c.slug);
   c.target = c.tableTarget ?? c.review.target;
-  if (!c.review.pass) c.status = "refused-by-reviewer";
+  if (c.review.missing) c.status = "error-reviewer-no-verdict";
+  else if (!c.review.pass) c.status = "refused-by-reviewer";
   else if (!c.target) c.status = "refused-no-target";
   if (c.tableTarget && c.review.target && c.review.target !== c.tableTarget) c.notes.push(`reviewer would route to ${c.review.target}`);
 }
 
 // Layer 5: each skill that passed review runs once on the sandbox agent; the trajectory decides.
-const sandboxWorkspace = await workspaceOf(openclaw, config.agents.sandbox);
+let sandboxWorkspace = null;
 const sandboxTemplate = readFileSync(join(ROOT, config.prompts.sandbox), "utf8");
 for (const c of candidates.filter((x) => x.status === "staged")) {
   try {
+    sandboxWorkspace ??= await workspaceOf(openclaw, config.agents.sandbox);
     c.sandbox = await runSandbox(openclaw, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
       description: c.description, stagedDir: c.dir, template: sandboxTemplate, runTag });
     if (!c.sandbox.pass) c.status = "refused-by-sandbox";
@@ -121,21 +152,36 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   const room = Math.max(0, config.maxNewSkillsPerDay - publishedOn(stateFile, date));
   for (const c of ready.slice(room)) c.status = "deferred-daily-limit";
   const git = gitRunner(config.git);
-  const names = await namesByRepo(git, config.owner, Object.values(config.targets));
-  const batch = ready.slice(0, room).filter((c) => {
+  let names = null;
+  try {
+    names = await namesByRepo(git, config.owner, Object.values(config.targets));
+  } catch (err) {
+    for (const c of ready.slice(0, room)) [c.status, c.notes] = ["error-publish", [...c.notes, `names: ${short(err)}`]];
+  }
+  const batch = !names ? [] : ready.slice(0, room).filter((c) => {
     const elsewhere = [...names].filter(([repo, set]) => repo !== config.targets[c.target] && set.has(c.slug)).map(([repo]) => repo);
     if (elsewhere.length) c.status = `refused-name-used-in-${elsewhere.join(",")}`;
     return !elsewhere.length;
   });
   for (const target of new Set(batch.map((c) => c.target))) {
     const group = batch.filter((c) => c.target === target);
-    const result = await publishRepo(git, {
-      owner: config.owner, repo: config.targets[target], branch: config.git.branch, group: config.autoGroup, agent: config.installAgent,
-      skills: group.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
-      user: config.git.user, email: config.git.email, dryRun: !publish,
-    });
+    let result;
+    try {
+      result = await publishRepo(git, {
+        owner: config.owner, repo: config.targets[target], branch: config.git.branch, group: config.autoGroup, agent: config.installAgent,
+        skills: group.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
+        user: config.git.user, email: config.git.email, dryRun: !publish,
+      });
+    } catch (err) {
+      // Validator refusal or git failure for this repo: its skills are errors, the other repos still go out.
+      for (const c of group) [c.status, c.notes] = ["error-publish", [...c.notes, `publish ${config.targets[target]}: ${short(err)}`]];
+      continue;
+    }
     releases.push(result);
-    for (const c of group) c.status = result.added.includes(c.slug) ? (publish ? "released" : "ready-dry-run") : "skipped-already-in-repo";
+    for (const c of group) {
+      c.status = result.added.includes(c.slug) ? (publish ? "released" : "ready-dry-run") : "skipped-already-in-repo";
+      if (c.status === "released") c.tag = result.tag;
+    }
     if (publish && result.pushed) {
       mkdirSync(dirname(stateFile), { recursive: true });
       for (const slug of result.added) appendFileSync(stateFile, `${JSON.stringify({ date, slug, repo: result.repo, tag: result.tag })}\n`);
@@ -143,8 +189,14 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   }
 }
 
+// Outcomes for select-skills: released and refused close a candidate, deferred and errors let it be selected again.
+// A dry run decides nothing for good, so it only lists them in the report.
+const outcomes = outcomeLines(candidates, { date, run: runTag });
+if (publish && selectState) appendLines(selectState, outcomes.lines);
+
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
-const out = { runTag, date, publish, reviewReplies, candidates: candidates.map(({ text, ...c }) => c), releases };
+const out = { runTag, date, publish, reviewReplies, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
+  outcomes: { recorded: publish && Boolean(selectState), lines: outcomes.lines, skippedBadUpstream: outcomes.skipped } };
 writeFileSync(join(stagedDir, `factory-report-${runTag}.json`), `${JSON.stringify(out, null, 2)}\n`);
 for (const c of candidates) {
   console.log(`${c.status.padEnd(22)} ${c.slug} -> ${c.target ?? "-"}${c.notes.length ? `  (${c.notes.join("; ")})` : ""}`);
@@ -152,3 +204,8 @@ for (const c of candidates) {
   for (const t of (c.sandbox?.calls ?? []).filter((x) => !x.ok)) console.log(`  sandbox refused: ${t.name} ${t.detail}`);
 }
 for (const r of releases) console.log(`release ${r.repo}: ${r.added.length ? `${r.added.join(", ")} as ${r.tag}` : "nothing new"}${r.pushed ? " (pushed)" : " (dry run, not pushed)"}`);
+if (selectState) {
+  const tally = Object.entries(Object.groupBy(outcomes.lines, (l) => l.result)).map(([k, v]) => `${k} ${v.length}`).join(", ") || "none";
+  console.log(`select-skills outcomes: ${tally}${publish ? ` recorded in ${selectState}` : " (dry run, not recorded)"}`
+    + `${outcomes.skipped.length ? `; not recorded, upstream fields malformed: ${outcomes.skipped.join(", ")}` : ""}`);
+}

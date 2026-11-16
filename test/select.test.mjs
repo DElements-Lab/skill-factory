@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash, createVerify, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,7 @@ import { parseLibrary, reposByVideo, seconds, unescapeMarkdown } from "../lib/li
 import { gitBlobSha, licenceGate, mapLimit, readBlob, skillFiles } from "../lib/upstream.mjs";
 import { findDuplicates, normName, skillsInDir } from "../lib/dedup.mjs";
 import { loadRejected } from "../lib/checks.mjs";
+import { appendLines, candidateStates, outcomeLines, outcomeOf, readState, stateKey } from "../lib/state.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
@@ -123,7 +124,9 @@ test("upstream: git blob SHA, licence gate, standalone skills, pinned and verifi
   const sha = (s) => gitBlobSha(Buffer.from(s));
   const files = { "skills/a/SKILL.md": "a", "skills/b/SKILL.md": "b", "skills/b/scripts/run.sh": "x", "skills/c/SKILL.md": "c",
     "skills/c/README.md": "r", "skills/c/LICENSE": "MIT root text", "skills/e/SKILL.md": "e", "skills/e/LICENSE": "Proprietary",
-    "skills/f/SKILL.md": "f", "skills/g h/SKILL.md": "g", "LICENSE": "MIT root text" };
+    "skills/f/SKILL.md": "f", "skills/g h/SKILL.md": "g", "LICENSE": "MIT root text", "NOTICE": "Acme notice", "license-checker.js": "x",
+    "packs/x/LICENSE": "Other terms", "packs/x/skills/y/SKILL.md": "y", "packs/z/NOTICE": "Acme notice", "packs/z/skills/w/SKILL.md": "w",
+    "packs/r/LICENSES/GPL-3.0.txt": "GPL", "packs/r/skills/q/SKILL.md": "q", "packs/c/COPYRIGHT": "(c) Other", "packs/c/skills/k/SKILL.md": "k" };
   const tree = Object.entries(files).map(([path, content]) => ({ path, type: "blob", mode: "100644", sha: sha(content), size: content.length }));
   tree.push({ path: "skills/d/SKILL.md", type: "blob", mode: "120000", sha: sha("../a/SKILL.md"), size: 13 });
   tree.push({ path: "skills/f/vendor", type: "commit", mode: "160000", sha: "e".repeat(40) });
@@ -141,10 +144,14 @@ test("upstream: git blob SHA, licence gate, standalone skills, pinned and verifi
     ["skills/e/SKILL.md", true, 0, true, true], // its own, different licence
     ["skills/f/SKILL.md", false, 1, false, true], // a submodule next to it
     ["skills/g h/SKILL.md", true, 0, false, false], // a space in the path
+    ["packs/x/skills/y/SKILL.md", true, 0, true, true], // a different licence in a folder above it
+    ["packs/z/skills/w/SKILL.md", true, 0, false, true], // a copy of the root NOTICE above it: fine
+    ["packs/r/skills/q/SKILL.md", true, 0, true, true], // REUSE: packs/r/LICENSES/ sets the terms of packs/r
+    ["packs/c/skills/k/SKILL.md", true, 0, true, true], // a COPYRIGHT file above it
     ["skills/d/SKILL.md", false, 0, false, true], // a symlink
   ]);
-  assert.equal(listing.licenceFile.path, "LICENSE");
-  assert.equal((await readBlob(gh, info, commit, listing.licenceFile)).toString(), "MIT root text");
+  assert.deepEqual(listing.licenceFiles.map((f) => [f.path, f.licence]), [["LICENSE", true], ["NOTICE", false]], "license-checker.js is not shipped");
+  assert.equal((await readBlob(gh, info, commit, listing.licenceFiles[0])).toString(), "MIT root text");
   await assert.rejects(readBlob(gh, info, commit, listing.skills[0]), /does not match its git blob SHA/);
   await assert.rejects(skillFiles({ ...gh, api: async (p) => (p.includes("/branches/") ? gh.api(p) : { tree, truncated: true }) }, info, { ignore: [] }), /truncated/);
   assert.deepEqual(await mapLimit([3, 1, 2], 2, async (x) => x * 10), [30, 10, 20]);
@@ -185,6 +192,67 @@ test("dedup: same file, same normalised name, near-identical description, greedy
   assert.equal(normName("Đặt-Lịch_Live"), "datlichlive");
 });
 
+// ---------- State shared with factory.mjs ----------
+
+test("state: factory outcomes close or free a candidate, selections wait in flight, bad lines are counted", () => {
+  const blob = "a".repeat(40);
+  const at = (n) => ({ repo: "Acme/Pack", path: `skills/${n}/SKILL.md`, blob });
+  const sel = (n, date, run) => ({ kind: "candidate", status: "selected", date, ...(run ? { run } : {}), name: n, ...at(n) });
+  const out = (n, result, selectRun) => ({ kind: "outcome", result, ...(selectRun ? { selectRun } : {}), ...at(n) });
+  const lines = [
+    sel("released", "2026-11-10"), out("released", "released"),
+    sel("refused", "2026-11-10"), out("refused", "refused"), sel("refused", "2026-11-15"), // closed stays closed
+    sel("deferred", "2026-11-15"), out("deferred", "deferred"),
+    sel("errors", "2026-11-12"), out("errors", "error"), out("errors", "error"), sel("errors", "2026-11-16"), out("errors", "error"),
+    sel("one-error", "2026-11-16"), out("one-error", "error"),
+    sel("waiting", "2026-11-15"), // yesterday, no outcome yet: on its way
+    sel("lost", "2026-11-13"), // three days without an outcome: lost (one error), free again
+    sel("lost-thrice", "2026-11-01"), sel("lost-thrice", "2026-11-05"), sel("lost-thrice", "2026-11-10"), // never answered: closed
+    sel("bad-date", "someday"), // lost, not on its way for ever
+    // Copy A was lost, copy B is on its way; a late outcome for A cannot free B, but a final one still closes the skill.
+    sel("stale", "2026-11-13", "20261113000000"), sel("stale", "2026-11-15", "20261115000000"), out("stale", "deferred", "20261113000000"),
+    sel("stale-final", "2026-11-13", "20261113000000"), sel("stale-final", "2026-11-15", "20261115000000"), out("stale-final", "refused", "20261113000000"),
+    out("unrecorded", "released"), // the factory released a dry-run selection
+    { kind: "outcome", result: "maybe", ...at("x") }, { kind: "candidate", status: "selected" }, { kind: "note" },
+  ];
+  const { keys, ignored } = candidateStates(lines, { maxErrors: 3, inFlightDays: 2, today: "2026-11-16" });
+  const view = (n) => {
+    const s = keys.get(stateKey("acme/pack", `skills/${n}/SKILL.md`, blob));
+    return [s.closed, s.inFlight, s.last, s.errors];
+  };
+  assert.deepEqual(Object.fromEntries(["released", "refused", "deferred", "errors", "one-error", "waiting", "lost", "lost-thrice", "bad-date",
+    "stale", "stale-final", "unrecorded"].map((n) => [n, view(n)])), {
+    released: [true, false, "released", 0], refused: [true, false, "refused", 0], deferred: [false, false, "deferred", 0],
+    errors: [true, false, "error", 3], "one-error": [false, false, "error", 1], waiting: [false, true, null, 0], lost: [false, false, null, 1],
+    "lost-thrice": [true, false, null, 3], "bad-date": [false, false, null, 1], stale: [false, true, null, 1], "stale-final": [true, false, null, 1],
+    unrecorded: [true, false, "released", 0] });
+  assert.equal(ignored, 3);
+
+  assert.deepEqual(["released", "refused-by-reviewer", "refused-name-used-in-IT-skills", "skipped-already-in-repo", "deferred-daily-limit",
+    "paused", "error", "something-new", "ready-dry-run"].map(outcomeOf),
+  ["released", "refused", "refused", "refused", "deferred", "deferred", "error", "error", null]);
+  const up = { repo: "Acme/Pack", path: "skills/a/SKILL.md", blob: "b".repeat(40), selectRun: "20261116000000" };
+  const made = outcomeLines([
+    { slug: "a", status: "released", target: "it", upstream: up, tag: "Ver1.2.3" },
+    { slug: "manual", status: "refused-by-reviewer" }, // import-manual: no upstream
+    { slug: "dry", status: "ready-dry-run", upstream: up },
+    { slug: "stopped", status: "staged", upstream: up }, // the run stopped before deciding
+    { slug: "bad", status: "refused-by-sandbox", upstream: { ...up, path: "../etc/passwd" } },
+    { slug: "bad-run", status: "refused-by-sandbox", upstream: { ...up, selectRun: "yesterday" } },
+  ], { date: "2026-11-16", run: "20261116010000" });
+  assert.deepEqual(made.lines.map((l) => [l.name, l.result]), [["a", "released"], ["stopped", "error"]]);
+  assert.deepEqual(made.lines[0], { kind: "outcome", date: "2026-11-16", run: "20261116010000", repo: "acme/pack", path: "skills/a/SKILL.md",
+    blob: "b".repeat(40), selectRun: "20261116000000", name: "a", status: "released", result: "released", target: "it", tag: "Ver1.2.3" });
+  assert.deepEqual(made.skipped, ["bad", "bad-run"]);
+
+  const file = join(tmp("sf-state-"), "state", "sources.jsonl");
+  appendLines(file, [{ a: 1 }]);
+  appendFileSync(file, '{"cut":'); // a writer stopped mid-line
+  appendLines(file, [{ b: 2 }]);
+  appendLines(file, []);
+  assert.deepEqual(readState(file), { lines: [{ a: 1 }, { b: 2 }], unreadable: 1 });
+});
+
 // ---------- select-skills end to end ----------
 
 const run = promisify(execFile);
@@ -211,12 +279,12 @@ function fakeGitHub(repos) {
   return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(server)));
 }
 
-test("select-skills: licence, standalone, layer 3, duplicates, caps, then --record skips what was selected", async () => {
+test("select-skills: licence, standalone, layer 3, duplicates, caps, --record, then factory outcomes close or free a selection", async () => {
   const pack = {
     licence: "MIT", stars: 5,
     files: {
       LICENSE: "MIT License\n\nCopyright (c) 2025 Acme Inc.\n",
-      "skills/seo-check/SKILL.md": skill("seo-check", "Check a landing page for search ranking problems and list fixes"),
+      "skills/seo-check/SKILL.md": skill("page-check", "Check a web page for slow loading problems and list fixes"),
       "skills/seo-meta/SKILL.md": skill("meta-tags-review", "Review HTML meta tags and Open Graph previews of a page"),
       "skills/own-lic/SKILL.md": skill("own-licence", "Comes with a licence of its own"),
       "skills/own-lic/LICENSE": "All rights reserved",
@@ -228,9 +296,15 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, then --reco
       "skills/local-copy/SKILL.md": skill("local-helper", "A copy of a skill this Mac already has"),
     },
   };
-  const pack2 = { licence: "Apache-2.0", files: { "seo/SKILL.md": skill("seo-check", "Check a landing page for search ranking problems and list the fixes") } };
+  const pack2 = { licence: "Apache-2.0", files: { LICENSE: "Apache License\nVersion 2.0, January 2004\n",
+    "seo/SKILL.md": skill("page-check", "Check a web page for slow loading problems and list the fixes") } };
   const server = await fakeGitHub({ "acme/pack": pack, "acme/pack2": pack2, "acme/nolicence": { licence: null },
-    "acme/forked": { licence: "MIT", parent: "alessandroz/lazagne", files: { "s/SKILL.md": skill("forked-skill", "Same code as a rejected repository") } } });
+    "acme/forked": { licence: "MIT", parent: "alessandroz/lazagne", files: { "s/SKILL.md": skill("forked-skill", "Same code as a rejected repository") } },
+    "acme/oddlicence": { licence: "MIT", files: { LICENSE: "MIT License\n<script src=x></script>\n", "x/SKILL.md": skill("odd-licence", "Draft a weekly warehouse stock count sheet") } },
+    // Linked by more videos than acme/pack, so it ranks first: without a licence file it must not take the name
+    // meta-tags-review away from acme/pack's skill in the duplicate check.
+    "acme/nolicfile": { licence: "MIT", files: { "y/SKILL.md": skill("meta-tags-review", "Summarise supplier invoices into a payment calendar") } },
+    "acme/noticeonly": { licence: "MIT", files: { NOTICE: "Acme notice\n", "n/SKILL.md": skill("notice-only", "Plan a quarterly office supplies order list") } } });
   const port = server.address().port;
   try {
     const dir = tmp("sf-select-");
@@ -239,12 +313,13 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, then --reco
     writeFileSync(join(local, "local-helper", "SKILL.md"), skill("local-helper", "Helps with local things"));
     const library = join(dir, "library.md");
     writeFileSync(library, [
-      record("1000000001", { extra: "https://github.com/acme/pack and https://github.com/alessandroz/lazagne" }),
-      record("1000000002", { extra: "https://github.com/acme/pack https://github.com/acme/nolicence" }),
-      record("1000000003", { extra: "https://github.com/acme/pack2 https://github.com/acme/forked" }),
+      record("1000000001", { extra: "https://github.com/acme/pack and https://github.com/alessandroz/lazagne https://github.com/acme/nolicfile" }),
+      record("1000000002", { extra: "https://github.com/acme/pack https://github.com/acme/nolicence https://github.com/acme/nolicfile" }),
+      record("1000000003", { extra: "https://github.com/acme/pack2 https://github.com/acme/forked https://github.com/acme/oddlicence https://github.com/acme/nolicfile https://github.com/acme/noticeonly" }),
       record("1000000004", { duration: "00:00:30" }),
     ].join("\n"));
-    const factory = JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8"));
+    // The real pause file of the machine running the tests must not matter.
+    const factory = { ...JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")), pauseFile: join(dir, "PAUSE") };
     const configFile = join(dir, "factory.json");
     writeFileSync(configFile, JSON.stringify({ ...factory, stateFile: join(dir, "published.jsonl") }));
     const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
@@ -255,7 +330,7 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, then --reco
         ...sources, library: { ...sources.library, minRecords: 1 },
         github: { ...sources.github, apiBase: `http://127.0.0.1:${port}`, rawBase: `http://127.0.0.1:${port}/raw`, tokenFile: null, ...github },
         corpus: { targetRepos: false, localDirs: [local] }, stateFile,
-        select: { perTarget: 1, unrouted: 4, perSourceRepo: 3, maxPerRun: 20 }, ...over,
+        select: { ...sources.select, perTarget: 1, unrouted: 4, perSourceRepo: 3, maxPerRun: 20 }, ...over,
       }));
       return file;
     };
@@ -284,19 +359,30 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, then --reco
       "acme/pack/skills/bash-heavy/SKILL.md": "refused-layer3",
       "acme/pack/skills/local-copy/SKILL.md": "refused-duplicate",
       "acme/pack2/seo/SKILL.md": "refused-duplicate",
+      "acme/oddlicence/x/SKILL.md": "refused-licence-file",
+      "acme/nolicfile/y/SKILL.md": "refused-licence-file",
+      "acme/noticeonly/n/SKILL.md": "refused-licence-file",
     });
+    const reasonOf = (repo) => report.candidates.find((c) => c.repo === repo).reason;
+    assert.match(reasonOf("acme/oddlicence"), /^LICENSE: active html element/);
+    assert.match(reasonOf("acme/nolicfile"), /no licence text \(LICENSE, COPYING\) at the repository root/);
+    assert.match(reasonOf("acme/noticeonly"), /no licence text/, "a NOTICE alone is not the licence");
     assert.match(report.candidates.find((c) => c.repo === "acme/pack2").reason, /same name as candidate acme\/pack\/skills\/seo-check/);
 
     // What factory.mjs reads: report.json with staged entries pointing at SKILL.md + PROVENANCE.md.
     const staged = JSON.parse(readFileSync(join(out1, "report.json"), "utf8")).results;
     assert.deepEqual(staged.map((r) => [r.slug, r.status, r.target]),
-      [["seo-check", "staged", null], ["meta-tags-review", "staged", null], ["tiktok-live-plan", "staged", "tiktok"]]);
+      [["page-check", "staged", null], ["meta-tags-review", "staged", null], ["tiktok-live-plan", "staged", "tiktok"]]);
     assert.ok(staged[0].dir.startsWith("unrouted/skills/"));
     const provenance = readFileSync(join(out1, staged[2].dir, "PROVENANCE.md"), "utf8");
     assert.match(provenance, /## Upstream/);
     assert.match(provenance, new RegExp(staged[2].upstream.commit));
-    assert.match(provenance, new RegExp(`Licence file: \`LICENSE\` blob \`${gitBlobSha(Buffer.from(pack.files.LICENSE))}\``));
-    assert.doesNotMatch(provenance, /Copyright|Acme Inc/, "licence text from the repository is never quoted");
+    assert.match(provenance, new RegExp(`Licence files shipped with the skill, .*: \`LICENSE\` blob \`${gitBlobSha(Buffer.from(pack.files.LICENSE))}\``));
+    assert.doesNotMatch(provenance, /Copyright|Acme Inc/, "licence text is shipped as its own file, not quoted");
+    assert.equal(readFileSync(join(out1, staged[2].dir, "LICENSE"), "utf8"), pack.files.LICENSE);
+    // Identifiers are written whole, however long the pinned URL gets.
+    const pinned = `https://github.com/acme/pack/blob/${staged[2].upstream.commit}/skills/tiktok-live-plan/SKILL.md`;
+    assert.ok(pinned.length > 100 && provenance.includes(`Pinned URL: \`${pinned}\``));
     assert.ok(existsSync(join(out1, staged[0].dir, "SKILL.md")));
     assert.equal(existsSync(stateFile), false);
 
@@ -305,34 +391,63 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, then --reco
     await select(join(dir, "run-3"));
     const third = JSON.parse(readFileSync(join(dir, "run-3", "select-report.json"), "utf8"));
     const after = Object.fromEntries(third.candidates.map((c) => [`${c.repo}/${c.path}`, c.status]));
-    assert.equal(after["acme/pack/skills/seo-check/SKILL.md"], "skipped-selected-before");
+    assert.equal(after["acme/pack/skills/seo-check/SKILL.md"], "skipped-in-flight");
     assert.equal(after["acme/pack/skills/tiktok-shop-reply/SKILL.md"], "selected");
     assert.match(third.candidates.find((c) => c.repo === "acme/pack2").reason, /same name as selected/);
-    // Recorded today but not released yet: still on its way to the factory, so it uses up today's room.
-    assert.deepEqual([third.pendingToday, third.room], [3, 17]);
+    // Recorded and without a factory outcome: still on its way to the factory, so it uses up the room.
+    assert.deepEqual([third.state.inFlight, third.room], [3, 17]);
+
+    // What factory.mjs --publish appends (from run-2's report.json): released closes, deferred and errors free them again,
+    // ahead of new candidates. perTarget is 1, so the TikTok skill selected before wins over the new one.
+    const today = new Date().toISOString().slice(0, 10);
+    const decided = { "page-check": "released", "meta-tags-review": "deferred-daily-limit", "tiktok-live-plan": "error" };
+    const run2 = JSON.parse(readFileSync(join(dir, "run-2", "report.json"), "utf8")).results;
+    appendLines(stateFile, outcomeLines(run2.map((r) => ({ slug: r.slug, status: decided[r.slug], upstream: r.upstream })), { date: today, run: "t" }).lines);
+    await select(join(dir, "run-5"));
+    const fifth = JSON.parse(readFileSync(join(dir, "run-5", "select-report.json"), "utf8"));
+    const statusOf5 = Object.fromEntries(fifth.candidates.map((c) => [c.path, c.status]));
+    assert.equal(statusOf5["skills/seo-check/SKILL.md"], "skipped-decided-before");
+    assert.equal(statusOf5["skills/tiktok-shop-reply/SKILL.md"], "deferred-cap");
+    assert.deepEqual(fifth.candidates.filter((c) => c.status === "selected").map((c) => [c.slug, c.retryReason]),
+      [["meta-tags-review", "deferred"], ["tiktok-live-plan", "error"]]);
+    assert.deepEqual([fifth.state.inFlight, fifth.state.closed, fifth.room], [0, 1, 20]);
 
     // Room 2 (18 released today), perSourceRepo 2: departments take turns, so the second unrouted skill of the
     // same repository cannot use up the repository's quota before TikTok gets one.
-    const today = new Date().toISOString().slice(0, 10);
     const busyConfig = join(dir, "factory-busy.json");
     writeFileSync(join(dir, "published-busy.jsonl"), Array.from({ length: 18 }, (_, i) => JSON.stringify({ date: today, slug: `old-${i}` })).join("\n"));
     writeFileSync(busyConfig, JSON.stringify({ ...factory, stateFile: join(dir, "published-busy.jsonl") }));
-    const turns = writeSources("turns", { stateFile: join(dir, "state", "turns.jsonl"), select: { perTarget: 3, unrouted: 4, perSourceRepo: 2, maxPerRun: 20 } });
+    const turns = writeSources("turns", { stateFile: join(dir, "state", "turns.jsonl"), select: { ...sources.select, perTarget: 3, unrouted: 4, perSourceRepo: 2, maxPerRun: 20 } });
     await run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", join(dir, "run-4"), "--library", library, "--sources", turns, "--config", busyConfig]);
     const fourth = JSON.parse(readFileSync(join(dir, "run-4", "select-report.json"), "utf8"));
     assert.equal(fourth.limit, 2);
-    assert.deepEqual(fourth.candidates.filter((c) => c.status === "selected").map((c) => c.slug), ["seo-check", "tiktok-live-plan"]);
+    assert.deepEqual(fourth.candidates.filter((c) => c.status === "selected").map((c) => c.slug), ["page-check", "tiktok-live-plan"]);
+
+    // While the pause file is there nothing is selected: the factory would only defer it again after its AI turns.
+    writeFileSync(factory.pauseFile, "");
+    const { stdout: pausedOut } = await select(join(dir, "run-6"));
+    const sixth = JSON.parse(readFileSync(join(dir, "run-6", "select-report.json"), "utf8"));
+    assert.deepEqual([sixth.paused, sixth.limit, sixth.funnel.selected ?? 0], [true, 0, 0]);
+    assert.match(pausedOut, /paused: .* exists, nothing selected/);
 
     // The token is checked before use and never printed; the write token is refused outright.
     const badToken = join(dir, "bad-token");
     writeFileSync(badToken, "ghp_looks_wrong because\nit has two lines");
-    const withToken = (name, tokenFile) => run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", join(dir, name), "--library", library,
-      "--sources", writeSources(name, { github: { tokenFile } }), "--config", configFile]).then(() => assert.fail("should stop"), (e) => e.stderr);
+    const withToken = (name, tokenFile, config = configFile) => run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", join(dir, name),
+      "--library", library, "--sources", writeSources(name, { github: { tokenFile } }), "--config", config]).then(() => assert.fail("should stop"), (e) => e.stderr);
     const badErr = await withToken("bad", badToken);
     assert.match(badErr, /does not look like a GitHub token \(value not shown\)/);
     assert.doesNotMatch(badErr, /looks_wrong|two lines/);
-    writeFileSync(join(dir, "github-write-token"), `ghp_${"a".repeat(36)}`);
-    assert.match(await withToken("write", join(dir, "github-write-token")), /must be the read-only token/);
+    const writeToken = join(dir, "github-write-token");
+    writeFileSync(writeToken, `ghp_${"a".repeat(36)}`);
+    assert.match(await withToken("write", writeToken), /must be the read-only token/);
+    // A copy of the write token under another name is the write token too.
+    const tokenConfig = join(dir, "factory-token.json");
+    writeFileSync(tokenConfig, JSON.stringify({ ...factory, stateFile: join(dir, "published.jsonl"), git: { ...factory.git, tokenFile: writeToken } }));
+    writeFileSync(join(dir, "read-token"), `ghp_${"a".repeat(36)}\n`);
+    const copyErr = await withToken("copy", join(dir, "read-token"), tokenConfig);
+    assert.match(copyErr, /holds the same token as git.tokenFile/);
+    assert.doesNotMatch(copyErr, /aaaaaaaa/);
   } finally {
     server.close();
   }

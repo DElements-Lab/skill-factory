@@ -11,26 +11,27 @@ Rule: a step a script or tool can do is never given to an AI.
 
 | Layer | What | Status |
 |---|---|---|
-| 1 | Remove links to repositories the review rejected (`config/rejected-repos.txt`); for skills taken from GitHub, the source repository must not be on that list, must carry an allowed licence (`licences` in `config/sources.json`), not be archived, and have a push within `maxIdleDays`; the file is pinned by commit and git blob SHA (`lib/upstream.mjs`) | done |
+| 1 | Remove links to repositories the review rejected (`config/rejected-repos.txt`); for skills taken from GitHub, the source repository must not be on that list, must carry an allowed licence (`licences` in `config/sources.json`), not be archived, and have a push within `maxIdleDays`; a licence, copyright or NOTICE file (or a REUSE `LICENSES/` folder) in the skill's folder or any folder above it, other than a copy of one at the root, refuses the skill; the file is pinned by commit and git blob SHA (`lib/upstream.mjs`) | done |
 | 1b | Duplicates, by script before any AI: same file (blob SHA), same normalised name, or name + description too close (TF-IDF cosine ≥ `dedup.duplicateAt`) to a skill in the five repos, on this Mac (`corpus.localDirs`), selected earlier, or accepted earlier in the run (`lib/dedup.mjs`) | done |
 | 2 | Generated skills: AI returns JSON, a template renders SKILL.md | next (manual imports keep their body) |
 | 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is the agent's exec permissions plus layers 2, 4, 5 | done |
-| 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill; it also routes skills the table could not place (`lib/review.mjs`) | done |
+| 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
 | 5 | Sandbox: the skill is installed on `skill_sandbox` (exec denied), the agent is asked to follow it, and OpenClaw's runtime trajectory decides: only reads inside the skill folder pass (`lib/sandbox.mjs`) | done |
 | 6 | Pause file, daily limit, names unique across the five repos, trusted validator on the whole repo, bot commit + next `Ver*` tag (`lib/publish.mjs`) | done |
 | 7 | After install: re-check and auto-remove | later |
 
 Routing (`config/routing.tsv`): one department matches → that repo; several → Common-Skills; none → the AI picks.
+Marketing and SEO terms sit on the MKT Content line, so a pack that names no channel goes to MKT-Content-Skills.
 
 ## Use (on the IT Mac, with OpenClaw's Node: `source ~/harness-oss/bin/openclaw-env.sh`)
 
 ```text
 node --test                                                   # tests, Node 22+, no dependencies
 node bin/select-skills.mjs --out <new-dir>                     # Loop A: library on Drive -> GitHub SKILL.md -> layers 1, 1b, 3, caps
-node bin/select-skills.mjs --out <new-dir> --record            # same, and remember the selection so later runs skip it
+node bin/select-skills.mjs --out <new-dir> --record            # same, and remember the selection in the state file
 node bin/import-manual.mjs <drafts-dir> --out <new-dir>        # layers 1 and 3 for hand-written drafts, nothing is pushed
 node bin/factory.mjs <new-dir>                                 # layers 4-6, dry run: shows the release, pushes nothing
-node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes and tags
+node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes, tags and records outcomes
 ```
 
 `<new-dir>/report.json` lists every draft: `staged`, `refused` (see its PROVENANCE.md) or `not-a-skill`.
@@ -45,12 +46,21 @@ API calls per repository plus raw files pinned to the commit. Only standalone sk
 SKILL.md and nothing but `standaloneIgnore` files); a skill with scripts or references would arrive broken.
 Candidates then go through `import-manual` itself (layers 1 and 3), the duplicate check, and the caps: `select.perTarget`
 per department, `select.unrouted` for skills the routing table cannot place (the reviewer routes them),
-`select.perSourceRepo` per repository, and never more than `maxPerRun` or what `maxNewSkillsPerDay` still allows today.
+`select.perSourceRepo` per repository, and never more than `maxPerRun` or what `maxNewSkillsPerDay` still allows today
+minus the selections still on their way to the factory.
 Repositories that more library videos link come first. The selected skills land in `<new-dir>` exactly like
 `import-manual` output, so `node bin/factory.mjs <new-dir>` runs next; their PROVENANCE.md gains the upstream
-repository, licence, copyright lines, commit, blob and the closest existing skills.
+repository, licence, commit, blob and the closest existing skills. The repository's root licence and NOTICE files
+are shipped next to SKILL.md unchanged (checked against their blob SHA, at most `maxLicenceBytes`, layer 3 text checks);
+a repository without a licence text (a NOTICE alone is not one), or whose file fails a check, is refused
+(`refused-licence-file`). This runs before the duplicate check, so a skill that cannot ship never takes a name from one that can.
 `<new-dir>/select-report.json` gives every repository and candidate with its status and reason;
 `<new-dir>/work/` keeps the drafts and the import-manual runs. `--record` appends the selected candidates to
-`stateFile` (JSON lines), and later runs skip them whatever the factory then decided; use it only for real runs.
+`stateFile` (JSON lines, `lib/state.mjs`); use it only for real runs. `factory.mjs --publish` appends an outcome per
+skill it decided on (`--sources` names that state file): released or refused closes the candidate for good; deferred
+(daily limit, pause) or an error lets the next run select it again, ahead of new candidates, until `select.maxErrors`
+errors. A selection without an outcome counts as on its way for `select.inFlightDays` days (not selected again, uses up
+room), then as lost: one error, and free again. A factory step that fails (review turn, sandbox, validator, push) marks
+its skills as errors instead of stopping the run. Nothing is selected while the pause file exists. `select-report.json` `state` counts closed, in-flight and retried candidates.
 `<new-dir>/factory-report-<run>.json` keeps the reviewer's raw replies, the sandbox tool calls and each release.
 Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is `maxNewSkillsPerDay` in `config/factory.json`.
