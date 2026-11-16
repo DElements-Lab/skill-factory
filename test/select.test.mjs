@@ -270,6 +270,35 @@ test("state: factory outcomes close or free a candidate, selections wait in flig
   assert.deepEqual(readState(file), { lines: [{ a: 1 }, { b: 2 }], unreadable: 1 });
 });
 
+test("state: library videos are keyed by video ID next to upstream files", () => {
+  const blob = "c".repeat(40);
+  const lines = [
+    { kind: "candidate", status: "selected", date: "2026-11-10", run: "20261110000000", video: "1234567890", name: "v1" },
+    { kind: "outcome", result: "released", video: "1234567890", selectRun: "20261110000000" },
+    { kind: "candidate", status: "selected", date: "2026-11-16", video: "2222222222", name: "v2" },
+    { kind: "candidate", status: "selected", date: "2026-11-16", video: "abc", name: "bad-id" },
+    { kind: "candidate", status: "selected", date: "2026-11-16", video: "3333333333", repo: "Acme/Pack", name: "half" }, // partial repo key
+    { kind: "candidate", status: "selected", date: "2026-11-16", video: "4444444444", repo: "Acme/Pack", path: "s/SKILL.md", blob, name: "both" },
+    { kind: "candidate", status: "selected", date: "2026-11-16", video: "5555555555", repo: null, name: "null-repo" },
+  ];
+  const { keys, ignored } = candidateStates(lines, { maxErrors: 3, inFlightDays: 2, errorCooldownDays: 14, today: "2026-11-16" });
+  assert.equal(ignored, 2);
+  assert.deepEqual([...keys.keys()], ["video|1234567890", "video|2222222222", stateKey("Acme/Pack", "s/SKILL.md", blob), "video|5555555555"]);
+  assert.deepEqual([keys.get("video|1234567890").closed, keys.get("video|2222222222").inFlight], [true, true]);
+
+  const made = outcomeLines([
+    { slug: "drafted", status: "refused-by-review", target: null, source: { video: "2222222222", selectRun: "20261116000000" } },
+    { slug: "bad-video", status: "released", source: { video: "22-22" } },
+    { slug: "bad-run", status: "released", source: { video: "2222222222", selectRun: 5 } },
+    { slug: "both", status: "released", upstream: { repo: "Acme/Pack", path: "s/SKILL.md", blob }, source: { video: "4444444444" } },
+  ], { date: "2026-11-16", run: "20261116010000" });
+  assert.deepEqual(made.lines[0], { kind: "outcome", date: "2026-11-16", run: "20261116010000", video: "2222222222", selectRun: "20261116000000",
+    name: "drafted", status: "refused-by-review", result: "refused", target: null });
+  assert.equal(made.lines[1].repo, "acme/pack", "a GitHub file keeps its upstream key");
+  assert.equal(made.lines[1].video, undefined);
+  assert.deepEqual(made.skipped, ["bad-video", "bad-run"]);
+});
+
 // ---------- select-skills end to end ----------
 
 const run = promisify(execFile);
