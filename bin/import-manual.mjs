@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Stage hand-written skill drafts (origin "manual-import") through the script layers. Nothing is pushed:
-// a passing skill lands in <out>/<target>/skills/<group>/<slug>/ (SKILL.md + PROVENANCE.md), a refused one in
-// <out>/refused/<slug>[-n]/, and <out>/report.json lists every draft. The AI layers (4, 5) and publishing come later.
-// Usage: node bin/import-manual.mjs <drafts-dir> --out <new-or-empty-dir> [--config <factory.json>]
+// Stage skill drafts through the script layers. Nothing is pushed: a passing skill lands in
+// <out>/<target>/skills/<group>/<slug>/ (SKILL.md + PROVENANCE.md), a refused one in <out>/refused/<slug>[-n]/, and
+// <out>/report.json lists every draft. The AI layers (4, 5) and publishing come later.
+// Usage: node bin/import-manual.mjs <drafts-dir> --out <new-or-empty-dir> [--config <factory.json>] [--origin <origin>]
+//   --origin  "manual-import" (default: hand-written or taken from GitHub) or "generated" (rendered from an AI card by
+//             draft-skills): a generated skill linking outside github.com is refused, not only noted for the reviewer
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,9 +45,12 @@ function freeDir(base) {
   return dir;
 }
 
+const ORIGINS = ["manual-import", "generated"];
 const draftsDir = process.argv[2];
 const out = option("--out");
-if (!draftsDir || draftsDir.startsWith("--") || !out) die("usage: import-manual.mjs <drafts-dir> --out <dir> [--config <file>]", 2);
+const origin = process.argv.includes("--origin") ? option("--origin") : "manual-import"; // a bare --origin is refused below
+if (!draftsDir || draftsDir.startsWith("--") || !out) die("usage: import-manual.mjs <drafts-dir> --out <dir> [--config <file>] [--origin <origin>]", 2);
+if (!ORIGINS.includes(origin)) die(`--origin must be one of ${ORIGINS.join(", ")}`, 2);
 if (!existsSync(draftsDir) || !statSync(draftsDir).isDirectory()) die(`drafts directory not found: ${draftsDir}`, 2);
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 
@@ -86,7 +91,7 @@ try {
       }
       const { body, removed } = removeRejectedLines(skill.body, rejected);
       const text = skill.head + body;
-      const scan = scanSkill(skill, text, { origin: "manual-import", ...scanOpts });
+      const scan = scanSkill(skill, text, { origin, ...scanOpts });
       const slug = skill.fields.name;
       if (slugsSeen.has(slug)) scan.fails.push({ rule: "another draft in this run has the same name", count: 1, sample: [slug] });
       slugsSeen.add(slug);
@@ -100,7 +105,7 @@ try {
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "SKILL.md"), text);
       writeFileSync(join(dir, "PROVENANCE.md"), renderProvenance({
-        slug, origin: "manual-import", source: file, sourceSha256: sha256(raw), date, removed, scan, route: where, repos,
+        slug, origin, source: file, sourceSha256: sha256(raw), date, removed, scan, route: where, repos,
       }));
       results.push({
         file, slug, status, target: where.target, route: where.method, dir: relative(resolve(out), dir),

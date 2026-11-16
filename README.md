@@ -13,7 +13,7 @@ Rule: a step a script or tool can do is never given to an AI.
 |---|---|---|
 | 1 | Remove links to repositories the review rejected (`config/rejected-repos.txt`); for skills taken from GitHub, the source repository must not be on that list, must carry an allowed licence (`licences` in `config/sources.json`), not be archived, and have a push within `maxIdleDays`; a licence, copyright or NOTICE file (or a REUSE `LICENSES/` folder) in the skill's folder or any folder above it, other than a copy of one at the root, refuses the skill; the file is pinned by commit and git blob SHA (`lib/upstream.mjs`) | done |
 | 1b | Duplicates, by script before any AI: same file (blob SHA), same normalised name, or name + description too close (TF-IDF cosine ≥ `dedup.duplicateAt`) to a skill in the five repos, on this Mac (`corpus.localDirs`), selected earlier, or accepted earlier in the run (`lib/dedup.mjs`) | done |
-| 2 | Generated skills: AI returns JSON, a template renders SKILL.md | next (manual imports keep their body) |
+| 2 | Generated skills: OpenClaw agent `skill_drafter` (no tools, one session per video) returns a JSON card; the script checks it (closed keys, limits, one-line plain text, every step tied to a real quote at its timestamp, no run of transcript words copied) and a fixed template renders SKILL.md (`lib/draft.mjs`). A turn that calls a tool is refused | done (manual imports keep their body) |
 | 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is the agent's exec permissions plus layers 2, 4, 5 | done |
 | 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
 | 5 | Sandbox: the skill is installed on `skill_sandbox` (exec denied), the agent is asked to follow it, and OpenClaw's runtime trajectory decides: only reads inside the skill folder pass (`lib/sandbox.mjs`) | done |
@@ -29,6 +29,8 @@ Marketing and SEO terms sit on the MKT Content line, so a pack that names no cha
 node --test                                                   # tests, Node 22+, no dependencies
 node bin/select-skills.mjs --out <new-dir>                     # Loop A: library on Drive -> GitHub SKILL.md -> layers 1, 1b, 3, caps
 node bin/select-skills.mjs --out <new-dir> --record            # same, and remember the selection in the state file
+node bin/draft-skills.mjs --out <new-dir>                      # library videos without a repository -> AI card -> layers 2, 1, 3, 1b
+node bin/draft-skills.mjs --out <new-dir> --record             # same, and remember the videos and evaluations
 node bin/import-manual.mjs <drafts-dir> --out <new-dir>        # layers 1 and 3 for hand-written drafts, nothing is pushed
 node bin/factory.mjs <new-dir>                                 # layers 4-6, dry run: shows the release, pushes nothing
 node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes, tags and records outcomes
@@ -69,4 +71,34 @@ remote branch tip is the commit. Once the commit is pushed the skills are releas
 (the report warns and `factory.mjs` exits 3; 2 is a usage error): the repo's next tag points past that commit, and the Macs install
 them then. Nothing is selected while the pause file exists. `select-report.json` `state` counts closed, in-flight and retried candidates.
 `<new-dir>/factory-report-<run>.json` keeps the reviewer's raw replies, the sandbox tool calls and each release.
+
+### draft-skills (Loop A, `draft` in `config/sources.json`)
+
+Reads the same library live and drafts from `long` records (no repository, a real transcript) that are neither closed
+nor on their way to the factory: videos drafted before and free again first, then longer transcripts. Never more videos
+than `draft.maxPerRun` or the day's room (the same room select-skills uses, so the two share `maxNewSkillsPerDay`;
+nothing while paused). Before any AI turn it checks the token, runs import-manual on no drafts (its config, routing
+table, rules and rejected list), builds the duplicate corpus and finds the agent, so a setup fault stops the run with
+nothing spent or recorded. Each video gets one turn in a session of its own on
+`draft.agent`; the prompt (`prompts/drafter.md`) holds the department needs from `config/factory.json` and the
+`draft.components` list. The card is one of:
+- `skill`: rendered to SKILL.md in English, then import-manual `--origin generated` (layers 1 and 3; a link outside
+  github.com refuses it) and the duplicate check, then staged like select-skills output, with `source` (the video) in
+  `report.json` so `factory.mjs --publish` records its outcome. PROVENANCE.md names the video, its creator and the
+  timestamps each step came from, never the transcript's words (the videos carry no licence).
+- `upgrade`: an idea for one of the company's own systems. `--record` appends it to `draft.evaluationsFile` and rewrites
+  `draft.upgradeReport`, a page of unverified AI opinion for a person to read; it never becomes a skill.
+- `none`: nothing to learn.
+
+With `--record` every video decided here gets a state line: the staged skill a `candidate` line (the factory closes or
+frees it), the rest an outcome. No skill in it, an upgrade, a tool call, a layer 3 refusal or a duplicate close the
+video for good; a card that fails the checks or a failed turn is an error, drafted again first next run (the same
+`select.maxErrors` and cooldown). A turn that fails but whose trajectory shows a tool call is a tool call. Two failed
+turns in a row are an outage: the run stops there, records nothing for those two videos and exits 1. When a step after
+the turns fails (import-manual, a file copy), the run stages nothing, its drafted skills are errors, the other videos
+are still recorded, and it exits 1. The creator name in PROVENANCE.md keeps letters, digits, spaces, `-` and `_` (40 at
+most) and is written as `unknown` when layer 3 refuses it. A video edited in the library after it was decided is not
+drafted again.
+`<new-dir>/draft-report.json` keeps every video's status, the model's reason, the quotes and the raw reply: it stays on
+this Mac. Tests replace OpenClaw with small scripts (`OPENCLAW` set to Node, see `test/draft.test.mjs`).
 Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is `maxNewSkillsPerDay` in `config/factory.json`.

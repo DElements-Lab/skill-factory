@@ -42,6 +42,8 @@ Also check that `~/.config/skill-factory/PAUSE` is absent (if present, select-sk
 ## 5. Verify
 
 - `node --test` passed on the Mac (count of tests = count on Windows).
-- Both runs exited 0; the factory log ends with `select-skills outcomes: ... (dry run, not recorded)`.
+- Both runs exited 0; the factory log ends with `source outcomes: ... (dry run, not recorded)`.
+- draft-skills (only once agent `skill_drafter` exists on the Mac): `node bin/draft-skills.mjs --out ~/skill-factory-work/$2-draft`
+  then `factory.mjs` on that folder, same checks; read `draft-report.json` `funnel` and `pick`.
 - `md5 ~/.local/state/skill-factory/*` and the file list are exactly as in step 3.
 - Report the numbers (funnel, selected, statuses) and what is still "chưa verify" (for example the --publish paths).

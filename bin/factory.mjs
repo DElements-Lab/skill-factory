@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Layers 4-6 and release for skills staged by import-manual. Runs on the IT Mac (OpenClaw, trusted validator, bot token).
 // Default is a dry run: review, sandbox and the release commit are prepared and shown, nothing is pushed.
-// With --publish, what it decided about skills select-skills staged goes back to select-skills' state (lib/state.mjs).
+// With --publish, what it decided about skills select-skills or draft-skills staged goes back to their state file
+// (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -62,15 +63,15 @@ const candidates = JSON.parse(readFileSync(reportFile, "utf8")).results
     const files = readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && f.name !== "SKILL.md" && f.name !== "PROVENANCE.md")
       .map((f) => ({ name: f.name, text: readFileSync(join(dir, f.name), "utf8") })).sort((a, b) => a.name.localeCompare(b.name));
     return { slug: r.slug, dir, text, files, description: parseSkill(normalise(text)).fields.description ?? "", tableTarget: r.target,
-      upstream: r.upstream, similar: Array.isArray(r.similar) ? r.similar : [], status: "staged", notes: [] };
+      upstream: r.upstream, source: r.source, similar: Array.isArray(r.similar) ? r.similar : [], status: "staged", notes: [] };
   });
 if (!candidates.length) {
   console.log("nothing staged");
   process.exit(0);
 }
-// select-skills' state file, read before any AI turn so a missing setting stops the run early.
+// The sources' state file, read before any AI turn so a missing setting stops the run early.
 let selectState = null;
-if (candidates.some((c) => c.upstream)) {
+if (candidates.some((c) => c.upstream || c.source)) {
   const sourcesFile = option("--sources") ?? join(ROOT, "config/sources.json");
   const s = JSON.parse(readFileSync(sourcesFile, "utf8"));
   if (typeof s.stateFile !== "string" || !s.stateFile) die(`${sourcesFile}: stateFile missing`);
@@ -175,7 +176,7 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   }));
 }
 
-// Outcomes for select-skills: released and refused close a candidate, deferred and errors let it be selected again.
+// Outcomes for the sources: released and refused close a candidate, deferred and errors let it be selected again.
 // A dry run decides nothing for good, so it only lists them in the report.
 const outcomes = outcomeLines(candidates, { date, run: runTag });
 if (publish && selectState) appendLines(selectState, outcomes.lines);
@@ -202,6 +203,6 @@ if (untagged.length) {
 }
 if (selectState) {
   const tally = Object.entries(Object.groupBy(outcomes.lines, (l) => l.result)).map(([k, v]) => `${k} ${v.length}`).join(", ") || "none";
-  console.log(`select-skills outcomes: ${tally}${publish ? ` recorded in ${selectState}` : " (dry run, not recorded)"}`
-    + `${outcomes.skipped.length ? `; not recorded, upstream fields malformed: ${outcomes.skipped.join(", ")}` : ""}`);
+  console.log(`source outcomes: ${tally}${publish ? ` recorded in ${selectState}` : " (dry run, not recorded)"}`
+    + `${outcomes.skipped.length ? `; not recorded, upstream or source fields malformed: ${outcomes.skipped.join(", ")}` : ""}`);
 }

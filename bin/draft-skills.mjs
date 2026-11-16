@@ -1,0 +1,208 @@
+#!/usr/bin/env node
+// Loop A, second source: knowledge skills drafted from library videos that link no repository ("long" records with a
+// real transcript). One turn per video on the OpenClaw agent `draft.agent` (no tools, a session of its own) returns a
+// JSON card that lib/draft.mjs checks; a fixed template renders SKILL.md, which then goes through layers 1 and 3
+// (import-manual as a generated skill) and 1b (duplicates) and lands in <out> for factory.mjs (layers 4-6), laid out
+// like select-skills output. A card about one of the company's own systems ("upgrade") becomes a written evaluation,
+// never a skill. Nothing is pushed.
+// Usage: node bin/draft-skills.mjs --out <new-or-empty-dir> [--record] [--library <file>] [--sources <json>] [--config <json>]
+//   --record   remember every video decided here in the state file (factory.mjs --publish adds what it decided about
+//              the drafted skills) and add upgrade evaluations to draft.evaluationsFile. Default: dry run, the AI turns
+//              run and their results stay in <out>
+//   --library  read the library from a local file instead of Drive (tests, offline checks)
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadRules, scanText } from "../lib/checks.mjs";
+import { findDuplicates } from "../lib/dedup.mjs";
+import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSkill, renderUpgradeCandidates, validateDraftConfig } from "../lib/draft.mjs";
+import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
+import { duplicateSection, plainCreator, videoSection } from "../lib/provenance.mjs";
+import { expandHome } from "../lib/publish.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadSources, preflightImport } from "../lib/sources.mjs";
+import { appendLines, candidateStates, outcomeLines, readState, videoKey } from "../lib/state.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Turns that fail one after the other are an outage (gateway, model), not the videos' fault: the run stops, and the
+// failures of that streak are not recorded, so the videos keep their error count.
+const OUTAGE_STREAK = 2;
+const die = (msg, code = 1) => {
+  console.error(`ERROR ${msg}`);
+  process.exit(code);
+};
+const option = (name) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
+
+const out = option("--out");
+if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>]", 2);
+if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
+const configPath = resolve(option("--config") ?? join(ROOT, "config/factory.json"));
+let config;
+let sources;
+let draft;
+try {
+  config = loadFactoryConfig(configPath);
+  // What each department needs is half of the drafter's prompt: without it every video would look like "none".
+  if (!Object.keys(config.targets).every((t) => typeof config.departments?.[t] === "string")) throw new Error("config: departments needs a line for every target");
+  sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
+  draft = validateDraftConfig(sources.draft, { otherFiles: [sources.stateFile, config.stateFile] });
+} catch (err) {
+  die(message(err));
+}
+const recordState = process.argv.includes("--record");
+const libraryFile = option("--library");
+const now = Date.now();
+const date = new Date(now).toISOString().slice(0, 10);
+const runTag = new Date(now).toISOString().replace(/[-:T.Z]/g, "").slice(0, 14); // lib/state.mjs SELECT_RUN_RE
+const work = join(out, "work");
+mkdirSync(work, { recursive: true });
+
+try {
+  // 1. The library, live, and what earlier runs of either source decided.
+  const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
+  const stateFile = expandHome(sources.stateFile);
+  const state = readState(stateFile);
+  const known = candidateStates(state.lines, { ...sources.select, today: date });
+  const { inFlight, paused, room } = dailyRoom(config, known.keys, date);
+  // A video gives at most one skill, so drafting no more videos than the day's room never stages more than the
+  // factory may still release; nothing while paused.
+  const limit = Math.min(draft.maxPerRun, room);
+  const { picked, counts } = pickRecords(records, known.keys, { maxPerRun: limit });
+
+  // 2. Layer 2: one drafting turn per video.
+  const results = [];
+  let corpus = [];
+  let outage = null;
+  const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
+  if (picked.length) {
+    // Before any AI turn, so a wrong token, corpus folder, import-manual config (routing, rules, rejected list) or agent
+    // stops the run while nothing is spent or recorded.
+    if (sources.corpus.targetRepos) loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "");
+    preflightImport({ work, configPath, origin: "generated" });
+    corpus = await buildCorpus({ sources, config, work, keys: known.keys });
+    const openclaw = cliRunner();
+    const workspace = await workspaceOf(openclaw, draft.agent);
+    const template = readFileSync(resolve(ROOT, draft.prompt), "utf8");
+    const turns = join(work, "turns");
+    mkdirSync(turns, { recursive: true });
+    let streak = [];
+    for (const { record, retry } of picked) {
+      const turn = await draftTurn(openclaw, {
+        agent: draft.agent, workspace, thinking: draft.thinking, template, record, runTag, dir: turns,
+        maxTranscriptChars: draft.maxTranscriptChars, quoteMinWords: draft.quoteMinWords, maxCopiedWords: draft.maxCopiedWords,
+        components: draft.components, departments: config.departments,
+      });
+      const x = { key: videoKey(record.videoId), record, retry, ...turn };
+      results.push(x);
+      streak = x.status === DRAFT_STATUS.turn ? [...streak, x] : [];
+      if (streak.length >= OUTAGE_STREAK) {
+        outage = `${streak.length} drafting turns failed in a row (last: ${x.errors[0] ?? "no detail"}); the rest of the run is skipped`;
+        for (const s of streak) s.notRecorded = true;
+        break;
+      }
+    }
+  }
+
+  // 3-5 work on files only. If one of them fails, the skills of this run are errors (drafted again later) and the
+  // videos already decided above are still reported and recorded, so their AI turns are not spent for nothing.
+  const drafted = results.filter((x) => x.status === DRAFTED);
+  const report = [];
+  let stageError = null;
+  try {
+    // 3. Layers 1 and 3 by import-manual, as generated skills (a link outside github.com refuses them).
+    for (const x of drafted) Object.assign(x, { name: x.card.skill.name, text: renderSkill(x.card.skill), label: `video-${x.record.videoId}` });
+    if (drafted.length) importInGroups(drafted, { work, configPath, origin: "generated" });
+
+    // 4. Layer 1b: duplicates of the department repos, the skills on this Mac, earlier selections and each other.
+    const staged = drafted.filter((x) => x.status === "staged");
+    const dup = findDuplicates(staged.map((x) => ({ key: x.key, name: x.slug, description: x.card.skill.description, blob: null,
+      where: `video ${x.record.videoId}` })), corpus, sources.dedup);
+    for (const x of staged) {
+      const d = dup.get(x.key);
+      x.similar = d.similar;
+      if (d.duplicate) [x.status, x.reason] = ["refused-duplicate", d.duplicate];
+    }
+
+    // 5. What factory.mjs reads: report.json and one folder per skill, PROVENANCE.md naming the video (not its words).
+    // The creator is library text written into an installed file: plain characters only, and layer 3 on it.
+    const scanOpts = { origin: "generated", rules, allowedCodeLanguages: config.allowedCodeLanguages };
+    for (const x of staged.filter((y) => y.status === "staged")) {
+      const dir = join(out, x.target ?? "unrouted", "skills", config.autoGroup, x.slug);
+      cpSync(x.stagedDir, dir, { recursive: true });
+      const creator = plainCreator(x.record.creator);
+      const creatorOk = creator && !scanText(creator, scanOpts).fails.length;
+      appendFileSync(join(dir, "PROVENANCE.md"), videoSection(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null })
+        + duplicateSection(x.similar, sources.dedup.duplicateAt));
+      x.status = "selected";
+      report.push({ ...x.layer3, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
+        source: { video: x.record.videoId, selectRun: runTag }, similar: x.similar });
+    }
+  } catch (err) {
+    stageError = message(err, 600);
+    for (const x of drafted.filter((y) => ["staged", "selected", DRAFTED].includes(y.status))) [x.status, x.reason] = ["error-staging", stageError];
+    report.length = 0; // nothing of a half-staged run goes to the factory
+  }
+  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", results: report }, null, 2)}\n`);
+
+  // 6. The run report stays on this Mac: quotes, reasons and raw replies are here only, never next to a skill.
+  const evaluations = results.filter((x) => x.status === DRAFT_STATUS.upgrade).map((x) => evaluationLine(x.card, x.record, { date, run: runTag }));
+  const funnel = {};
+  for (const x of results) funnel[x.status] = (funnel[x.status] ?? 0) + 1;
+  writeFileSync(join(out, "draft-report.json"), `${JSON.stringify({
+    date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
+    state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
+    corpus: corpus.length, funnel, outage, stageError, evaluations,
+    videos: results.map((x) => ({
+      video: x.record.videoId, title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
+      reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
+      errors: x.errors, tools: x.tools, cut: x.cut, steps: x.card?.skill?.steps ?? null, upgrade: x.card?.upgrade ?? null,
+      similar: x.similar ?? null, reply: x.reply,
+    })),
+  }, null, 2)}\n`);
+
+  // 7. --record: evaluations first, so a video recorded as an upgrade always has its evaluation.
+  if (recordState) {
+    if (evaluations.length) {
+      const evaluationsFile = expandHome(draft.evaluationsFile);
+      appendLines(evaluationsFile, evaluations);
+      const upgradeReport = expandHome(draft.upgradeReport);
+      mkdirSync(dirname(upgradeReport), { recursive: true });
+      writeFileSync(upgradeReport, renderUpgradeCandidates(readState(evaluationsFile).lines, { generated: date }));
+    }
+    const selected = results.filter((x) => x.status === "selected").map((x) => ({
+      kind: "candidate", date, run: runTag, status: "selected", video: x.record.videoId, name: x.slug,
+      description: x.card.skill.description.slice(0, 300), target: x.target ?? null,
+    }));
+    // No `selectRun` on these: this run selected none of them, and an outcome naming a run that did not select the
+    // video would be read as a late answer to that run and skipped (lib/state.mjs), so its error would never count.
+    const decided = outcomeLines(results.filter((x) => x.status !== "selected" && !x.notRecorded).map((x) => ({
+      slug: x.slug ?? x.card?.skill?.name, status: x.status, target: x.target, source: { video: x.record.videoId },
+    })), { date, run: runTag });
+    appendLines(stateFile, [...selected, ...decided.lines]);
+    if (decided.skipped.length) console.log(`not recorded, source fields malformed: ${decided.skipped.join(", ")}`);
+  }
+
+  console.log(`library: ${records.length} records (repo ${buckets.repo}, long ${buckets.long}, short ${buckets.short})`
+    + `${drive ? ` from Drive "${drive.name}" modified ${drive.modifiedTime}` : ` from ${libraryFile}`}`);
+  console.log(`long videos: ${counts.open} open, ${counts.closed} closed, ${counts.inFlight} in flight, ${counts.noTranscript} without readable transcript lines`);
+  if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
+  const badLines = state.unreadable + known.ignored;
+  console.log(`${inFlight} selections on their way to the factory; daily room ${room}, run limit ${limit}; corpus ${corpus.length} existing skills`
+    + `${badLines ? `; ${badLines} state lines unreadable or unknown` : ""}`);
+  for (const x of results) {
+    const detail = x.reason ?? (x.errors.join("; ") || (x.tools.length ? `tools called: ${x.tools.join(", ")}` : ""));
+    console.log(`${x.status.padEnd(24)} ${x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
+  }
+  const recorded = results.filter((x) => !x.notRecorded).length;
+  console.log(recordState ? `recorded ${recorded} videos in ${sources.stateFile}${evaluations.length ? `, ${evaluations.length} evaluations in ${draft.evaluationsFile}` : ""}`
+    : "dry run: state not recorded (add --record)");
+  // Exit 1 so the scheduled run reports it; what could be decided is already reported and recorded.
+  if (outage) console.error(`WARNING ${outage}`);
+  if (stageError) console.error(`WARNING staging failed, this run stages nothing: ${stageError}`);
+  if (outage || stageError) process.exitCode = 1;
+} catch (err) {
+  die(message(err, 600));
+}

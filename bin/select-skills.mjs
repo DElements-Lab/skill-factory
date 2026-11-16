@@ -7,23 +7,20 @@
 //   --record   remember the selected candidates in the state file (default: dry run). factory.mjs --publish adds what it
 //              decided; a candidate released or refused is never selected again, one deferred or failed is selected first
 //   --library  read the library from a local file instead of Drive (tests, offline checks)
-import { spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { loadRejected, loadRules, scanText } from "../lib/checks.mjs";
-import { readDriveFile } from "../lib/drive.mjs";
-import { parseLibrary, reposByVideo } from "../lib/links.mjs";
+import { reposByVideo } from "../lib/links.mjs";
 import { githubClient, licenceGate, mapLimit, readBlob, repoInfo, skillFiles } from "../lib/upstream.mjs";
-import { findDuplicates, skillsInDir } from "../lib/dedup.mjs";
-import { expandHome, gitRunner, publishedOn } from "../lib/publish.mjs";
+import { findDuplicates } from "../lib/dedup.mjs";
+import { expandHome } from "../lib/publish.mjs";
 import { appendLines, candidateStates, readState, stateKey } from "../lib/state.mjs";
+import { duplicateSection, plainCode } from "../lib/provenance.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadSources } from "../lib/sources.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const IMPORT_MANUAL = join(ROOT, "bin/import-manual.mjs");
-const DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readonly";
-const GITHUB_TOKEN_RE = /^[A-Za-z0-9_]{20,255}$/;
 const die = (msg, code = 1) => {
   console.error(`ERROR ${msg}`);
   process.exit(code);
@@ -32,88 +29,14 @@ const option = (name) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : undefined;
 };
-const message = (err) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, 200);
+const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
 // Text written into PROVENANCE.md (installed next to the skill) keeps plain name and path characters only. Free text
-// (names and places of similar skills) is cleaned and cut; identifiers checked earlier (owner/repo, tree path, SHA,
-// SPDX id, date, URL built from them) are written whole, since a cut pin points at the wrong file.
-const code = (s) => `\`${String(s).replace(/[^\w.@+:/-]+/g, " ").trim().slice(0, 160)}\``;
+// (names and places of similar skills) is cleaned and cut (plainCode); identifiers checked earlier (owner/repo, tree
+// path, SHA, SPDX id, date, URL built from them) are written whole, since a cut pin points at the wrong file.
 const ident = (s) => {
-  if (!/^[\w.@+:/-]{1,1024}$/.test(String(s))) throw new Error(`not a plain identifier: ${code(s)}`);
+  if (!/^[\w.@+:/-]{1,1024}$/.test(String(s))) throw new Error(`not a plain identifier: ${plainCode(s)}`);
   return `\`${s}\``;
 };
-const safeName = (s) => s.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 120);
-
-/** Validate sources.json at the boundary: a typo stops the run instead of weakening a gate. */
-function loadSources(path) {
-  const s = JSON.parse(readFileSync(path, "utf8"));
-  const need = (cond, what) => cond || die(`sources: ${what}`);
-  const positive = (v) => Number.isInteger(v) && v > 0;
-  const count = (v) => Number.isInteger(v) && v >= 0;
-  const strings = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && x);
-  // Plain http only for a test server on this machine; the token never leaves over it to anything else.
-  const base = /^(https:\/\/[a-z0-9.-]+|http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?)(\/[\w.-]+)*$/;
-  need(s.drive && typeof s.drive.fileId === "string" && typeof s.drive.keyFile === "string" && positive(s.drive.maxBytes)
-    && positive(s.drive.timeoutMs), "drive");
-  need(s.drive.scope === DRIVE_READONLY, `drive.scope must be ${DRIVE_READONLY}`);
-  need(s.library && positive(s.library.minRecords) && count(s.library.longSeconds) && count(s.library.longTranscriptChars), "library");
-  need(s.github && base.test(s.github.apiBase ?? "") && base.test(s.github.rawBase ?? "") && positive(s.github.timeoutMs)
-    && positive(s.github.concurrency) && (s.github.tokenFile === null || typeof s.github.tokenFile === "string"), "github");
-  need(strings(s.licences) && s.licences.length > 0, "licences");
-  need(positive(s.maxIdleDays) && positive(s.maxSkillBytes) && positive(s.maxLicenceBytes) && strings(s.standaloneIgnore),
-    "maxIdleDays / maxSkillBytes / maxLicenceBytes / standaloneIgnore");
-  need(s.corpus && typeof s.corpus.targetRepos === "boolean" && strings(s.corpus.localDirs), "corpus");
-  need(!s.corpus.targetRepos || typeof s.github.tokenFile === "string", "corpus.targetRepos needs github.tokenFile (the repos are private)");
-  need(s.dedup && s.dedup.duplicateAt > 0 && s.dedup.duplicateAt <= 1 && count(s.dedup.similarShown), "dedup");
-  need(s.select && ["perTarget", "unrouted", "perSourceRepo", "maxPerRun"].every((k) => count(s.select[k]))
-    && positive(s.select.maxErrors) && positive(s.select.inFlightDays) && positive(s.select.errorCooldownDays) && s.select.errorCooldownDays <= 3650, "select");
-  need(typeof s.stateFile === "string" && s.stateFile, "stateFile");
-  return s;
-}
-
-function loadFactoryConfig(path) {
-  const c = JSON.parse(readFileSync(path, "utf8"));
-  const need = (cond, what) => cond || die(`config: ${what}`);
-  need(typeof c.owner === "string" && /^[\w.-]+$/.test(c.owner), "owner");
-  need(c.targets && Object.hasOwn(c.targets, "common") && Object.values(c.targets).every((r) => /^[\w.-]+$/.test(r)), "targets");
-  need(typeof c.autoGroup === "string" && typeof c.rejectedFile === "string" && typeof c.git?.askpass === "string", "autoGroup / rejectedFile / git.askpass");
-  need(Number.isInteger(c.maxNewSkillsPerDay) && typeof c.stateFile === "string", "maxNewSkillsPerDay / stateFile");
-  need(typeof c.rulesFile === "string" && Array.isArray(c.allowedCodeLanguages) && typeof c.pauseFile === "string", "rulesFile / allowedCodeLanguages / pauseFile");
-  return c;
-}
-
-/**
- * The read-only GitHub token. Checked before use: a malformed value would otherwise surface inside an HTTP library
- * error message, and the factory's write token must never be used for reading, whatever file it was copied or linked to.
- */
-function loadToken(tokenFile, writeTokenFile) {
-  const path = expandHome(tokenFile);
-  const writePath = writeTokenFile ? expandHome(writeTokenFile) : null;
-  if (path === writePath || /github-write-token$/.test(path)) die("sources: github.tokenFile must be the read-only token, not the write token");
-  const token = readFileSync(path, "utf8").trim();
-  if (!GITHUB_TOKEN_RE.test(token)) die(`${tokenFile}: does not look like a GitHub token (value not shown)`);
-  // The same file under another name (link) by device and inode; a copy by content. A write token this user cannot
-  // read (or reach: a folder it may not enter) cannot have been copied or linked by this user either, so it is only noted.
-  let writeStat = null;
-  try {
-    writeStat = writePath ? statSync(writePath, { throwIfNoEntry: false }) ?? null : null;
-  } catch (err) {
-    console.error(`note: ${writeTokenFile} not reachable (${err.code ?? "error"}), not compared`);
-  }
-  if (writeStat) {
-    const readStat = statSync(path);
-    let writeText = "";
-    try {
-      writeText = readFileSync(writePath, "utf8");
-    } catch (err) {
-      console.error(`note: ${writeTokenFile} not readable (${err.code ?? "error"}), compared by file identity only`);
-    }
-    const sameFile = readStat.ino !== 0 && readStat.dev === writeStat.dev && readStat.ino === writeStat.ino;
-    if (sameFile || writeText.includes(token)) {
-      die(`sources: ${tokenFile} holds the same token as git.tokenFile (the write token); use the read-only token (value not shown)`);
-    }
-  }
-  return token;
-}
 
 /**
  * At most `perTarget` per department (`unrouted` for skills the routing table could not place), `perSourceRepo` per
@@ -156,7 +79,6 @@ function pickCapped(items, { perTarget, unrouted, perSourceRepo, maxPerRun }) {
 }
 
 function upstreamSection(c, info, licenceFiles, dedup, date) {
-  const closest = c.similar.length ? c.similar.map((s) => `${code(s.name)} in ${code(s.where)}: ${s.score}`).join("; ") : "nothing to compare";
   // The licence text is not quoted here: the files themselves sit next to the skill, checked like skill text.
   const shipped = licenceFiles.map((f) => `${ident(f.path)} blob ${ident(f.sha)}`).join("; ");
   return `
@@ -166,18 +88,21 @@ function upstreamSection(c, info, licenceFiles, dedup, date) {
 - Pinned URL: ${ident(`https://github.com/${info.fullName}/blob/${c.commit}/${c.path}`)}
 - Licence files shipped with the skill, from the repository root at that commit: ${shipped}
 - Library videos linking the repository: ${c.videoIds.join(", ")}
-
-## Duplicate check (script, before AI; refused at ${dedup.duplicateAt})
-- Closest: ${closest}
-`;
+${duplicateSection(c.similar, dedup.duplicateAt)}`;
 }
 
 const out = option("--out");
 if (!out || out.startsWith("--")) die("usage: select-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>]", 2);
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 const configPath = resolve(option("--config") ?? join(ROOT, "config/factory.json"));
-const config = loadFactoryConfig(configPath);
-const sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
+let config;
+let sources;
+try {
+  config = loadFactoryConfig(configPath);
+  sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
+} catch (err) {
+  die(message(err));
+}
 const record = process.argv.includes("--record");
 const libraryFile = option("--library");
 const now = Date.now();
@@ -188,24 +113,12 @@ mkdirSync(out, { recursive: true });
 
 try {
   // 1. The library, live.
-  let library;
-  let drive = null;
-  if (libraryFile) library = readFileSync(libraryFile, "utf8");
-  else {
-    const read = await readDriveFile({ ...sources.drive, keyFile: expandHome(sources.drive.keyFile) });
-    library = read.text;
-    drive = read.meta;
-  }
-  const { records, duplicateIds } = parseLibrary(library, sources.library);
-  if (records.length < sources.library.minRecords) {
-    die(`library has ${records.length} records, expected at least ${sources.library.minRecords} (format changed?); nothing selected, state untouched`);
-  }
-  const buckets = Object.fromEntries(["repo", "long", "short"].map((b) => [b, records.filter((r) => r.bucket === b).length]));
+  const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
   const videosOf = reposByVideo(records);
 
   // 2. Layer 1 on the source repositories: rejected list, licence allowlist, archived, last push.
   const rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
-  const token = sources.github.tokenFile ? loadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
+  const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
   const gh = githubClient({ ...sources.github, token });
   const repoRows = await mapLimit([...videosOf.keys()], sources.github.concurrency, async (slug) => {
     if (rejected.has(slug)) return { slug, status: "refused", reason: "on the rejected list" };
@@ -242,7 +155,8 @@ try {
   const stateFile = expandHome(sources.stateFile);
   const state = readState(stateFile);
   const known = candidateStates(state.lines, { ...sources.select, today: date });
-  const inFlight = [...known.keys.values()].filter((s) => s.inFlight).length;
+  const { inFlight, paused, room } = dailyRoom(config, known.keys, date);
+  const ownKeys = [...known.keys].filter(([k]) => !k.startsWith("video|")).map(([, s]) => s);
   const candidates = [];
   for (const [slug, r] of repos) {
     if (!r.listing) continue;
@@ -284,33 +198,9 @@ try {
   };
   const ranked = candidates.filter((c) => c.status === "fetched").sort(rank);
 
-  // 5. Layers 1 and 3 by import-manual itself (no second copy of the checks). It refuses a second draft with the same
-  // name in one run, so same-name drafts go to separate runs and the duplicate check below chooses between them.
-  const groups = [];
-  for (const c of ranked) {
-    const name = c.name ?? `\0${c.key}`;
-    let g = groups.find((x) => !x.names.has(name));
-    if (!g) groups.push((g = { names: new Set(), items: [] }));
-    g.names.add(name);
-    g.items.push(c);
-  }
-  for (const [gi, g] of groups.entries()) {
-    const drafts = join(work, `drafts-${gi + 1}`);
-    const staged = join(work, `layer3-${gi + 1}`);
-    mkdirSync(drafts, { recursive: true });
-    for (const [i, c] of g.items.entries()) {
-      c.file = `${String(i + 1).padStart(4, "0")}-${safeName(`${c.repo}/${c.path}`)}.md`;
-      writeFileSync(join(drafts, c.file), c.text);
-    }
-    const run = spawnSync(process.execPath, [IMPORT_MANUAL, drafts, "--out", staged, "--config", configPath], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-    if (!existsSync(join(staged, "report.json"))) die(`import-manual failed: ${String(run.stderr || run.stdout || run.error).slice(-400)}`);
-    const byFile = new Map(JSON.parse(readFileSync(join(staged, "report.json"), "utf8")).results.map((r) => [r.file, r]));
-    for (const c of g.items) {
-      const r = byFile.get(c.file);
-      if (r?.status === "staged") Object.assign(c, { status: "staged", slug: r.slug, target: r.target, stagedDir: join(staged, r.dir), layer3: r });
-      else [c.status, c.reason] = [r?.status === "not-a-skill" ? "refused-not-a-skill" : "refused-layer3", r?.reason ?? ((r?.fails ?? []).join("; ") || "no import-manual result")];
-    }
-  }
+  // 5. Layers 1 and 3 by import-manual itself; same-name drafts go to separate runs, the duplicate check chooses.
+  for (const c of ranked) c.label = `${c.repo}/${c.path}`;
+  importInGroups(ranked, { work, configPath, origin: "manual-import" });
 
   // 6. The repository's root licence and NOTICE files travel with each skill (MIT, BSD and Apache-2.0 ask for the
   // notice to go with every copy). Pinned to the commit, checked against the blob SHA and scanned like skill text,
@@ -341,27 +231,7 @@ try {
   }
 
   // 7. Duplicates against the department repos, the skills on this Mac, earlier selections and each other.
-  const corpus = [];
-  if (sources.corpus.targetRepos) {
-    const git = gitRunner({ tokenFile: sources.github.tokenFile, askpass: config.git.askpass });
-    for (const repo of Object.values(config.targets)) {
-      const dir = join(work, "corpus", repo);
-      await git(["clone", "--quiet", "--depth", "1", `https://github.com/${config.owner}/${repo}.git`, dir]);
-      corpus.push(...skillsInDir(dir, repo));
-    }
-  }
-  for (const d of sources.corpus.localDirs) {
-    if (!existsSync(expandHome(d))) die(`corpus directory not found: ${d} (fix corpus.localDirs in sources.json)`);
-    corpus.push(...skillsInDir(expandHome(d), d));
-  }
-  // Earlier selections that are closed or still on their way count as existing skills; one free to be selected again
-  // is left out, or it would be the duplicate of itself (or block a newer version of its file).
-  for (const s of known.keys.values()) {
-    const l = s.lastSelected;
-    if (l && (s.closed || s.inFlight)) {
-      corpus.push({ name: l.name, description: l.description ?? "", blob: l.blob, where: `selected ${l.date} ${l.repo}/${l.path}`, kind: "selected" });
-    }
-  }
+  const corpus = await buildCorpus({ sources, config, work, keys: known.keys });
   const unique = stagedRanked.filter((c) => c.status === "staged");
   const dup = findDuplicates(unique.map((c) => ({ key: c.key, name: c.slug, description: c.description, blob: c.blob, where: `${c.repo}/${c.path}` })),
     corpus, sources.dedup);
@@ -380,11 +250,8 @@ try {
     }
   }
 
-  // 9. Caps. Never more than the factory may still release today (its published.jsonl), minus the skills selected
-  // before that are still on their way to it, whatever day they were selected; nothing while the pause file is there,
-  // since the factory would only defer the selection again after spending AI turns on it.
-  const paused = existsSync(expandHome(config.pauseFile));
-  const room = paused ? 0 : Math.max(0, config.maxNewSkillsPerDay - publishedOn(expandHome(config.stateFile), date) - inFlight);
+  // 9. Caps: never more than the day's room (dailyRoom: what the factory may still release, minus what either source
+  // has on its way to it; nothing while paused).
   const limit = Math.min(sources.select.maxPerRun, room);
   const chosen = pickCapped(stagedRanked.filter((c) => c.status === "staged"), { ...sources.select, maxPerRun: limit });
   const results = [];
@@ -408,8 +275,9 @@ try {
   for (const c of candidates) funnel[c.status] = (funnel[c.status] ?? 0) + 1;
   writeFileSync(join(out, "select-report.json"), `${JSON.stringify({
     date, record, drive, library: { records: records.length, buckets, duplicateIds },
-    state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, candidates: known.keys.size,
-      closed: [...known.keys.values()].filter((s) => s.closed).length, inFlight, retried: candidates.filter((c) => c.retry).length },
+    // candidates and closed: GitHub files only; inFlight: both sources, since that is what uses up the day's room.
+    state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, candidates: ownKeys.length,
+      closed: ownKeys.filter((s) => s.closed).length, inFlight, retried: candidates.filter((c) => c.retry).length },
     corpus: corpus.length, paused, room, limit, funnel,
     repos: repoRows.map(({ info, ...r }) => ({ ...r, licence: info?.licence ?? null, pushedAt: info?.pushedAt ?? null })),
     candidates: candidates.map(({ text, stagedDir, layer3, ...c }) => c),
@@ -435,5 +303,5 @@ try {
   }
   console.log(record ? `recorded ${results.length} in ${sources.stateFile}` : "dry run: state not recorded (add --record)");
 } catch (err) {
-  die(message(err));
+  die(message(err, 600)); // an import-manual failure carries the last 400 characters of its output
 }
