@@ -1,0 +1,28 @@
+{
+  "drive": {
+    "fileId": "1ufdKgqBXT9oHhGtIi3t0vkTRJQYBrTZO",
+    "keyFile": "~/.config/skill-factory/drive-sa.json",
+    "scope": "https://www.googleapis.com/auth/drive.readonly",
+    "maxBytes": 16777216,
+    "timeoutMs": 120000
+  },
+  "library": { "minRecords": 100, "longSeconds": 60, "longTranscriptChars": 800 },
+  "github": {
+    "apiBase": "https://api.github.com",
+    "rawBase": "https://raw.githubusercontent.com",
+    "tokenFile": "~/.config/harness-mirror/github-token",
+    "timeoutMs": 30000,
+    "concurrency": 6
+  },
+  "licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"],
+  "maxIdleDays": 365,
+  "maxSkillBytes": 262144,
+  "standaloneIgnore": ["README.md", "LICENSE", "LICENSE.md", "LICENSE.txt"],
+  "corpus": {
+    "targetRepos": true,
+    "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
+  },
+  "dedup": { "duplicateAt": 0.8, "similarShown": 3 },
+  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20 },
+  "stateFile": "~/.local/state/skill-factory/sources.jsonl"
+}

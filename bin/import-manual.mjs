@@ -7,12 +7,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { githubRepos, normalise, parseSkill, sha256, SLUG_RE } from "../lib/skillfile.mjs";
-import { loadRules, removeRejectedLines, scanSkill } from "../lib/checks.mjs";
+import { loadRejected, loadRules, removeRejectedLines, scanSkill } from "../lib/checks.mjs";
 import { loadRoutes, route } from "../lib/route.mjs";
 import { renderProvenance } from "../lib/provenance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const REPO_SLUG_RE = /^[a-z0-9][a-z0-9-]*\/[a-z0-9._-]+$/;
 // Same order as the trusted validator's 1 MB limit, but drafts are text: anything near it is not a skill and would
 // only slow the text rules down.
 const MAX_DRAFT_BYTES = 256 * 1024;
@@ -37,17 +36,6 @@ function loadConfig(path) {
   return c;
 }
 
-function loadRejected(path) {
-  const set = new Set();
-  for (const [i, raw] of readFileSync(path, "utf8").split(/\r?\n/).entries()) {
-    const line = raw.trim().toLowerCase();
-    if (!line || line.startsWith("#")) continue;
-    if (!REPO_SLUG_RE.test(line)) die(`${path} line ${i + 1}: expected "owner/repo", got "${raw.trim().slice(0, 60)}"`);
-    set.add(line);
-  }
-  return set;
-}
-
 /** First free directory: base, base-2, base-3, ... so two drafts never overwrite each other's evidence. */
 function freeDir(base) {
   let dir = base;
@@ -62,7 +50,12 @@ if (!existsSync(draftsDir) || !statSync(draftsDir).isDirectory()) die(`drafts di
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 
 const config = loadConfig(option("--config") ?? join(ROOT, "config/factory.json"));
-const rejected = loadRejected(resolve(ROOT, config.rejectedFile));
+let rejected;
+try {
+  rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
+} catch (err) {
+  die(err.message);
+}
 const routes = loadRoutes(readFileSync(resolve(ROOT, config.routingFile), "utf8"));
 for (const r of routes) if (!Object.hasOwn(config.targets, r.target)) die(`routing table names unknown target "${r.target}"`);
 const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
