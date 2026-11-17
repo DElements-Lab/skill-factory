@@ -35,6 +35,11 @@ function loadConfig(path) {
   need(c.departments && Object.keys(c.targets).every((t) => typeof c.departments[t] === "string" && /^[^\n<>`|]{20,400}$/.test(c.departments[t])),
     "departments: one line of 20-400 characters (no < > ` |) for every target");
   need(typeof c.installAgent === "string" && c.agents?.reviewer && c.agents?.sandbox, "installAgent / agents");
+  // A target can install to another assignment id than installAgent (e.g. manager skills to "manager", which each
+  // Mac maps to its own agent through its profile's "agent" lines).
+  need(c.installAgents === undefined || (typeof c.installAgents === "object" && !Array.isArray(c.installAgents) &&
+    Object.entries(c.installAgents).every(([t, a]) => t in c.targets && /^[a-z0-9_-]{1,64}$/.test(a))),
+    "installAgents: { <target>: <agent id> } for known targets only");
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
   need(c.git?.branch && c.git?.tokenFile && c.git?.askpass && c.git?.user && c.git?.email, "git");
   need(Number.isInteger(c.maxNewSkillsPerDay) && c.maxNewSkillsPerDay >= 0, "maxNewSkillsPerDay");
@@ -49,6 +54,8 @@ const reportFile = join(stagedDir, "report.json");
 if (!existsSync(reportFile)) die(`no report.json in ${stagedDir} (run import-manual first)`, 2);
 const config = loadConfig(option("--config") ?? join(ROOT, "config/factory.json"));
 const targets = Object.keys(config.targets);
+// The assignment id a repo's skills install to: its target's installAgents entry, else installAgent.
+const installAgentFor = (repo) => config.installAgents?.[targets.find((t) => config.targets[t] === repo)] ?? config.installAgent;
 const runTag = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 const date = new Date().toISOString().slice(0, 10);
 const openclaw = cliRunner();
@@ -169,7 +176,7 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   releases.push(...await releaseSkills(batch, {
     repoOf: (c) => config.targets[c.target], publish, stateFile, date,
     publishOne: (repo, cs) => publishRepo(git, {
-      owner: config.owner, repo, branch: config.git.branch, group: config.autoGroup, agent: config.installAgent,
+      owner: config.owner, repo, branch: config.git.branch, group: config.autoGroup, agent: installAgentFor(repo),
       skills: cs.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
       user: config.git.user, email: config.git.email, dryRun: !publish,
     }),

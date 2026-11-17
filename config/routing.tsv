@@ -5,3 +5,4 @@ it	\b(security|cyber|pentest|vulnerab\w*|siem|forensic\w*|malware|database|sql|p
 shopee	\bshopee\b
 tiktok	\btiktok\b|\blive ?stream\w*
 content	\b(video editing|premiere|after effects|capcut|canva|copywriting|copy editing|content creation|content calendar|content strategy|seo|search engine optimi[sz]ation|marketing|ad creatives?|landing pages?|email campaigns?|social media)\b|biên tập video|viết nội dung|tiếp thị
+manager	\b(task management|project management|kpis?|okrs?|performance reviews?|one-on-ones?|1:1s?|team leads?|people management|line manag\w*|hiring|recruit\w*|onboarding new staff|meeting minutes|status reports?|weekly( team)? reports?|team reports?|staff schedul\w*|shift schedul\w*)\b|quản lý (công việc|nhân sự|dự án|đội|nhóm|task)|giao việc|đánh giá (nhân viên|hiệu suất)|báo cáo (tuần|tháng|tiến độ)

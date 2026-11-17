@@ -39,7 +39,7 @@
       "openclaw": "OpenClaw: the agent runtime on each company Mac: its agents (main, system_coder, reviewer and the factory's own), their models, tools, permissions, skills and sessions.",
       "harness": "Harness: the local git and CI server on each Mac; it tests app repositories and gates the department skill repos before they are installed.",
       "codegraph": "CodeGraph: a code knowledge graph of the Harness repositories on each Mac, used to answer where code lives and what a change affects.",
-      "deptbrain": "DeptBrain: the department assistant built on Mastra that answers staff from department knowledge.",
+      "deptbrain": "DeptBrain: the department task harness built on Mastra: it takes a code, document or research task, plans it, builds it in its own sandbox, checks it with a different model and delivers a branch or a note.",
       "skill-factory": "skill-factory: this pipeline, which turns saved videos and GitHub skill packs into reviewed skills for the department repos.",
       "skills-sync": "skills-sync: the job on each Mac that installs skills from the department repos onto the agents."
     }

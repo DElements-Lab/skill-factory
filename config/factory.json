@@ -5,17 +5,20 @@
     "tiktok": "MKT-Tiktok-Skills",
     "shopee": "MKT-Shopee-Skills",
     "content": "MKT-Content-Skills",
-    "common": "Common-Skills"
+    "common": "Common-Skills",
+    "manager": "Manager-Skills"
   },
   "departments": {
     "it": "IT staff: backend and database engineering, payment gateways, security and incident response, infrastructure and DevOps, data work.",
     "tiktok": "MKT TikTok staff: TikTok Shop listings and orders, livestream selling (scripts, run sheets, hosting), TikTok short videos and ads.",
     "shopee": "MKT Shopee staff: Shopee shop listings and product content, promotions and vouchers, buyer chat, shop performance reports.",
     "content": "MKT Content staff: content for all channels: video editing, design, copywriting, content calendars, SEO, marketing plans.",
-    "common": "Work that two or more of the departments above do in the same way."
+    "common": "Work that two or more of the departments above do in the same way.",
+    "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning."
   },
   "autoGroup": "auto",
   "installAgent": "system_coder",
+  "installAgents": { "manager": "manager" },
   "rejectedFile": "config/rejected-repos.txt",
   "routingFile": "config/routing.tsv",
   "rulesFile": "config/rules.tsv",
