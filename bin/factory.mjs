@@ -37,8 +37,8 @@ function loadConfig(path) {
   need(typeof c.installAgent === "string" && c.agents?.reviewer && c.agents?.sandbox, "installAgent / agents");
   // A target can install to another assignment id than installAgent (e.g. manager skills to "manager", which each
   // Mac maps to its own agent through its profile's "agent" lines).
-  need(c.installAgents === undefined || (typeof c.installAgents === "object" && !Array.isArray(c.installAgents) &&
-    Object.entries(c.installAgents).every(([t, a]) => t in c.targets && /^[a-z0-9_-]{1,64}$/.test(a))),
+  need(c.installAgents === undefined || (c.installAgents !== null && typeof c.installAgents === "object" && !Array.isArray(c.installAgents) &&
+    Object.entries(c.installAgents).every(([t, a]) => Object.hasOwn(c.targets, t) && typeof a === "string" && /^[a-z0-9_-]{1,64}$/.test(a))),
     "installAgents: { <target>: <agent id> } for known targets only");
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
   need(c.git?.branch && c.git?.tokenFile && c.git?.askpass && c.git?.user && c.git?.email, "git");
