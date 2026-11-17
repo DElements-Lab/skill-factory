@@ -396,7 +396,8 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   assert.equal(first.evaluations.length, 1);
   // One session per video, the configured agent and thinking level.
   assert.deepEqual(new Set(calls().map((c) => c.session)).size, 8);
-  assert.ok(calls().every((c) => c.agent === "skill_drafter" && c.thinking === "low" && c.session.endsWith(`-${c.video}`)));
+  // The thinking level comes from config (glm-5.3 accepts only off/ultra, measured 2026-11-17), never a literal here.
+  assert.ok(calls().every((c) => c.agent === sources.draft.agent && c.thinking === sources.draft.thinking && c.session.endsWith(`-${c.video}`)));
 
   // What factory.mjs reads: the skill with its video as `source`, PROVENANCE.md naming the video but not its words.
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;

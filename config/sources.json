@@ -27,7 +27,7 @@
   "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14 },
   "draft": {
     "agent": "skill_drafter",
-    "thinking": "low",
+    "thinking": "off",
     "prompt": "prompts/drafter.md",
     "maxPerRun": 5,
     "maxTranscriptChars": 24000,
