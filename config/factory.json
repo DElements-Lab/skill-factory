@@ -1,12 +1,12 @@
 {
   "owner": "ithelpdesk-delements",
   "targets": {
-    "it": "IT-skills",
-    "tiktok": "MKT-Tiktok-Skills",
-    "shopee": "MKT-Shopee-Skills",
-    "content": "MKT-Content-Skills",
-    "common": "Common-Skills",
-    "manager": "Manager-Skills"
+    "it": "skill-factory",
+    "tiktok": "skill-factory",
+    "shopee": "skill-factory",
+    "content": "skill-factory",
+    "common": "skill-factory",
+    "manager": "skill-factory"
   },
   "departments": {
     "it": "IT staff: backend and database engineering, payment gateways, security and incident response, infrastructure and DevOps, data work.",
@@ -16,7 +16,10 @@
     "common": "Work that two or more of the departments above do in the same way.",
     "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning."
   },
+  "groups": { "it": "it", "tiktok": "ecom-tiktok", "shopee": "ecom-shopee", "content": "social", "common": "common", "manager": "manager" },
   "autoGroup": "auto",
+  "tagPrefix": "auto/v",
+  "dedupRepos": ["dept-it", "dept-mkt", "dept-hr-admin", "dept-production", "skill-factory"],
   "installAgent": "system_coder",
   "installAgents": { "manager": "manager" },
   "rejectedFile": "config/rejected-repos.txt",
@@ -30,6 +33,7 @@
   "git": {
     "branch": "main",
     "tokenFile": "~/.config/harness-mirror/github-write-token",
+    "readTokenFile": "~/.config/harness-mirror/github-token",
     "askpass": "~/skills-sync/bin/askpass.sh",
     "user": "skill-factory-bot",
     "email": "skill-factory-bot@users.noreply.github.com"

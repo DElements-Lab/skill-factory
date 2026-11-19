@@ -214,7 +214,7 @@ test("release: statuses, notes, tags and the daily-limit file across repos, fail
     ["fine", "released", "Ver1.0.1"], ["untagged", "released", null], ["old", "skipped-already-in-repo", null]]);
   assert.match(skills[1].notes.join(" "), /published one by one after: validator refused bad.*publish IT-skills: validator refused bad/);
   assert.match(skills[0].notes.join(" "), /published one by one/);
-  assert.match(skills[3].notes.join(" "), /tag push failed \(git push failed: tag rule\); the next Ver tag of Common-Skills carries it/);
+  assert.match(skills[3].notes.join(" "), /tag push failed \(git push failed: tag rule\); the next release tag of Common-Skills carries it/);
   assert.deepEqual(releases.map((r) => [r.repo, r.added]), [["IT-skills", ["good"]], ["IT-skills", ["fine"]], ["Common-Skills", ["untagged"]]]);
   assert.equal(publishedOn(stateFile, "2026-11-16"), 3); // the untagged skill counts against the daily limit
   assert.deepEqual(readFileSync(stateFile, "utf8").trim().split("\n").map((l) => JSON.parse(l).tag), ["Ver1.0.1", "Ver1.0.1", null]);

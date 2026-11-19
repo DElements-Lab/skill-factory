@@ -12,7 +12,7 @@ import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
-import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills } from "../lib/publish.mjs";
+import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills, releaseUnit } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -40,6 +40,14 @@ function loadConfig(path) {
   need(c.installAgents === undefined || (c.installAgents !== null && typeof c.installAgents === "object" && !Array.isArray(c.installAgents) &&
     Object.entries(c.installAgents).every(([t, a]) => Object.hasOwn(c.targets, t) && typeof a === "string" && /^[a-z0-9_-]{1,64}$/.test(a))),
     "installAgents: { <target>: <agent id> } for known targets only");
+  need(c.groups === undefined || (c.groups !== null && typeof c.groups === "object" && !Array.isArray(c.groups) &&
+    Object.entries(c.groups).every(([t, g]) => Object.hasOwn(c.targets, t) && typeof g === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(g))),
+    "groups: { <target>: <group prefix> } for known targets only");
+  need(c.tagPrefix === undefined || (typeof c.tagPrefix === "string" && /^[A-Za-z][\w/-]{0,30}$/.test(c.tagPrefix)), "tagPrefix (e.g. auto/v)");
+  need(c.dedupRepos === undefined || (Array.isArray(c.dedupRepos) && c.dedupRepos.every((r) => typeof r === "string" && /^[\w.-]+$/.test(r))
+    && Object.values(c.targets).every((r) => c.dedupRepos.includes(r))), "dedupRepos: repo names, including every target repo");
+  need(c.git?.readTokenFile === undefined || (typeof c.git.readTokenFile === "string" && c.git.readTokenFile !== c.git.tokenFile),
+    "git.readTokenFile: the read-only token, not git.tokenFile");
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
   need(c.git?.branch && c.git?.tokenFile && c.git?.askpass && c.git?.user && c.git?.email, "git");
   need(Number.isInteger(c.maxNewSkillsPerDay) && c.maxNewSkillsPerDay >= 0, "maxNewSkillsPerDay");
@@ -54,8 +62,6 @@ const reportFile = join(stagedDir, "report.json");
 if (!existsSync(reportFile)) die(`no report.json in ${stagedDir} (run import-manual first)`, 2);
 const config = loadConfig(option("--config") ?? join(ROOT, "config/factory.json"));
 const targets = Object.keys(config.targets);
-// The assignment id a repo's skills install to: its target's installAgents entry, else installAgent.
-const installAgentFor = (repo) => config.installAgents?.[targets.find((t) => config.targets[t] === repo)] ?? config.installAgent;
 const runTag = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 const date = new Date().toISOString().slice(0, 10);
 const openclaw = cliRunner();
@@ -162,7 +168,10 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   const git = gitRunner(config.git);
   let names = null;
   try {
-    names = await namesByRepo(git, config.owner, Object.values(config.targets));
+    // Names in every repo the Macs install from, read with the read-only token: the write token reaches only the
+    // target repo. A name in another repo is refused here; one already in the target repo is skipped by publishRepo.
+    const reader = gitRunner({ tokenFile: config.git.readTokenFile ?? config.git.tokenFile, askpass: config.git.askpass });
+    names = await namesByRepo(reader, config.owner, config.dedupRepos ?? Object.values(config.targets));
   } catch (err) {
     for (const c of ready.slice(0, room)) [c.status, c.notes] = ["error-publish", [...c.notes, `names: ${short(err)}`]];
   }
@@ -174,9 +183,10 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   // Validator refusal or git failure for a repo: one commit per skill, so only the skill that fails is an error; the
   // other repos still go out.
   releases.push(...await releaseSkills(batch, {
-    repoOf: (c) => config.targets[c.target], publish, stateFile, date,
-    publishOne: (repo, cs) => publishRepo(git, {
-      owner: config.owner, repo, branch: config.git.branch, group: config.autoGroup, agent: installAgentFor(repo),
+    // One commit per target: targets sharing a repo still differ in group and assignment id.
+    repoOf: (c) => c.target, publish, stateFile, date,
+    publishOne: (target, cs) => publishRepo(git, {
+      owner: config.owner, ...releaseUnit(config, target), branch: config.git.branch, tagPrefix: config.tagPrefix,
       skills: cs.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
       user: config.git.user, email: config.git.email, dryRun: !publish,
     }),
@@ -205,7 +215,7 @@ for (const r of releases) {
 // scheduled run reports it; running the same staged dir again would only refuse these skills as already in the repo.
 const untagged = releases.filter((r) => r.pushed && !r.tag);
 if (untagged.length) {
-  console.error(`WARNING tag push failed for ${untagged.map((r) => `${r.repo} (${r.added.join(", ")})`).join("; ")}: released, not installed until the next Ver tag`);
+  console.error(`WARNING tag push failed for ${untagged.map((r) => `${r.repo} (${r.added.join(", ")})`).join("; ")}: released, not installed until the next release tag`);
   process.exitCode = 3;
 }
 if (selectState) {

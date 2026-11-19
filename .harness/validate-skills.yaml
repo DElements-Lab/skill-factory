@@ -1,0 +1,15 @@
+# CI gate for the agent-skills repo on the local Harness Open Source (Mac mini).
+# Register in Harness as pipeline "validate-skills" (path .harness/validate-skills.yaml).
+# The Mac mini installs only commits on the release branch whose run of this pipeline succeeded,
+# and re-checks them with its own trusted copy of tools/validate-skills.mjs.
+kind: pipeline
+spec:
+  stages:
+  - type: ci
+    spec:
+      steps:
+      - name: validate
+        type: run
+        spec:
+          container: node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+          script: node tools/validate-skills.mjs .
