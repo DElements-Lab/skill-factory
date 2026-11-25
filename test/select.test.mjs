@@ -376,7 +376,8 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, --record, t
         ...sources, library: { ...sources.library, minRecords: 1 },
         github: { ...sources.github, apiBase: `http://127.0.0.1:${port}`, rawBase: `http://127.0.0.1:${port}/raw`, tokenFile: null, ...github },
         corpus: { targetRepos: false, localDirs: [local] }, stateFile,
-        select: { ...sources.select, perTarget: 1, unrouted: 4, perSourceRepo: 3, maxPerRun: 20 }, ...over,
+        // The real config's Drive sources would be read over the network: this run uses the library alone.
+        select: { ...sources.select, perTarget: 1, unrouted: 4, perSourceRepo: 3, maxPerRun: 20 }, repoSources: [], ...over,
       }));
       return file;
     };
@@ -512,6 +513,66 @@ test("select-skills: licence, standalone, layer 3, duplicates, caps, --record, t
         chmodSync(locked, 0o700);
       }
     }
+  } finally {
+    server.close();
+  }
+});
+
+test("select-skills: repositories other sources name join the library's, after them in rank; a broken source is reported", async () => {
+  const pack = (name, description) => ({ licence: "MIT", files: { LICENSE: "MIT License\n", "s/SKILL.md": skill(name, description) } });
+  // acme/named: more stars than acme/linked and named by two sources, but no library video links it, so it comes
+  // second. acme/aaa: one source only, so the cut drops it although its name sorts first.
+  const packs = { "acme/linked": { ...pack("linked-skill", "Plan a weekly delivery round for the van drivers"), stars: 1 },
+    "acme/named": { ...pack("named-skill", "Draft a monthly supplier payment calendar from invoices"), stars: 99 },
+    "acme/aaa": pack("aaa-skill", "Summarise the weekly stock count of the warehouse") };
+  const server = await fakeGitHub(packs);
+  const port = server.address().port;
+  try {
+    const dir = tmp("sf-mentions-");
+    const library = join(dir, "library.md");
+    writeFileSync(library, record("2000000001", { extra: "https://github.com/acme/linked" }));
+    writeFileSync(join(dir, "notes.md"), "Seen in research: https://github.com/acme/aaa and [Named](https://github.com/acme/named).\n");
+    writeFileSync(join(dir, "deltas.md"), "Also: https://github.com/acme/named\n");
+    const factory = { ...JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")), pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") };
+    writeFileSync(join(dir, "factory.json"), JSON.stringify(factory));
+    const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
+    writeFileSync(join(dir, "sources.json"), JSON.stringify({
+      ...sources, library: { ...sources.library, minRecords: 1 },
+      github: { ...sources.github, apiBase: `http://127.0.0.1:${port}`, rawBase: `http://127.0.0.1:${port}/raw`, tokenFile: null },
+      corpus: { targetRepos: false, localDirs: [] }, stateFile: join(dir, "sources.jsonl"),
+      select: { ...sources.select, maxRepos: 2 },
+      repoSources: [{ label: "notes", file: join(dir, "notes.md") }, { label: "deltas", file: join(dir, "deltas.md") },
+        { label: "broken", file: join(dir, "missing.md") }],
+    }));
+    const select = (out) => run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", out, "--library", library,
+      "--sources", join(dir, "sources.json"), "--config", join(dir, "factory.json")]);
+    const out = join(dir, "run");
+    const { stdout, stderr } = await select(out);
+    assert.match(stdout, /source notes: 2 repositories from 1 files/);
+    assert.match(stderr, /WARNING source broken: 0 repositories from 0 files; not read: missing\.md \(ENOENT/);
+    assert.match(stderr, /WARNING repos over select\.maxRepos \(2\): 1 not looked up/);
+    const report = JSON.parse(readFileSync(join(out, "select-report.json"), "utf8"));
+    assert.deepEqual(report.repoSources.map((s) => [s.label, s.repos, s.files.map((f) => f.name), s.files.some((f) => f.error)]),
+      [["notes", 2, ["notes.md"], false], ["deltas", 1, ["deltas.md"], false], ["broken", 0, ["missing.md"], true]]);
+    assert.deepEqual(report.repos.map((r) => [r.slug, r.status, r.videos, r.mentions]),
+      [["acme/linked", "ok", 1, []], ["acme/named", "ok", 0, ["notes", "deltas"]], ["acme/aaa", "skipped", 0, ["notes"]]]);
+    assert.equal(report.repos[2].reason, "over select.maxRepos (2)");
+    const staged = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).results;
+    assert.deepEqual(staged.map((r) => r.slug), ["linked-skill", "named-skill"]);
+    const provenance = (i) => readFileSync(join(out, staged[i].dir, "PROVENANCE.md"), "utf8");
+    assert.match(provenance(0), /Library videos linking the repository: 2000000001\n- Other sources naming the repository: none\n/);
+    assert.match(provenance(1), /Library videos linking the repository: none\n- Other sources naming the repository: notes, deltas\n/);
+
+    // A skill selected before that never got an outcome (lost) keeps its repository inside the cut, ahead of the rest.
+    const blob = gitBlobSha(Buffer.from(packs["acme/aaa"].files["s/SKILL.md"]));
+    appendFileSync(join(dir, "sources.jsonl"), `${JSON.stringify({ kind: "candidate", date: "2026-01-01", run: "r0", status: "selected",
+      repo: "acme/aaa", path: "s/SKILL.md", blob, commit: "c0", name: "aaa-skill" })}\n`);
+    const again = join(dir, "run-2");
+    const second = await select(again);
+    const report2 = JSON.parse(readFileSync(join(again, "select-report.json"), "utf8"));
+    assert.deepEqual(report2.repos.map((r) => [r.slug, r.status]), [["acme/aaa", "ok"], ["acme/linked", "ok"], ["acme/named", "skipped"]]);
+    assert.deepEqual(JSON.parse(readFileSync(join(again, "report.json"), "utf8")).results.map((r) => r.slug), ["aaa-skill", "linked-skill"]);
+    assert.match(second.stdout, /selected aaa-skill .* again, last time:/);
   } finally {
     server.close();
   }

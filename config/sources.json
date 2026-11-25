@@ -3,7 +3,7 @@
     "fileId": "1ufdKgqBXT9oHhGtIi3t0vkTRJQYBrTZO",
     "keyFile": "~/.config/skill-factory/drive-sa.json",
     "scope": "https://www.googleapis.com/auth/drive.readonly",
-    "maxBytes": 16777216,
+    "maxBytes": 33554432,
     "timeoutMs": 120000
   },
   "library": { "minRecords": 100, "longSeconds": 60, "longTranscriptChars": 800 },
@@ -24,7 +24,12 @@
     "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
   },
   "dedup": { "duplicateAt": 0.8, "similarShown": 3 },
-  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14 },
+  "repoSources": [
+    { "label": "research-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^AI Research Master — \\d{4}-\\d{2}-\\d{2} — [0-9a-f]{12}\\.md$", "files": 1 },
+    { "label": "source-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-source-master-\\d{8}T\\d{6}Z\\.md$", "files": 1 },
+    { "label": "analysis-delta", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-analysis-delta-[0-9a-f]{20}\\.zip$", "files": 200, "unzip": "^[0-9a-f]{64}/analysis\\.md$" }
+  ],
+  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600 },
   "draft": {
     "agent": "skill_drafter",
     "thinking": "off",

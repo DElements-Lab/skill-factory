@@ -46,6 +46,17 @@ node bin/factory.mjs <new-dir> --publish                       # same, then comm
 Reads "AI platform — Facebook saved-video library.md" live from Drive with the service account key
 `~/.config/skill-factory/drive-sa.json` (read-only scope; nothing is saved). Records are bucketed `repo` (links a GitHub
 repository), `long` (no repository, real transcript) and `short`; only `repo` feeds this step, the others are counted.
+`repoSources` adds repositories that other files name. Each entry has a `label` and either a Drive `folderId` or a
+local `file`. For a folder, `name` (a regular expression) picks the files and `files` caps how many are read, newest
+first. `unzip` reads only the matching entries of a zip archive. Zip64, encrypted or unknown-compression entries are
+refused, and inflating stops at `drive.maxBytes`. Today the IT Knowledge folder supplies the newest research master,
+the newest source master and the analysis deltas (`analysis.md` in each zip). The folder's other files are not read:
+the source deltas only added caption typos, and the atlas, slides and notes add no repository. A file or source that
+cannot be read is reported (`select-report.json` `repoSources`, a `WARNING` line on stderr) and the run goes on with
+the rest. The same goes for a folder where no file matches `name`, a zip without an entry matching `unzip`, and a
+source naming more than `select.maxRepos` repositories (it keeps the first ones). At most `select.maxRepos`
+repositories are looked up: those holding a skill to try again first, then library links, then the ones more sources
+name. The rest are skipped with a `WARNING`.
 GitHub is read with the read-only token (`~/.config/harness-mirror/github-token`, never the write token): about three
 API calls per repository plus raw files pinned to the commit. Only standalone skills are taken (the folder holds
 SKILL.md and nothing but `standaloneIgnore` files); a skill with scripts or references would arrive broken.
@@ -53,7 +64,8 @@ Candidates then go through `import-manual` itself (layers 1 and 3), the duplicat
 per department, `select.unrouted` for skills the routing table cannot place (the reviewer routes them),
 `select.perSourceRepo` per repository, and never more than `maxPerRun` or what `maxNewSkillsPerDay` still allows today
 minus the selections still on their way to the factory.
-Repositories that more library videos link come first. The selected skills land in `<new-dir>` exactly like
+Repositories that more library videos link come first, then those more other sources name (PROVENANCE.md lists
+both). The selected skills land in `<new-dir>` exactly like
 `import-manual` output, so `node bin/factory.mjs <new-dir>` runs next; their PROVENANCE.md gains the upstream
 repository, licence, commit, blob and the closest existing skills. The repository's root licence and NOTICE files
 are shipped next to SKILL.md unchanged (checked against their blob SHA, at most `maxLicenceBytes`, layer 3 text checks);

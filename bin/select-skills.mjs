@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Loop A, first step: pick existing SKILL.md files from the GitHub repositories the Facebook library links, by script
-// only. Reads the library live from Drive; keeps repositories with an allowed licence that are still maintained; lists
+// Loop A, first step: pick existing SKILL.md files from the GitHub repositories the Facebook library links (and the
+// other Drive sources of `repoSources` name), by script only. Reads them live from Drive; keeps repositories with an
+// allowed licence that are still maintained; lists
 // their standalone SKILL.md files; runs them through import-manual (layers 1 and 3); drops duplicates of skills that
 // already exist; stages at most the configured number per department for factory.mjs (layers 4-6). Nothing is pushed.
 // Usage: node bin/select-skills.mjs --out <new-or-empty-dir> [--record] [--library <file>] [--sources <json>] [--config <json>]
@@ -18,7 +19,7 @@ import { findDuplicates } from "../lib/dedup.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { appendLines, candidateStates, readState, stateKey } from "../lib/state.mjs";
 import { duplicateSection, plainCode } from "../lib/provenance.mjs";
-import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadSources } from "../lib/sources.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadRepoSources, loadSources } from "../lib/sources.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const die = (msg, code = 1) => {
@@ -87,7 +88,8 @@ function upstreamSection(c, info, licenceFiles, dedup, date) {
 - File: ${ident(c.path)} at commit ${ident(c.commit)}, blob ${ident(c.blob)}
 - Pinned URL: ${ident(`https://github.com/${info.fullName}/blob/${c.commit}/${c.path}`)}
 - Licence files shipped with the skill, from the repository root at that commit: ${shipped}
-- Library videos linking the repository: ${c.videoIds.join(", ")}
+- Library videos linking the repository: ${c.videoIds.join(", ") || "none"}
+- Other sources naming the repository: ${c.mentions.join(", ") || "none"}
 ${duplicateSection(c.similar, dedup.duplicateAt)}`;
 }
 
@@ -115,12 +117,29 @@ try {
   // 1. The library, live.
   const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
   const videosOf = reposByVideo(records);
+  // The other sources: a source that fails is reported, the library's repositories still make the run.
+  const { mentions: mentionsOf, report: repoSources } = await loadRepoSources(sources);
+  // Earlier selections and what the factory made of them (lib/state.mjs).
+  const stateFile = expandHome(sources.stateFile);
+  const state = readState(stateFile);
+  const known = candidateStates(state.lines, { ...sources.select, today: date });
+  // Repositories holding a skill selected before and neither closed nor on its way (deferred, failed, lost).
+  const retryRepos = new Set([...known.keys].filter(([k, s]) => !k.startsWith("video|") && s.lastSelected && !s.closed && !s.inFlight)
+    .map(([k]) => k.split("|")[0]));
+  const videoCount = (slug) => videosOf.get(slug)?.length ?? 0;
+  const mentionCount = (slug) => mentionsOf.get(slug)?.length ?? 0;
+  const retries = (slug) => Number(retryRepos.has(slug.toLowerCase()));
+  // At most select.maxRepos looked up on GitHub (about three API calls each): those with a skill to try again first,
+  // so the cut cannot starve them, then linked by more videos, then named by more sources.
+  const wanted = [...new Set([...videosOf.keys(), ...mentionsOf.keys()])]
+    .sort((a, b) => retries(b) - retries(a) || videoCount(b) - videoCount(a) || mentionCount(b) - mentionCount(a) || a.localeCompare(b));
+  const overCap = wanted.slice(sources.select.maxRepos);
 
   // 2. Layer 1 on the source repositories: rejected list, licence allowlist, archived, last push.
   const rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
   const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
   const gh = githubClient({ ...sources.github, token });
-  const repoRows = await mapLimit([...videosOf.keys()], sources.github.concurrency, async (slug) => {
+  const repoRows = await mapLimit(wanted.slice(0, sources.select.maxRepos), sources.github.concurrency, async (slug) => {
     if (rejected.has(slug)) return { slug, status: "refused", reason: "on the rejected list" };
     try {
       const info = await repoInfo(gh, slug);
@@ -133,12 +152,15 @@ try {
       return { slug, status: "error", reason: message(err) };
     }
   });
-  // A renamed repository can be linked under both names: list it once, with the videos of both.
+  for (const slug of overCap) repoRows.push({ slug, status: "skipped", reason: `over select.maxRepos (${sources.select.maxRepos})` });
+  for (const r of repoRows) Object.assign(r, { videos: videoCount(r.slug), mentions: mentionsOf.get(r.slug) ?? [] });
+  // A renamed repository can be linked under both names: list it once, with the videos and sources of both.
   const repos = new Map();
   for (const row of repoRows.filter((r) => r.status === "ok")) {
     const seen = repos.get(row.info.slug);
-    if (seen) seen.videoIds = [...new Set([...seen.videoIds, ...videosOf.get(row.slug)])];
-    else repos.set(row.info.slug, { info: row.info, videoIds: videosOf.get(row.slug), row });
+    const videoIds = videosOf.get(row.slug) ?? [];
+    if (seen) [seen.videoIds, seen.mentions] = [[...new Set([...seen.videoIds, ...videoIds])], [...new Set([...seen.mentions, ...row.mentions])]];
+    else repos.set(row.info.slug, { info: row.info, videoIds, mentions: row.mentions, row });
   }
 
   // 3. SKILL.md files of each repository, pinned to the commit.
@@ -151,10 +173,6 @@ try {
     }
   });
 
-  // Earlier selections and what the factory made of them (lib/state.mjs).
-  const stateFile = expandHome(sources.stateFile);
-  const state = readState(stateFile);
-  const known = candidateStates(state.lines, { ...sources.select, today: date });
   const { inFlight, paused, room } = dailyRoom(config, known.keys, date);
   const ownKeys = [...known.keys].filter(([k]) => !k.startsWith("video|")).map(([, s]) => s);
   const candidates = [];
@@ -162,7 +180,7 @@ try {
     if (!r.listing) continue;
     for (const s of r.listing.skills) {
       const c = { key: stateKey(slug, s.path, s.sha), repo: slug, path: s.path, blob: s.sha, commit: r.listing.commit, licence: r.info.licence,
-        videoIds: r.videoIds, similar: [], status: "listed" };
+        videoIds: r.videoIds, mentions: r.mentions, similar: [], status: "listed" };
       const before = known.keys.get(c.key);
       if (before?.closed) [c.status, c.reason] = ["skipped-decided-before", before.final ? `factory: ${before.final}`
         : `${before.errors} factory errors${before.reopensOn ? `, tried again from ${before.reopensOn}` : ""}`];
@@ -189,11 +207,12 @@ try {
     }
   });
   // Rank: skills selected before and not done (deferred, failed, lost) first, so the daily limit cannot starve them;
-  // then repositories more videos link, stars, the most recent push; path keeps it deterministic.
+  // then repositories more videos link, more other sources name, stars, the most recent push; path keeps it deterministic.
   const rank = (a, b) => {
     const ia = repos.get(a.repo).info;
     const ib = repos.get(b.repo).info;
-    return Number(Boolean(b.retry)) - Number(Boolean(a.retry)) || b.videoIds.length - a.videoIds.length || ib.stars - ia.stars || String(ib.pushedAt).localeCompare(String(ia.pushedAt))
+    return Number(Boolean(b.retry)) - Number(Boolean(a.retry)) || b.videoIds.length - a.videoIds.length || b.mentions.length - a.mentions.length
+      || ib.stars - ia.stars || String(ib.pushedAt).localeCompare(String(ia.pushedAt))
       || a.repo.localeCompare(b.repo) || a.path.localeCompare(b.path);
   };
   const ranked = candidates.filter((c) => c.status === "fetched").sort(rank);
@@ -274,7 +293,7 @@ try {
   const funnel = {};
   for (const c of candidates) funnel[c.status] = (funnel[c.status] ?? 0) + 1;
   writeFileSync(join(out, "select-report.json"), `${JSON.stringify({
-    date, record, drive, library: { records: records.length, buckets, duplicateIds },
+    date, record, drive, library: { records: records.length, buckets, duplicateIds }, repoSources,
     // candidates and closed: GitHub files only; inFlight: both sources, since that is what uses up the day's room.
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, candidates: ownKeys.length,
       closed: ownKeys.filter((s) => s.closed).length, inFlight, retried: candidates.filter((c) => c.retry).length },
@@ -286,13 +305,24 @@ try {
   if (record) {
     appendLines(stateFile, stagedRanked.filter((c) => c.status === "selected").map((c) => ({
       kind: "candidate", date, run: selectRun, status: "selected", repo: c.repo, path: c.path, blob: c.blob, commit: c.commit, name: c.slug,
-      description: c.description.slice(0, 300), target: c.target ?? null, licence: c.licence, videoIds: c.videoIds,
+      description: c.description.slice(0, 300), target: c.target ?? null, licence: c.licence, videoIds: c.videoIds, mentions: c.mentions,
     })));
   }
 
   console.log(`library: ${records.length} records (repo ${buckets.repo}, long ${buckets.long}, short ${buckets.short})`
     + `${drive ? ` from Drive "${drive.name}" modified ${drive.modifiedTime}` : ` from ${libraryFile}`}`);
-  for (const r of repoRows) console.log(`repo ${r.status.padEnd(7)} ${r.slug}${r.reason ? `: ${r.reason}` : ""}${r.skills !== undefined ? ` (${r.skills} SKILL.md)` : ""}`);
+  const printable = (name) => String(name).replace(/[\u0000-\u001f\u007f-\u009f]/g, "?").slice(0, 200); // Drive names are anyone's text
+  for (const s of repoSources) {
+    const failed = s.files.filter((f) => f.error);
+    const line = `source ${s.label}: ${s.repos} repositories from ${s.files.length - failed.length} files${s.warning ? `; ${s.warning}` : ""}`
+      + `${s.truncated ? `; names more than ${sources.select.maxRepos} repositories, only the first ${sources.select.maxRepos} kept` : ""}`
+      + `${failed.length ? `; not read: ${failed.map((f) => `${printable(f.name)} (${f.error})`).join(", ")}` : ""}${s.error ? `; failed: ${s.error}` : ""}`;
+    // A source that could not be read or was cut goes to stderr as well: the run goes on without it.
+    if (s.error || s.truncated || failed.length) console.error(`WARNING ${line}`);
+    else console.log(line);
+  }
+  if (overCap.length) console.error(`WARNING repos over select.maxRepos (${sources.select.maxRepos}): ${overCap.length} not looked up`);
+  for (const r of repoRows.filter((x) => x.status !== "skipped")) console.log(`repo ${r.status.padEnd(7)} ${r.slug}${r.reason ? `: ${r.reason}` : ""}${r.skills !== undefined ? ` (${r.skills} SKILL.md)` : ""}`);
   console.log(`candidates: ${candidates.length} SKILL.md; ${Object.entries(funnel).map(([k, v]) => `${k} ${v}`).join(", ")}`);
   const badLines = state.unreadable + known.ignored;
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing selected`);
