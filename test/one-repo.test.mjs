@@ -95,7 +95,7 @@ test("publishRepo into skill-factory main (code + skills): it-auto and manager-a
   const it = await publishTarget("it", "factory-it-new");
   const mg = await publishTarget("manager", "factory-manager-new");
   assert.deepEqual([it.r.repo, it.r.tag, mg.r.repo, mg.r.tag], ["skill-factory", "auto/v1.0.0", "skill-factory", "auto/v1.0.1"]);
-  assert.ok(it.calls.includes("clone --quiet --branch main https://github.com/ithelpdesk-delements/skill-factory.git " + it.calls[0].split(" ").at(-1)));
+  assert.ok(it.calls.includes("clone --quiet --branch main https://github.com/DElements-Lab/skill-factory.git " + it.calls[0].split(" ").at(-1)));
   assert.ok(it.calls.includes("push --quiet origin HEAD:main") && it.calls.includes("push --quiet origin auto/v1.0.0"));
   assert.ok(readFileSync(join(it.snap, "skills/it-auto/factory-it-new/SKILL.md"), "utf8").includes("factory-it-new"));
   assert.ok(readFileSync(join(it.snap, "bin/factory.mjs"), "utf8").length > 0, "the release tree is the whole repo, code included");
