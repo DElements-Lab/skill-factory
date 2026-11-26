@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validate an agent-skills repo before it reaches OpenClaw agents.
-// Layout: skills/<slug>/SKILL.md or skills/<group>/<slug>/SKILL.md (+ optional files), and
-// assignments.conf with "<skill|group|*> <agent_id>" per line.
+// Layout: skills/<slug>/SKILL.md, skills/<group>/<slug>/SKILL.md or <platform>/skills/<slug>/SKILL.md (group =
+// platform; + optional files), and assignments.conf with "<skill|group|*> <agent_id>" per line.
 // Runs in CI (Harness pipeline) and again on the Mac mini with a trusted copy, so a PR that edits
 // this file cannot weaken the check that guards installation.
 // agents/<agent>/... holds a system coder's exported data (instructions, SOP, scripts): never installed, only
@@ -89,6 +89,29 @@ if (!agentsOnly && existsSync(skillsDir)) {
     const children = readdirSync(join(skillsDir, top)).filter((n) => isDir(join(skillsDir, top, n)));
     if (children.length === 0) fail(`skills/${top}`, "neither a skill (no SKILL.md) nor a group of skills");
     for (const child of children) skills.push({ slug: child, group: top, path: `skills/${top}/${child}` });
+  }
+}
+// Platform folders: a top-level <platform>/ holding skills/ is a group named after the platform, and its skills/ holds
+// skills only (it may be empty while the platform has none yet). Its other folders (sow/, programs/...) are not read.
+const RESERVED_TOP = new Set(["skills", "agents", "tools"]);
+if (!agentsOnly) {
+  for (const top of readdirSync(root).filter((n) => !n.startsWith(".") && !RESERVED_TOP.has(n) && isDir(join(root, n)))) {
+    const platformSkills = join(root, top, "skills");
+    let st;
+    try {
+      st = lstatSync(platformSkills);
+    } catch {
+      continue; // no skills/ inside: not a platform folder
+    }
+    if (st.isSymbolicLink()) {
+      fail(`${top}/skills`, "symlinks are not allowed");
+      continue;
+    }
+    if (!st.isDirectory()) continue;
+    if (!SLUG_RE.test(top)) fail(top, "platform folder name must be lowercase letters, digits and dashes");
+    for (const child of readdirSync(platformSkills).filter((n) => isDir(join(platformSkills, n)))) {
+      skills.push({ slug: child, group: top, path: `${top}/skills/${child}` });
+    }
   }
 }
 if (!agentsOnly && skills.length === 0) fail("skills/", "no skill directories found");
