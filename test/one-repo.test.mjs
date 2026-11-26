@@ -30,7 +30,7 @@ test("releaseUnit: every target into skill-factory, a <prefix>-auto group and an
 
 test("groups: each is matched by the group prefix a Mac profile lists (skills-sync: equal, or <prefix>- at the start)", () => {
   const takes = (prefix, group) => group === prefix || group.startsWith(`${prefix}-`);
-  const profiles = { it: ["it", "common", "manager"], shopee: ["it", "common", "ecom-common", "ecom-shopee"], tiktok: ["it", "common", "ecom-common", "ecom-tiktok"], content: ["it", "common", "social"] };
+  const profiles = { it: ["it", "common", "manager"], shopee: ["it", "common", "ecom-shopee"], tiktok: ["it", "common", "ecom-tiktok"], content: ["it", "common", "social"] };
   const on = (mac) => Object.keys(config.targets).filter((t) => profiles[mac].some((p) => takes(p, releaseUnit(config, t).group)));
   assert.deepEqual(on("it"), ["it", "common", "manager"]);
   assert.deepEqual(on("shopee"), ["it", "shopee", "common"]);
