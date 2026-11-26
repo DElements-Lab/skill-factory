@@ -2,7 +2,7 @@
 
 Builds agent skills from links and drafts, checks them in layers, and publishes the ones that pass into this repo:
 `skills/<group>-auto/<slug>/` (`groups` in `config/factory.json`: it, ecom-tiktok, ecom-shopee, social, common, manager),
-one commit and one `auto/vX.Y.Z` tag per target. Human-written skills stay in the department repos (dept-it, dept-mkt…).
+one commit and one `auto/vX.Y.Z` tag per target. Human-written skills stay in the department repos (dept-it, dept-mkt-ecom, dept-mkt-social…).
 Runs on the IT Mac mini, the only Mac whose write token reaches this repo (and only this repo). Each Mac then installs
 the released skills of the groups in its profile on its own (skills-sync, Harness gate `.harness/validate-skills.yaml`,
 CodeGraph); code releases of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.

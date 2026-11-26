@@ -164,6 +164,11 @@ test("release helpers: next tag, assignment line, daily count, names in a repo",
   for (const p of ["skills/top-skill", "skills/auto/grouped-skill", "skills/auto/not-a-skill-dir"]) mkdirSync(join(repo, p), { recursive: true });
   writeFileSync(join(repo, "skills/top-skill/SKILL.md"), "x");
   assert.deepEqual([...slugsIn(repo)].sort(), ["grouped-skill", "not-a-skill-dir", "top-skill"]);
+  // Platform folders (dept-mkt-ecom/shopee/skills/<slug>); agents/, tools/ and dot folders are never platforms.
+  for (const p of ["shopee/skills/shopee-hello", "tiktok/skills", "tiktok/sow/brief", "agents/skills/agent-data", ".git/skills/hidden", "notes"])
+    mkdirSync(join(repo, p), { recursive: true });
+  assert.deepEqual([...slugsIn(repo)].sort(), ["grouped-skill", "not-a-skill-dir", "shopee-hello", "top-skill"]);
+  assert.deepEqual([...slugsIn(join(repo, "missing"))], []);
   assert.ok(readFileSync(state, "utf8").length > 0);
 });
 
