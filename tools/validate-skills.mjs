@@ -79,7 +79,11 @@ if (!root || !existsSync(root) || (planIdx > 0 && !planFile)) {
 const skillsDir = join(root, "skills");
 const isDir = (p) => lstatSync(p).isDirectory();
 const skills = []; // { slug, group, path }
-if (!agentsOnly && existsSync(skillsDir)) {
+// No symlink at the top of the repo: existsSync/readdirSync follow one (even a dangling one on CI that resolves on a
+// Mac), so a linked skills/, agents/ or platform folder would show CI one tree and the Mac another.
+const linked = new Set(readdirSync(root).filter((n) => !n.startsWith(".") && lstatSync(join(root, n)).isSymbolicLink()));
+for (const name of linked) fail(name, "symlinks are not allowed");
+if (!agentsOnly && existsSync(skillsDir) && !linked.has("skills")) {
   for (const top of readdirSync(skillsDir).filter((n) => isDir(join(skillsDir, n)))) {
     if (existsSync(join(skillsDir, top, "SKILL.md"))) {
       skills.push({ slug: top, group: null, path: `skills/${top}` });
@@ -92,16 +96,19 @@ if (!agentsOnly && existsSync(skillsDir)) {
   }
 }
 // Platform folders: a top-level <platform>/ holding skills/ is a group named after the platform, and its skills/ holds
-// skills only (it may be empty while the platform has none yet). Its other folders (sow/, programs/...) are not read.
+// skill folders only, plus an optional README.md (it may be empty while the platform has none yet). Its other folders
+// (sow/, programs/, mcp/, knowledge/) are never installed, but they are mirrored and indexed: scanned for credentials below.
 const RESERVED_TOP = new Set(["skills", "agents", "tools"]);
+const platforms = [];
 if (!agentsOnly) {
   for (const top of readdirSync(root).filter((n) => !n.startsWith(".") && !RESERVED_TOP.has(n) && isDir(join(root, n)))) {
     const platformSkills = join(root, top, "skills");
     let st;
     try {
       st = lstatSync(platformSkills);
-    } catch {
-      continue; // no skills/ inside: not a platform folder
+    } catch (e) {
+      if (e.code === "ENOENT") continue; // no skills/ inside: not a platform folder
+      throw e;
     }
     if (st.isSymbolicLink()) {
       fail(`${top}/skills`, "symlinks are not allowed");
@@ -109,8 +116,12 @@ if (!agentsOnly) {
     }
     if (!st.isDirectory()) continue;
     if (!SLUG_RE.test(top)) fail(top, "platform folder name must be lowercase letters, digits and dashes");
-    for (const child of readdirSync(platformSkills).filter((n) => isDir(join(platformSkills, n)))) {
-      skills.push({ slug: child, group: top, path: `${top}/skills/${child}` });
+    platforms.push(top);
+    for (const name of readdirSync(platformSkills)) {
+      const entry = lstatSync(join(platformSkills, name));
+      if (entry.isSymbolicLink()) fail(`${top}/skills/${name}`, "symlinks are not allowed");
+      else if (entry.isDirectory()) skills.push({ slug: name, group: top, path: `${top}/skills/${name}` });
+      else if (name !== "README.md") fail(`${top}/skills/${name}`, "only skill folders (and README.md) belong here");
     }
   }
 }
@@ -152,7 +163,7 @@ for (const { slug, path } of skills) {
 // Exported system coder data: scanned like skill files for credentials, never installed.
 const agentsDir = join(root, "agents");
 let agentFiles = 0;
-if (existsSync(agentsDir)) {
+if (existsSync(agentsDir) && !linked.has("agents")) {
   for (const f of walk(agentsDir)) {
     const rel = relative(root, f.path);
     agentFiles++;
@@ -164,6 +175,27 @@ if (existsSync(agentsDir)) {
     for (const [label, re] of SECRET_RULES) if (re.test(scrubbed)) fail(rel, `contains a ${label}`);
   }
 } else if (agentsOnly) fail("agents/", "missing");
+
+// The rest of each platform folder (sow/, programs/, mcp/, knowledge/, a skills/README.md): credentials only, since
+// programs may legitimately run commands and knowledge may hold large documents. Skill folders were checked above.
+for (const top of platforms) {
+  const files = [];
+  for (const name of readdirSync(join(root, top))) {
+    const p = join(root, top, name);
+    const entry = lstatSync(p);
+    if (name === "skills") {
+      const readme = join(p, "README.md");
+      if (existsSync(readme) && lstatSync(readme).isFile()) files.push({ path: readme });
+    } else if (entry.isSymbolicLink()) fail(`${top}/${name}`, "symlinks are not allowed");
+    else if (entry.isDirectory()) walk(p, files);
+    else files.push({ path: p });
+  }
+  for (const f of files) {
+    const rel = relative(root, f.path).split("\\").join("/");
+    const scrubbed = KNOWN_EXAMPLES.reduce((t, ex) => t.split(ex).join(""), readFileSync(f.path, "utf8"));
+    for (const [label, re] of SECRET_RULES) if (re.test(scrubbed)) fail(rel, `contains a ${label}`);
+  }
+}
 
 // Assignments: "<skill|group|*> <agent_id>"; a group or * expands to every skill in it.
 const assignFile = join(root, "assignments.conf");
