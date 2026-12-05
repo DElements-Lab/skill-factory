@@ -1,0 +1,46 @@
+# Harness Cloud CI of skill-factory (SKILL-FACTORY.md §5): the repository's tests on every pull request to main.
+# The trigger (trg_sf_pr, pull request to main) is set on the pipeline in the Harness UI, not here.
+# No secret: the tests reach no network, and the image comes through the anonymous Docker Hub connector.
+pipeline:
+  name: sf_ci
+  identifier: sf_ci
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  stages:
+    - stage:
+        name: test
+        identifier: test
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: node test
+                  identifier: node_test
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Full image, not slim: the draft, factory and select tests run git. Pinned by digest (index of
+                    # node:24-bookworm, 2026-12-04); a new Node patch is a one-line change here.
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    command: |-
+                      set -e
+                      node --version
+                      git --version
+                      node --test
+                  timeout: 10m
