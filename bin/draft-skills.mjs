@@ -10,12 +10,14 @@
 //              the drafted skills) and add upgrade evaluations to draft.evaluationsFile. Default: dry run, the AI turns
 //              run and their results stay in <out>
 //   --library  read the library from a local file instead of Drive (tests, offline checks)
+//   --backend  openclaw (default) or model: Harness Cloud, the drafter is the model API of `models` in factory.json
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRules, scanText } from "../lib/checks.mjs";
 import { findDuplicates } from "../lib/dedup.mjs";
 import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSkill, renderUpgradeCandidates, validateDraftConfig } from "../lib/draft.mjs";
+import { modelRunner } from "../lib/model.mjs";
 import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { duplicateSection, plainCreator, videoSection } from "../lib/provenance.mjs";
 import { expandHome } from "../lib/publish.mjs";
@@ -37,7 +39,9 @@ const option = (name) => {
 const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
 
 const out = option("--out");
-if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>]", 2);
+if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>] [--backend openclaw|model]", 2);
+const backend = option("--backend") ?? "openclaw";
+if (!["openclaw", "model"].includes(backend)) die("--backend: openclaw or model", 2);
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 const configPath = resolve(option("--config") ?? join(ROOT, "config/factory.json"));
 let config;
@@ -76,6 +80,7 @@ try {
   const results = [];
   let corpus = [];
   let outage = null;
+  let runner = null;
   const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
   if (picked.length) {
     // Before any AI turn, so a wrong token, corpus folder, import-manual config (routing, rules, rejected list) or agent
@@ -83,14 +88,15 @@ try {
     if (sources.corpus.targetRepos) loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "");
     preflightImport({ work, configPath, origin: "generated" });
     corpus = await buildCorpus({ sources, config, work, keys: known.keys });
-    const openclaw = cliRunner();
-    const workspace = await workspaceOf(openclaw, draft.agent);
+    // A missing model key or config stops here too, before any turn.
+    runner = backend === "model" ? modelRunner(config.models, [[draft.agent, "drafter"]]) : cliRunner();
+    const workspace = await workspaceOf(runner, draft.agent);
     const template = readFileSync(resolve(ROOT, draft.prompt), "utf8");
     const turns = join(work, "turns");
     mkdirSync(turns, { recursive: true });
     let streak = [];
     for (const { record, retry } of picked) {
-      const turn = await draftTurn(openclaw, {
+      const turn = await draftTurn(runner, {
         agent: draft.agent, workspace, thinking: draft.thinking, template, record, runTag, dir: turns,
         maxTranscriptChars: draft.maxTranscriptChars, quoteMinWords: draft.quoteMinWords, maxCopiedWords: draft.maxCopiedWords,
         components: draft.components, departments: config.departments,
@@ -145,7 +151,7 @@ try {
     for (const x of drafted.filter((y) => ["staged", "selected", DRAFTED].includes(y.status))) [x.status, x.reason] = ["error-staging", stageError];
     report.length = 0; // nothing of a half-staged run goes to the factory
   }
-  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", results: report }, null, 2)}\n`);
+  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", models: runner?.models?.() ?? { backend }, results: report }, null, 2)}\n`);
 
   // 6. The run report stays on this Mac: quotes, reasons and raw replies are here only, never next to a skill.
   const evaluations = results.filter((x) => x.status === DRAFT_STATUS.upgrade).map((x) => evaluationLine(x.card, x.record, { date, run: runTag }));

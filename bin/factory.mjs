@@ -4,11 +4,13 @@
 // With --publish, what it decided about skills select-skills or draft-skills staged goes back to their state file
 // (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
+//          [--backend openclaw|model]   model: Harness Cloud, the model API of `models` in factory.json (lib/model.mjs)
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
+import { modelRunner } from "../lib/model.mjs";
 import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
@@ -57,17 +59,28 @@ function loadConfig(path) {
 
 const stagedDir = process.argv[2];
 const publish = process.argv.includes("--publish");
-if (!stagedDir || stagedDir.startsWith("--")) die("usage: factory.mjs <staged-dir> [--publish] [--config <file>]", 2);
+if (!stagedDir || stagedDir.startsWith("--")) die("usage: factory.mjs <staged-dir> [--publish] [--config <file>] [--backend openclaw|model]", 2);
 const reportFile = join(stagedDir, "report.json");
 if (!existsSync(reportFile)) die(`no report.json in ${stagedDir} (run import-manual first)`, 2);
 const config = loadConfig(option("--config") ?? join(ROOT, "config/factory.json"));
 const targets = Object.keys(config.targets);
 const runTag = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 const date = new Date().toISOString().slice(0, 10);
-const openclaw = cliRunner();
+// --backend model (Harness Cloud): layers 4 and 5 call the model API of config `models`, the sandbox with fake tools.
+const backend = option("--backend") ?? "openclaw";
+if (!["openclaw", "model"].includes(backend)) die("--backend: openclaw or model", 2);
+let openclaw;
+try {
+  openclaw = backend === "model"
+    ? modelRunner(config.models, [[config.agents.reviewer, "reviewer"], [config.agents.sandbox, "sandbox"]])
+    : cliRunner();
+} catch (err) {
+  die(err.message, 1);
+}
 const work = mkdtempSync(join(tmpdir(), "skill-factory-run-"));
 
-const candidates = JSON.parse(readFileSync(reportFile, "utf8")).results
+const staged = JSON.parse(readFileSync(reportFile, "utf8"));
+const candidates = staged.results
   .filter((r) => r.status === "staged")
   .map((r) => {
     const dir = resolve(stagedDir, r.dir);
@@ -199,7 +212,9 @@ const outcomes = outcomeLines(candidates, { date, run: runTag });
 if (publish && selectState) appendLines(selectState, outcomes.lines);
 
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
-const out = { runTag, date, publish, reviewReplies, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
+// Which models decided: the drafter's from draft-skills' report.json, the reviewer's and the sandbox's from this run.
+const models = { draft: staged.models ?? null, factory: openclaw.models?.() ?? { backend } };
+const out = { runTag, date, publish, models, reviewReplies, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
   outcomes: { recorded: publish && Boolean(selectState), lines: outcomes.lines, skippedBadUpstream: outcomes.skipped } };
 writeFileSync(join(stagedDir, `factory-report-${runTag}.json`), `${JSON.stringify(out, null, 2)}\n`);
 for (const c of candidates) {

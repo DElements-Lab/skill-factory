@@ -28,6 +28,16 @@
   "allowedMetadataKeys": ["version", "author"],
   "allowedCodeLanguages": ["text", "txt", "json", "yaml", "yml", "csv", "markdown", "md", "mermaid"],
   "agents": { "reviewer": "skill_reviewer", "sandbox": "skill_sandbox" },
+  "models": {
+    "endpoint": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+    "keyEnv": "SF_MODEL_KEY",
+    "keyFile": "~/.config/skill-factory/model-key",
+    "drafter": "qwen3.8-max",
+    "reviewer": "glm-5.3",
+    "sandbox": "qwen3.8-max",
+    "timeoutSeconds": 300,
+    "maxToolCalls": 8
+  },
   "review": { "batchSize": 1, "thinking": "off" },
   "prompts": { "reviewer": "prompts/reviewer.md", "sandbox": "prompts/sandbox.md" },
   "git": {
