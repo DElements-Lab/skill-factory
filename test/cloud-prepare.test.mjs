@@ -49,9 +49,9 @@ function github(grant = {}) {
   const fetch = async (url, init) => {
     requests.push({ url, method: init.method, headers: init.headers, redirect: init.redirect, body: init.body ? JSON.parse(init.body) : undefined });
     if (url.endsWith("/installation")) return grant.installation ?? json(200, { id: 42 });
-    if (init.method === "DELETE") return { ok: true, status: 204, text: async () => "" };
+    if (init.method === "DELETE") return grant.revoke ? grant.revoke() : { ok: true, status: 204, text: async () => "" };
     const asked = JSON.parse(init.body);
-    return json(201, { token: TOKEN, expires_at: "2027-01-15T03:00:00Z",
+    return json(201, { token: TOKEN, expires_at: "2027-01-15T03:00:00Z", repository_selection: Object.hasOwn(grant, "repository_selection") ? grant.repository_selection : "selected",
       permissions: grant.permissions ?? { ...asked.permissions, metadata: "read" },
       repositories: (grant.repositories ?? asked.repositories).map((name) => ({ name })) });
   };
@@ -86,6 +86,8 @@ test("installation token: more than asked is refused, not passed on; a missing i
   assert.deepEqual([wide.requests[2].url, wide.requests[2].headers.Authorization], ["https://api.github.com/installation/token", `Bearer ${TOKEN}`]);
   await assert.rejects(exchange(github({ permissions: { contents: "read", pull_requests: "write" } }).fetch), /contents: asked write, granted read/);
   await assert.rejects(exchange(github({ repositories: ["skill-factory", "dept-it", "dept-hr"] }).fetch), /repositories: asked/);
+  await assert.rejects(exchange(github({ repository_selection: "all" }).fetch), /repository_selection: asked selected, granted all/);
+  await assert.rejects(exchange(github({ repository_selection: undefined }).fetch), /repository_selection: asked selected, granted none/);
   await assert.rejects(exchange(github({ installation: json(404, { message: "Not Found" }) }).fetch), /installation: HTTP 404 Not Found/);
   const noToken = async (url) => (url.endsWith("/installation") ? json(200, { id: 42 }) : json(201, { token: "not-a-token" }));
   await assert.rejects(exchange(noToken), /no installation token/);
@@ -95,6 +97,14 @@ test("installation token: more than asked is refused, not passed on; a missing i
   await assert.rejects(exchange(fetch, { owner: ".." }), /owner/);
   await assert.rejects(exchange(fetch, { permissions: {} }), /at least one/);
   assert.equal(requests.length, 0, "bad input never reaches GitHub");
+});
+
+test("installation token: a revoke that fails is reported with the refusal, without the token", async () => {
+  const wide = { permissions: { contents: "write", pull_requests: "write", administration: "write" } };
+  await assert.rejects(exchange(github({ ...wide, revoke: () => json(403, { message: "Forbidden" }) }).fetch),
+    (err) => /administration: granted write, not asked; revoking that token failed \(HTTP 403\), it stays valid until 2027-01-15T03:00:00Z/.test(err.message));
+  await assert.rejects(exchange(github({ ...wide, revoke: () => { throw new Error(`socket closed for ${TOKEN}`); } }).fetch),
+    (err) => /revoking that token failed \(socket closed for \[token\]\)/.test(err.message) && !err.message.includes(TOKEN));
 });
 
 test("token file: the token and a newline, readable by this user only (modes checked on POSIX)", () => {
@@ -130,9 +140,21 @@ test("sf_ci.yaml: flat in .harness, tests on a digest-pinned Node image in Harne
   assert.match(yaml, /^\s+connectorRef: dockerhub_anon_sf$/m);
   assert.match(yaml, /^\s+image: node:24-bookworm@sha256:[0-9a-f]{64}$/m);
   // The pull request's code runs with an emptied environment and without the clone step's credentials.
-  assert.match(yaml, /^\s+env -i PATH="\$PATH" HOME="\$\(mktemp -d\)" LANG=C\.UTF-8 node --test$/m);
+  // As user node, not root: the tests cannot read this shell's environment in /proc, and the run stops if they could.
+  assert.match(yaml, /^\s+setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="\$PATH" HOME="\$home" LANG=C\.UTF-8 node --test$/m);
+  assert.match(yaml, /^\s+chown node:node "\$home"$/m);
+  // The check stops the run only under set -e, and only if it runs after the clean-up and before the tests.
+  assert.match(yaml, /command: \|-\n\s+set -e$/m);
+  const at = (s) => yaml.indexOf(s);
+  assert.ok(at('rm -f "$HOME/.netrc"') < at('chown node:node "$home"') && at('chown node:node "$home"') < at("/proc/$1/environ")
+    && at("/proc/$1/environ") < at("node --test"), "clean-up, then the /proc check, then the tests");
+  assert.match(yaml, /^\s+setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="\$PATH" sh -c 'if cat "\/proc\/\$1\/environ" >\/dev\/null 2>&1; then echo "step environ as user node: readable"; exit 1; fi; echo "step environ as user node: denied"' sh "\$\$"$/m);
+  // Names only: awk never prints a value, where env | cut printed the continuation lines of multi-line values.
+  assert.match(yaml, /^\s+awk 'BEGIN\{for\(k in ENVIRON\) print k\}' \| grep -Ei 'netrc\|token\|pass\|secret\|auth' \|\| true$/m);
+  assert.doesNotMatch(yaml, /env \| cut|extraheader' \| cut/);
+  assert.match(yaml, /^\s+git config --name-only --get-regexp 'http\\\..\*extraheader' \|\| true$/m);
   assert.match(yaml, /^\s+rm -f "\$HOME\/\.netrc"$/m);
   assert.match(yaml, /^\s+git config --local --unset-all 'http\.https:\/\/github\.com\/\.extraheader' \|\| true$/m);
-  assert.doesNotMatch(yaml, /^\s+node --test$/m, "node --test only under env -i");
+  assert.equal(yaml.match(/node --test/g).length, 1, "node --test once, as user node under env -i");
   assert.doesNotMatch(yaml, /\t/, "YAML takes no tabs");
 });

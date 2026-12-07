@@ -107,15 +107,19 @@ export async function installationToken(o) {
   const granted = r.permissions ?? {};
   const names = Array.isArray(r.repositories) ? r.repositories.map((x) => x?.name) : [];
   const refuse = async (why) => {
-    // A token wider than asked lives for an hour on GitHub's side: revoke it (best effort) before failing.
+    // A token wider than asked lives for an hour on GitHub's side: revoke it before failing, and when that fails say so,
+    // so whoever reads the log knows a wider token is still valid.
+    let failed = "";
     try {
-      await doFetch(`${api}/installation/token`, { method: "DELETE", redirect: "error", signal: AbortSignal.timeout(30_000),
+      const res = await doFetch(`${api}/installation/token`, { method: "DELETE", redirect: "error", signal: AbortSignal.timeout(30_000),
         headers: { Authorization: `Bearer ${r.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "skill-factory-prepare" } });
-    } catch {
-      // the refusal below is what matters; the token expires within the hour anyway
+      if (!res.ok) failed = `HTTP ${res.status}`;
+    } catch (err) {
+      failed = String(err?.message ?? err).split(r.token).join("[token]").slice(0, 200);
     }
-    throw new Error(why);
+    throw new Error(failed ? `${why}; revoking that token failed (${failed}), it stays valid until ${String(r.expires_at ?? "it expires").slice(0, 40)}` : why);
   };
+  if (r.repository_selection !== "selected") await refuse(`repository_selection: asked selected, granted ${String(r.repository_selection ?? "none").slice(0, 40)}`);
   for (const [name, level] of Object.entries(o.permissions)) {
     if (granted[name] !== level) await refuse(`permission ${name}: asked ${level}, granted ${granted[name] ?? "none"}`);
   }

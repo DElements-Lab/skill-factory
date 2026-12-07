@@ -20,8 +20,8 @@ const AGENTS = {
   skill_sandbox: { role: "sandbox", model: "qwen3.8-max", tools: true },
 };
 
-const reply = (message, model = "qwen3.8-max-2026-11-30") => ({ ok: true, status: 200,
-  text: async () => JSON.stringify({ id: "chatcmpl-1", model, choices: [{ message: { role: "assistant", ...message } }] }) });
+const reply = (message, model = "qwen3.8-max-2026-11-30", finish = message.tool_calls ? "tool_calls" : "stop") => ({ ok: true, status: 200,
+  text: async () => JSON.stringify({ id: "chatcmpl-1", model, choices: [{ message: { role: "assistant", ...message }, finish_reason: finish }] }) });
 const toolCall = (id, name, args) => ({ id, type: "function", function: { name, arguments: JSON.stringify(args) } });
 
 /** A fetch that answers with `replies` in order (a function gets the request) and keeps every request it saw. */
@@ -214,4 +214,22 @@ test("bin scripts: --backend takes openclaw or model; model without a key stops 
   assert.deepEqual([noKey.status, /set \$SF_MODEL_KEY/.test(noKey.stderr)], [1, true], noKey.stderr);
   const draft = run("draft-skills.mjs", "--out", join(home, "out"), "--backend", "bogus");
   assert.deepEqual([draft.status, /--backend: openclaw or model/.test(draft.stderr)], [2, true]);
+});
+
+test("a reply cut short fails the turn instead of passing as an answer with no tool call", async () => {
+  const raw = (choice) => ({ ok: true, status: 200, text: async () => JSON.stringify({ id: "chatcmpl-1", choices: [choice] }) });
+  const cut = [
+    [reply({ content: "half an ans" }, undefined, "length"), /reply ended with finish_reason length$/],
+    [reply({ content: "" }, undefined, "content_filter"), /reply ended with finish_reason content_filter$/],
+    [reply({ content: "x" }, undefined, null), /reply ended with finish_reason null$/],
+    [raw({ message: { role: "assistant", content: "no reason given" } }), /reply ended with finish_reason undefined$/],
+    // Says it calls tools but carries none (missing, empty, not a list): never an answer with no tool call.
+    [reply({ content: "" }, undefined, "tool_calls"), /finish_reason tool_calls without a tool call$/],
+    [reply({ content: "", tool_calls: [] }, undefined, "tool_calls"), /finish_reason tool_calls without a tool call$/],
+    [reply({ content: "", tool_calls: { id: "c1" } }, undefined, "stop"), /tool_calls is not a list$/],
+  ];
+  for (const [i, [r, why]] of cut.entries()) {
+    const { b } = backend([r]);
+    await assert.rejects(agentTurn(b, { agent: "skill_sandbox", sessionKey: `agent:skill_sandbox:cut-${i}`, messageFile: message("use the skill"), thinking: "off" }), why);
+  }
 });

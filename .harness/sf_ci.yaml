@@ -41,16 +41,22 @@ pipeline:
                     # The tests run code from the pull request, so they must not see what the clone step left
                     # behind for gh_skill_factory (an installation token could set the sf_ci status itself).
                     # This block comes from main (trg_sf_pr), not from the pull request. The probe prints
-                    # names only, to record what Harness hands to Run steps; env -i keeps unknown names out.
+                    # names only (awk, git --name-only), to record what Harness hands to Run steps; env -i keeps
+                    # unknown names out. The tests run as user node, not root, so they cannot read this shell's
+                    # environment in /proc/<pid>/environ, and no-new-privs keeps setuid files from making them
+                    # root again; the line before them stops the run if they could.
                     command: |-
                       set -e
                       node --version
                       git --version
                       echo "credential names left by the clone step:"
-                      env | cut -d= -f1 | grep -Ei 'netrc|token|pass|secret|auth' || true
+                      awk 'BEGIN{for(k in ENVIRON) print k}' | grep -Ei 'netrc|token|pass|secret|auth' || true
                       ls -la "$HOME/.netrc" 2>/dev/null || true
-                      git config --get-regexp 'http\..*extraheader' | cut -d' ' -f1 || true
+                      git config --name-only --get-regexp 'http\..*extraheader' || true
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      env -i PATH="$PATH" HOME="$(mktemp -d)" LANG=C.UTF-8 node --test
+                      home="$(mktemp -d)"
+                      chown node:node "$home"
+                      setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="$PATH" sh -c 'if cat "/proc/$1/environ" >/dev/null 2>&1; then echo "step environ as user node: readable"; exit 1; fi; echo "step environ as user node: denied"' sh "$$"
+                      setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="$PATH" HOME="$home" LANG=C.UTF-8 node --test
                   timeout: 10m
