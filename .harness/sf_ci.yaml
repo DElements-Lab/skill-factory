@@ -38,9 +38,19 @@ pipeline:
                     # node:24-bookworm, 2026-12-04); a new Node patch is a one-line change here.
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
+                    # The tests run code from the pull request, so they must not see what the clone step left
+                    # behind for gh_skill_factory (an installation token could set the sf_ci status itself).
+                    # This block comes from main (trg_sf_pr), not from the pull request. The probe prints
+                    # names only, to record what Harness hands to Run steps; env -i keeps unknown names out.
                     command: |-
                       set -e
                       node --version
                       git --version
-                      node --test
+                      echo "credential names left by the clone step:"
+                      env | cut -d= -f1 | grep -Ei 'netrc|token|pass|secret|auth' || true
+                      ls -la "$HOME/.netrc" 2>/dev/null || true
+                      git config --get-regexp 'http\..*extraheader' | cut -d' ' -f1 || true
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      env -i PATH="$PATH" HOME="$(mktemp -d)" LANG=C.UTF-8 node --test
                   timeout: 10m

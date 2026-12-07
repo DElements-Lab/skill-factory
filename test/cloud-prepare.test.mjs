@@ -129,6 +129,10 @@ test("sf_ci.yaml: flat in .harness, tests on a digest-pinned Node image in Harne
   assert.match(yaml, /^\s+type: Cloud$/m);
   assert.match(yaml, /^\s+connectorRef: dockerhub_anon_sf$/m);
   assert.match(yaml, /^\s+image: node:24-bookworm@sha256:[0-9a-f]{64}$/m);
-  assert.match(yaml, /^\s+node --test$/m);
+  // The pull request's code runs with an emptied environment and without the clone step's credentials.
+  assert.match(yaml, /^\s+env -i PATH="\$PATH" HOME="\$\(mktemp -d\)" LANG=C\.UTF-8 node --test$/m);
+  assert.match(yaml, /^\s+rm -f "\$HOME\/\.netrc"$/m);
+  assert.match(yaml, /^\s+git config --local --unset-all 'http\.https:\/\/github\.com\/\.extraheader' \|\| true$/m);
+  assert.doesNotMatch(yaml, /^\s+node --test$/m, "node --test only under env -i");
   assert.doesNotMatch(yaml, /\t/, "YAML takes no tabs");
 });
