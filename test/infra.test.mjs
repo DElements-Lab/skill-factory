@@ -168,6 +168,7 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.equal(h.db.connector.gh_skill_factory.spec.authentication.spec.spec.privateKeyRef, "sf_app_connect_key");
   assert.equal(h.db.variable.sf_pause.spec.fixedValue, "false");
   assert.equal(h.db.pipeline.sf_ci.gitDetails.filePath, ".harness/sf_ci.yaml");
+  assert.equal(h.db.pipeline.sf_nightly.gitDetails.filePath, ".harness/sf_nightly.yaml");
   assert.match(h.db.trigger.trg_sf_pr, /pipelineBranchName: main/);
   assert.match(h.db.trigger.trg_sf_pr, /orgIdentifier: TL_Delements\n/);
   assert.deepEqual(h.roles.map((r) => `${r.principal.identifier}/${r.roleIdentifier}`).sort(),
@@ -181,7 +182,7 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.ok(order.indexOf("/pipeline/api/pipelines/import") < order.indexOf("/pipeline/api/triggers"));
   assert.match(first.out, /USER: create secret sf_model_key_openai \(SecretText\)/);
   assert.match(first.out, /USER: add members to user group sf_admins/);
-  assert.match(first.out, /- resourceGroup rg_sf_operate: waits for pipeline:sf_nightly, pipeline:sf_revert/);
+  assert.match(first.out, /- resourceGroup rg_sf_operate: waits for pipeline:sf_revert\n/);
 
   const before = h.writes().length;
   const second = await go([], { h, g });

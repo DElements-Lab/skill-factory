@@ -2,9 +2,9 @@
   "owner": "DElements-Lab",
   "targets": {
     "it": "skill-factory",
-    "tiktok": "skill-factory",
+    "tiktok": "dept-mkt-ecom",
     "shopee": "skill-factory",
-    "content": "skill-factory",
+    "content": "dept-mkt-social",
     "common": "skill-factory",
     "manager": "skill-factory"
   },
@@ -16,11 +16,12 @@
     "common": "Work that two or more of the departments above do in the same way.",
     "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning."
   },
-  "groups": { "it": "it", "tiktok": "ecom-tiktok", "shopee": "ecom-shopee", "content": "social", "common": "common", "manager": "manager" },
+  "groups": { "it": "it", "tiktok": "tiktok", "shopee": "shopee", "content": "social", "common": "common", "manager": "manager" },
   "autoGroup": "auto",
-  "tagPrefix": "auto/v",
+  "tagPrefix": "skills/v",
+  "tagPrefixByRepo": { "skill-factory": "auto/v" },
   "dedupRepos": ["dept-it", "dept-mkt-ecom", "dept-mkt-social", "dept-hr-admin", "dept-production", "skill-factory"],
-  "installAgent": "system_coder",
+  "installAgent": "main",
   "installAgents": { "manager": "manager" },
   "rejectedFile": "config/rejected-repos.txt",
   "routingFile": "config/routing.tsv",

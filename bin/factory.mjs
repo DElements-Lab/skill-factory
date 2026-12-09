@@ -45,7 +45,12 @@ function loadConfig(path) {
   need(c.groups === undefined || (c.groups !== null && typeof c.groups === "object" && !Array.isArray(c.groups) &&
     Object.entries(c.groups).every(([t, g]) => Object.hasOwn(c.targets, t) && typeof g === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(g))),
     "groups: { <target>: <group prefix> } for known targets only");
-  need(c.tagPrefix === undefined || (typeof c.tagPrefix === "string" && /^[A-Za-z][\w/-]{0,30}$/.test(c.tagPrefix)), "tagPrefix (e.g. auto/v)");
+  const tagPrefixOk = (p) => typeof p === "string" && /^[A-Za-z][\w/-]{0,30}$/.test(p);
+  need(c.tagPrefix === undefined || tagPrefixOk(c.tagPrefix), "tagPrefix (e.g. skills/v)");
+  // A repo whose Macs read other tags than tagPrefix (skill-factory: auto/v*, department repos: skills/v*).
+  need(c.tagPrefixByRepo === undefined || (c.tagPrefixByRepo !== null && typeof c.tagPrefixByRepo === "object" && !Array.isArray(c.tagPrefixByRepo) &&
+    Object.entries(c.tagPrefixByRepo).every(([r, p]) => Object.values(c.targets).includes(r) && tagPrefixOk(p))),
+    "tagPrefixByRepo: { <target repo>: <tag prefix> } for target repos only");
   need(c.dedupRepos === undefined || (Array.isArray(c.dedupRepos) && c.dedupRepos.every((r) => typeof r === "string" && /^[\w.-]+$/.test(r))
     && Object.values(c.targets).every((r) => c.dedupRepos.includes(r))), "dedupRepos: repo names, including every target repo");
   need(c.git?.readTokenFile === undefined || (typeof c.git.readTokenFile === "string" && c.git.readTokenFile !== c.git.tokenFile),
@@ -199,7 +204,7 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
     // One commit per target: targets sharing a repo still differ in group and assignment id.
     repoOf: (c) => c.target, publish, stateFile, date,
     publishOne: (target, cs) => publishRepo(git, {
-      owner: config.owner, ...releaseUnit(config, target), branch: config.git.branch, tagPrefix: config.tagPrefix,
+      owner: config.owner, ...releaseUnit(config, target), branch: config.git.branch,
       skills: cs.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
       user: config.git.user, email: config.git.email, dryRun: !publish,
     }),
