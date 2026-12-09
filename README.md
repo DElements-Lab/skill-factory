@@ -143,7 +143,8 @@ Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is
 
 ### Issue requests (Loop A, `intake` in `config/sources.json`)
 
-A third source of drafts: requests filed with the forms in `infra/issue-forms/` (`skill-new.yml`, `skill-change.yml`)
+A third source of drafts: requests filed with the forms in `infra/issue-forms/` (`skill-new.yml`, `skill-change.yml`,
+`tool-new.yml`)
 on the department repositories in `intake.repos`, under the `owner` of `config/factory.json`. An admin copies the forms
 to `.github/ISSUE_TEMPLATE/` of each repository (the publishing App may not write `.github/`) and creates the label.
 `lib/issues.mjs` reads, with the read-only token, only issues that are open, carry `intake.label` (adding it is the
@@ -154,3 +155,32 @@ first. Every other labelled issue is listed with its reason: another author, not
 and `Đầu vào và đầu ra` are required), a change request without a valid skill name, a body over `intake.maxBodyChars`,
 over the cap. A "new" request is drafted like a long video; a "change" request names the skill to improve. Issue text is
 outside data: it reaches the drafter only as data and passes every layer a video candidate passes.
+
+New requests come before videos in the run's room (`min(draft.maxPerRun, day's room)`); videos get what is left. A
+"change" request is never drafted here: it is listed under `intake.improve` of `draft-report.json` for sf_evolve
+(SKILL-FACTORY.md §3.4), and a "tool" request under `intake.tools` for sf_tool_ci (below); neither is capped or counted.
+A skill drafted from a request records it in its `## Source` section (the issue, who asked, the request lines the steps
+come from), and the release commit carries a `Fixes owner/repo#n` line so the issue links to the release (whether GitHub
+closes an issue in another repository from that line is not yet checked).
+
+### Tools (Loop T, `sf_tool_ci`, SKILL-FACTORY.md §3.5)
+
+A tool is a small program the agent runs, with a companion skill that says when and how. It is staged on a branch as
+`tools/auto-<name>/program/` (shipped as it is, `TOOL.json` included) and `tools/auto-<name>/skill/SKILL.md` (named like the
+tool, naming `auto-<name>/<entry>`). `TOOL.json` (`lib/tool.mjs`): `name`, `version` (X.Y.Z), `entry`, `runtime` (`node` or
+`bash`, nothing installed), `files` (every file with its sha256), `licence` (`sources.json` `licences`), `derived_from`
+(`null` or `{repo, commit}`, then a LICENSE or NOTICE file is listed), `skill`, `tests`, `sample` (`args`, optional
+`stdin`, `expect`: the exact output).
+
+    node bin/tool-ci.mjs check --tool auto-<name> [--no-net] [--report r.json]
+    node bin/tool-ci.mjs release --tool auto-<name> --report r.json --target tiktok --platform tiktok [--publish]
+
+`check` runs nothing until the static layers pass: no unlisted or changed file, text only, imports of Node built-ins or
+listed files only, no GNU-only bash (`sed -i`, `date -d`, `grep -P`, `stat -c`, `xargs -r`, `find -printf`, `base64 -w`).
+Then the tests and the sample case run with `env -i`; in sf_tool_ci as user `node` and with `--no-net`, inside a network
+namespace (`unshare -n`, else `unshare -rn`), and when neither can be made nothing runs and the check fails. `release`
+refuses a report that did not pass with the network cut or was made on another `TOOL.json`, and a version not above the
+one in the target repo. It replaces `<platform>/programs/<name>/` whole, puts the skill in `skills/<group>-auto/<name>/`,
+and tags the repo's next `skills/v` release; without `--publish` it only prints the change. A first version is released
+only by a person running sf_tool_ci with `mode=publish`. Not yet: the reviewer model (layer 4) and tool nodes in the graph
+(T1b), CodeGraph (after K0).
