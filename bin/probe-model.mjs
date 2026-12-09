@@ -39,6 +39,6 @@ for (const role of ROLES) {
 const m = runner.models();
 console.log(`api ${m.api} at ${m.endpoint}${m.stopped ? `, stopped: ${m.stopped}` : ""}`);
 for (const a of Object.values(m.agents)) {
-  console.log(`  ${a.role.padEnd(8)} ${a.model} served ${a.served.join(", ") || "-"}; tokens in ${a.usage.input}, out ${a.usage.output}`);
+  console.log(`  ${a.role.padEnd(8)} ${a.model} served ${a.served.join(", ") || "-"}; stop ${a.stops.join(", ") || "-"}; tokens in ${a.usage.input}, out ${a.usage.output}`);
 }
 process.exit(failed ? 1 : 0);

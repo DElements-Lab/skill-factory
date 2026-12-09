@@ -1,8 +1,8 @@
 # Skill Factory on Harness Cloud, dry run only (G1 of SKILL-FACTORY.md): nothing is pushed or recorded.
-# 1. probe: one short turn per role on the model API of config/factory.json `models` (OpenAI Responses, D1).
+# 1. probe: one short turn per role on the model API of config/factory.json `models` (Gemini, user's choice 09/12).
 # 2. factory: a sample draft (the repo's own auto-hello) through the script layers, then layers 4 and 5 on the model
 #    API. Layer 6 has no read token on Cloud yet, so its name check reports error-publish: expected in this run.
-# Secret: sf_model_key_openai (text, project skill_factory), created by the user; only this env var carries it.
+# Secret: sf_model_key_gemini (text, project skill_factory), created by the user; only this env var carries it.
 # Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand for now; a nightly trigger comes after a green dry run.
 pipeline:
   name: sf_nightly
@@ -43,7 +43,7 @@ pipeline:
                     # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY (sf_net_diag, 09/12);
                     # Node's fetch ignores those variables unless told to use them.
                     envVariables:
-                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
                       NODE_OPTIONS: --use-env-proxy
                     # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below can reach
                     # GitHub with its installation token (layer 6 then fails its name check: dry, expected).
@@ -65,7 +65,7 @@ pipeline:
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
                     envVariables:
-                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
                       NODE_OPTIONS: --use-env-proxy
                     # No --publish: factory.mjs prepares and shows the release, pushes nothing, records nothing.
                     command: |-

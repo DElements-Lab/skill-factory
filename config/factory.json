@@ -30,13 +30,13 @@
   "allowedCodeLanguages": ["text", "txt", "json", "yaml", "yml", "csv", "markdown", "md", "mermaid"],
   "agents": { "reviewer": "skill_reviewer", "sandbox": "skill_sandbox" },
   "models": {
-    "api": "openai-responses",
-    "endpoint": "https://api.openai.com/v1/responses",
+    "api": "gemini-chat",
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     "keyEnv": "SF_MODEL_KEY",
     "keyFile": "~/.config/skill-factory/model-key",
-    "drafter": "gpt-6.2-sol",
-    "reviewer": "gpt-6.2-astra",
-    "sandbox": "gpt-6-luna",
+    "drafter": "gemini-4-neon",
+    "reviewer": "gemini-4-neon",
+    "sandbox": "gemini-4-neon",
     "reasoningEffort": { "drafter": "low", "reviewer": "medium" },
     "timeoutSeconds": 300,
     "maxToolCalls": 8
