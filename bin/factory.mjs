@@ -2,7 +2,7 @@
 // Layers 4-6 and release for skills staged by import-manual. Runs on the IT Mac (OpenClaw, trusted validator, bot token).
 // Default is a dry run: review, sandbox and the release commit are prepared and shown, nothing is pushed.
 // With --publish, what it decided about skills select-skills or draft-skills staged goes back to their state file
-// (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video in `source`.
+// (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video or factory issue in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
 //          [--backend openclaw|model]   model: Harness Cloud, the model API of `models` in factory.json (lib/model.mjs)
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -205,7 +205,7 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
     repoOf: (c) => c.target, publish, stateFile, date,
     publishOne: (target, cs) => publishRepo(git, {
       owner: config.owner, ...releaseUnit(config, target), branch: config.git.branch,
-      skills: cs.map((c) => ({ slug: c.slug, dir: c.dir })), validator: config.validator, node: process.execPath,
+      skills: cs.map((c) => ({ slug: c.slug, dir: c.dir, fixes: c.source?.issue })), validator: config.validator, node: process.execPath,
       user: config.git.user, email: config.git.email, dryRun: !publish,
     }),
   }));

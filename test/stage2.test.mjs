@@ -198,7 +198,11 @@ test("release: a tag that fails to push after the commit is out still releases t
   const tookIt = await publishRepo(git("HEAD:main", "abc123\trefs/heads/main\n"), p);
   assert.deepEqual([tookIt.tag, tookIt.pushed, tookIt.tagError], ["Ver1.0.5", true, undefined]);
   assert.equal((await publishRepo(git("no-such-arg"), p)).tag, "Ver1.0.5");
-  assert.equal(clones.length, 4);
+  // A skill drafted from a factory request names the issue in the commit; a malformed one is left out.
+  calls.length = 0;
+  await publishRepo(git("no-such-arg"), { ...p, skills: [{ slug: "demo-skill", dir: skill, fixes: "acme/dept-x#3" }, { slug: "other-skill", dir: skill, fixes: "acme/x#3 && y" }] });
+  assert.ok(calls.some((c) => c.endsWith("commit --quiet -m feat(skills): add demo-skill, other-skill (skill-factory) -m Fixes acme/dept-x#3")), calls.join("\n"));
+  assert.equal(clones.length, 5);
   assert.ok(clones.every((d) => !existsSync(d)), "the checkouts are removed");
 });
 
