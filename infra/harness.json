@@ -64,7 +64,8 @@
     { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
-    { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
+    { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_k0", "filePath": ".harness/sf_k0.yaml", "description": "By hand, K0: CodeGraph (the Macs' version) on two samples; minutes, db size, schema, export", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
     { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },
