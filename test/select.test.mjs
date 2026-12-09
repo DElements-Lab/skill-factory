@@ -578,12 +578,14 @@ test("select-skills: repositories other sources name join the library's, after t
   }
 });
 
-test("select-skills: the Audit orders repositories after retries and before library links, never drops one (S-14)", async () => {
+test("select-skills: the Audit orders repositories after retries and before library links, never drops one, adds its better levels (S-14)", async () => {
   const pack = (name, description, stars) => ({ licence: "MIT", stars, files: { LICENSE: "MIT License\n", "s/SKILL.md": skill(name, description) } });
-  // acme/plain: most stars, not in the Audit. acme/adopt: "Áp dụng". acme/unfit: "Chưa phù hợp" but two videos.
+  // acme/plain: most stars, not in the Audit. acme/adopt: "adopt". acme/unfit: "reject" but two videos.
+  // acme/pilot: "pilot", in no video: a candidate only because the Audit rates it at candidateAt.
   const packs = { "acme/plain": pack("plain-skill", "Plan a weekly delivery round for the van drivers", 99),
     "acme/adopt": pack("adopt-skill", "Draft a monthly supplier payment calendar from invoices", 1),
-    "acme/unfit": pack("unfit-skill", "Summarise the weekly stock count of the warehouse", 50) };
+    "acme/unfit": pack("unfit-skill", "Summarise the weekly stock count of the warehouse", 50),
+    "acme/pilot": pack("pilot-skill", "Check the opening hours of each shop against the rota", 5) };
   const server = await fakeGitHub(packs);
   const port = server.address().port;
   try {
@@ -591,9 +593,9 @@ test("select-skills: the Audit orders repositories after retries and before libr
     const library = join(dir, "library.md");
     writeFileSync(library, record("2000000001", { extra: "https://github.com/acme/plain" }) + record("2000000002", { extra: "https://github.com/acme/adopt" })
       + record("2000000003", { extra: "https://github.com/acme/unfit" }) + record("2000000004", { extra: "https://github.com/acme/unfit" }));
-    writeFileSync(join(dir, "atlas.md"), "| Hạng | Repo và project | Khuyến nghị |\n|---|---|---|\n"
-      + "| 1 | [Adopt](https://github.com/acme/adopt) | Áp dụng |\n| 9 | acme/unfit | Chưa phù hợp |\n");
-    writeFileSync(join(dir, "old-atlas.md"), "| Repo | Verdict |\n|---|---|\n| acme/plain | Áp dụng |\n");
+    const row = (repo, tier) => ({ repo, url: `https://github.com/${repo}`, tier, rank: 1, category: "Agents" });
+    writeFileSync(join(dir, "audit.json"), JSON.stringify({ title: "Audit", repos: [row("acme/adopt", "adopt"), row("acme/unfit", "reject"), row("acme/pilot", "pilot")] }));
+    writeFileSync(join(dir, "old-audit.json"), JSON.stringify({ repos: [{ repo: "acme/plain", verdict: "adopt" }] }));
     const factory = { ...JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")), pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") };
     writeFileSync(join(dir, "factory.json"), JSON.stringify(factory));
     const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
@@ -604,20 +606,21 @@ test("select-skills: the Audit orders repositories after retries and before libr
     }));
     const select = (out) => run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", out, "--library", library,
       "--sources", join(dir, "sources.json"), "--config", join(dir, "factory.json")]);
-    write([{ label: "atlas", file: join(dir, "atlas.md"), role: "priority" }, { label: "old", file: join(dir, "old-atlas.md"), role: "priority" }]);
+    write([{ label: "audit", file: join(dir, "audit.json"), role: "priority" }, { label: "old", file: join(dir, "old-audit.json"), role: "priority" }]);
     const out = join(dir, "run");
     const { stdout, stderr } = await select(out);
-    assert.match(stdout, /source atlas \(priority\): 2 repositories ranked in 1 tables from 1 files/);
-    assert.match(stderr, /WARNING source old \(priority\): 0 repositories ranked in 0 tables from 1 files; failed: no table has a "Khuyến nghị" column/);
+    assert.match(stdout, /source audit \(priority\): 3 repositories ranked from 1 lists, 2 of them candidates from 1 files/);
+    assert.match(stderr, /WARNING source old \(priority\): 0 repositories ranked from 0 lists, 0 of them candidates from 1 files; failed: no repos list has a "tier" field/);
     const report = JSON.parse(readFileSync(join(out, "select-report.json"), "utf8"));
-    assert.deepEqual(report.repos.map((r) => [r.slug, r.videos, r.audit?.level ?? null]),
-      [["acme/adopt", 1, "Áp dụng"], ["acme/plain", 1, null], ["acme/unfit", 2, "Chưa phù hợp"]]);
+    assert.deepEqual(report.repos.map((r) => [r.slug, r.videos, r.mentions, r.audit?.level ?? null]),
+      [["acme/adopt", 1, ["audit"], "adopt"], ["acme/pilot", 0, ["audit"], "pilot"], ["acme/plain", 1, [], null], ["acme/unfit", 2, [], "reject"]]);
     const staged = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).results;
-    assert.deepEqual(staged.map((r) => r.slug), ["adopt-skill", "plain-skill", "unfit-skill"]);
-    assert.deepEqual(Object.fromEntries(report.candidates.map((c) => [c.repo, c.audit?.score ?? null])), { "acme/plain": null, "acme/adopt": 4, "acme/unfit": 0 });
+    assert.deepEqual(staged.map((r) => r.slug), ["adopt-skill", "pilot-skill", "plain-skill", "unfit-skill"]);
+    assert.deepEqual(Object.fromEntries(report.candidates.map((c) => [c.repo, c.audit?.score ?? null])),
+      { "acme/plain": null, "acme/adopt": 4, "acme/pilot": 3, "acme/unfit": 0 });
 
-    // The column renamed in every source: all neutral, the library's order again (more videos first), with a WARNING.
-    write([{ label: "old", file: join(dir, "old-atlas.md"), role: "priority" }]);
+    // The field renamed in every source: all neutral, no Audit candidate, the library's order again (more videos first).
+    write([{ label: "old", file: join(dir, "old-audit.json"), role: "priority" }]);
     const again = join(dir, "run-2");
     const second = await select(again);
     assert.match(second.stderr, /WARNING source old \(priority\)/);

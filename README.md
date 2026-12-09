@@ -76,14 +76,18 @@ the rest. The same goes for a folder where no file matches `name`, a zip without
 source naming more than `select.maxRepos` repositories (it keeps the first ones). At most `select.maxRepos`
 repositories are looked up: those holding a skill to try again first, then the better Audit levels, then library links,
 then the ones more sources name. The rest are skipped with a `WARNING`.
-An entry with `"role": "priority"` is the Audit (`lib/audit.mjs`): it adds no repository, it ranks them. Each Markdown
-table whose header has the `select.priority.column` column ("Khuyến nghị") gives the repositories its rows name (GitHub
-links, or a cell holding only `owner/repo`) the score `select.priority.levels` lists for that text; a repository it does
-not rank, or ranks with a text not listed, scores `select.priority.unknown`. A level of 0 ("Chưa phù hợp") ranks last
-and drops nothing: a person bans a repository in `rejected-repos.txt`. A priority source with no such table fails with a
-`WARNING`, so every repository goes back to neutral; texts not listed are named in a `WARNING` too. `select-report.json`
-keeps each repository's and candidate's `audit` (level, score, source). No Audit entry is configured yet: it waits for
-the atlas file name (SKILL-FACTORY.md §12 question 5).
+An entry with `"role": "priority"` is the Audit (`lib/audit.mjs`): `data/audit.json` of the private audit repository,
+read as `{ "label", "github": "owner/repo", "ref", "path", "role": "priority" }` through the contents API with the
+read-only token (a 404 notes that the token may not see the repository). Each row of its `repos` list gives the
+repository its `url` names on GitHub (else a `repo` holding only `owner/repo`) the score `select.priority.levels` lists
+for its `select.priority.column` field (`tier`: adopt 4, pilot 3, watch 2, unknown 1, reject 0); a repository it does not
+rank, or ranks with a text not listed, scores `select.priority.unknown`. Repositories scoring `select.priority.candidateAt`
+(3) or more are candidates as well, best first, at most `select.maxRepos`; the others are only ranked. A score of 0 ranks
+last and drops nothing: a person bans a repository in `rejected-repos.txt`. A priority source whose files have no `repos`
+list holding the field fails with a `WARNING`, so every repository goes back to neutral; a file that is not JSON, and
+texts not listed, are named in a `WARNING` too. `select-report.json` keeps each repository's and candidate's `audit`
+(level, score, source). No Audit entry is configured yet: it goes in once the read App can see the audit repository
+(SKILL-FACTORY.md, E1).
 GitHub is read with the read-only token (`~/.config/harness-mirror/github-token`, never the write token): about three
 API calls per repository plus raw files pinned to the commit. Only standalone skills are taken (the folder holds
 SKILL.md and nothing but `standaloneIgnore` files); a skill with scripts or references would arrive broken.
