@@ -1,0 +1,85 @@
+# sf_g3_probe (SKILL-FACTORY.md §9 G3, §10 S-3, S-4, S-10, S-11): run by hand once a target repo has its push ruleset and
+# three tag rulesets and the publishing App is installed on it. With that App's token (contents:write on the one repo) it
+# tries the writes the rulesets must refuse (bin/ruleset-probe.mjs): a file under tools/ and an edit of assignments.conf,
+# each pushed to a new sf-probe/<run>-* branch (never main); the tag kit/v9.9.9; moving, then deleting, the oldest release
+# tag. Green only when a ruleset (GitHub's GH013) refused every one. S-10 needs a release tag: on a repo with none yet the
+# run is red with exit 4 and says so. A write that goes through is reported; a release tag is put back at once, a branch
+# or kit/v9.9.9 is listed for an admin to remove.
+# Secret: sf_app_publish_key (the publishing App's private key, G3), created by the user; its App id is
+# infra/account.json github.publishAppId. Until both exist the run stops at the token step and says so.
+# Registered in Harness by bin/infra.mjs (infra/harness.json). sf_admins run it; sf_operators only view.
+pipeline:
+  name: sf_g3_probe
+  identifier: sf_g3_probe
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  variables:
+    - name: repo
+      type: String
+      description: Target repo with its rulesets in place (dept-mkt-ecom or dept-mkt-social)
+      required: true
+      value: <+input>
+    - name: only
+      type: String
+      description: Probes to run, comma separated
+      required: true
+      value: <+input>.default(S-3,S-11,S-4,S-10)
+  stages:
+    - stage:
+        name: probe
+        identifier: probe
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: probe
+                  identifier: probe
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_APP_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      SF_REPO: <+pipeline.variables.repo>
+                      SF_ONLY: <+pipeline.variables.only>
+                      SF_RUN: <+pipeline.executionId>
+                    # As in sf_revert: drop what the clone step left for gh_skill_factory; git below uses only the token
+                    # of the publishing App, limited to the one repo.
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      app_id="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$app_id" ]; then
+                        echo "publishing App not set up yet (G3): infra/account.json github.publishAppId is empty" >&2
+                        exit 2
+                      fi
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos "$SF_REPO" --permissions contents:write --key-env SF_APP_KEY --out "$d/token"
+                      unset SF_APP_KEY
+                      printf '#!/bin/sh\ncase "$1" in Username*) echo "$HARNESS_GIT_USER" ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
+                      chmod 700 "$d/askpass"
+                      run="$(printf %s "$SF_RUN" | tr -cd 'A-Za-z0-9_-' | cut -c1-40)"
+                      set -- --repo "$SF_REPO" --only "$SF_ONLY" --token-file "$d/token" --askpass "$d/askpass"
+                      if [ -n "$run" ]; then set -- "$@" --id "$run"; fi
+                      node bin/ruleset-probe.mjs "$@"
+                  timeout: 10m
