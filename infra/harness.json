@@ -8,7 +8,8 @@
   },
   "secrets": [
     { "identifier": "sf_app_connect_key", "type": "SecretFile", "for": "connector ${connectors.github}: private key (PKCS#8 PEM) of the connection GitHub App" },
-    { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "sf_nightly: OpenAI API key of the factory's own OpenAI project" }
+    { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "sf_nightly: OpenAI API key of the factory's own OpenAI project" },
+    { "identifier": "sf_app_publish_key", "type": "SecretText", "for": "sf_revert (later sf_nightly --publish): private key (PEM, or base64 of it) of the publishing GitHub App, G3" }
   ],
   "connectors": [
     {
@@ -60,7 +61,8 @@
   ],
   "pipelines": [
     { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
-    { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
+    { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
     { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },

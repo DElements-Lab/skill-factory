@@ -1,0 +1,105 @@
+# sf_revert (SKILL-FACTORY.md §3.4, §5, G4): run by hand to take a factory skill out of a target repo, or to put back the
+# copy it had at an earlier release (restore=<slug>@<X.Y.Z>), with one commit and the repo's next release tag. Old tags
+# are never deleted. Only skills/<group>-auto/ is touched (bin/revert-skill.mjs).
+# mode=dry (default) clones with a read-only token and prints the change and the tag; mode=publish pushes them.
+# Secret: sf_app_publish_key (the publishing App's private key, G3), created by the user; its App id is
+# infra/account.json github.publishAppId. Until both exist the run stops at the token step and says so.
+# Inputs reach the shell only as environment variables, never pasted into the script.
+# Registered in Harness by bin/infra.mjs (infra/harness.json); sf_operators run it through rg_sf_operate.
+pipeline:
+  name: sf_revert
+  identifier: sf_revert
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  variables:
+    - name: repo
+      type: String
+      description: Target repo (dept-mkt-ecom, dept-mkt-social or skill-factory)
+      required: true
+      value: <+input>
+    - name: slug
+      type: String
+      description: Skill name
+      required: true
+      value: <+input>
+    - name: reason
+      type: String
+      description: One line, written into the commit
+      required: true
+      value: <+input>
+    - name: restore
+      type: String
+      description: none to remove the skill, or <slug>@<X.Y.Z> to put back its copy at that release
+      required: true
+      value: <+input>.default(none)
+    - name: mode
+      type: String
+      description: dry (show the change) or publish (push it)
+      required: true
+      value: <+input>.default(dry)
+  stages:
+    - stage:
+        name: revert
+        identifier: revert
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: revert
+                  identifier: revert
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_APP_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      SF_REPO: <+pipeline.variables.repo>
+                      SF_SLUG: <+pipeline.variables.slug>
+                      SF_REASON: <+pipeline.variables.reason>
+                      SF_RESTORE: <+pipeline.variables.restore>
+                      SF_MODE: <+pipeline.variables.mode>
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory; git below uses only the token of
+                    # the publishing App, limited to the one repo and to read (dry) or contents:write (publish).
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      case "$SF_MODE" in
+                        dry) perm=contents:read ;;
+                        publish) perm=contents:write ;;
+                        *) echo "mode: dry or publish" >&2; exit 2 ;;
+                      esac
+                      app_id="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$app_id" ]; then
+                        echo "publishing App not set up yet (G3): infra/account.json github.publishAppId is empty" >&2
+                        exit 2
+                      fi
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos "$SF_REPO" --permissions "$perm" --key-env SF_APP_KEY --out "$d/token"
+                      unset SF_APP_KEY
+                      printf '#!/bin/sh\ncase "$1" in Username*) echo "$HARNESS_GIT_USER" ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
+                      chmod 700 "$d/askpass"
+                      set -- --repo "$SF_REPO" --slug "$SF_SLUG" --reason "$SF_REASON" --token-file "$d/token" --askpass "$d/askpass" --validator tools/validate-skills.mjs
+                      if [ "$SF_RESTORE" != none ]; then set -- "$@" --restore "$SF_RESTORE"; fi
+                      if [ "$SF_MODE" = publish ]; then set -- "$@" --publish; fi
+                      node bin/revert-skill.mjs "$@"
+                  timeout: 15m

@@ -122,8 +122,10 @@ test("diff and merge: server-added fields are ignored and kept, arrays compare a
 });
 
 test("pipeline files in git match the account file; another org is reported", () => {
+  for (const p of JSON.parse(readFileSync(join(ROOT, "infra/harness.json"), "utf8")).pipelines) {
+    assert.deepEqual(checkPipelineFile(readFileSync(join(ROOT, p.filePath), "utf8"), ACCOUNT), [], p.filePath);
+  }
   const text = readFileSync(join(ROOT, ".harness/sf_ci.yaml"), "utf8");
-  assert.deepEqual(checkPipelineFile(text, ACCOUNT), []);
   const other = { ...ACCOUNT, harness: { ...ACCOUNT.harness, org: "Other_Org" } };
   assert.match(checkPipelineFile(text, other).join(), /orgIdentifier is TL_Delements, account file says Other_Org/);
 });
@@ -169,10 +171,11 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.equal(h.db.variable.sf_pause.spec.fixedValue, "false");
   assert.equal(h.db.pipeline.sf_ci.gitDetails.filePath, ".harness/sf_ci.yaml");
   assert.equal(h.db.pipeline.sf_nightly.gitDetails.filePath, ".harness/sf_nightly.yaml");
+  assert.equal(h.db.pipeline.sf_revert.gitDetails.filePath, ".harness/sf_revert.yaml");
   assert.match(h.db.trigger.trg_sf_pr, /pipelineBranchName: main/);
   assert.match(h.db.trigger.trg_sf_pr, /orgIdentifier: TL_Delements\n/);
   assert.deepEqual(h.roles.map((r) => `${r.principal.identifier}/${r.roleIdentifier}`).sort(),
-    ["sf_admins/_project_admin", "sf_operators/_project_viewer"]);
+    ["sf_admins/_project_admin", "sf_operators/_pipeline_executor", "sf_operators/_project_viewer"]);
   assert.equal(g.state.rulesets[0].rules.find((r) => r.type === "required_status_checks")
     .parameters.required_status_checks[0].integration_id, 6092486);
   assert.equal(g.state.hooks.length, 1);
@@ -182,7 +185,8 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.ok(order.indexOf("/pipeline/api/pipelines/import") < order.indexOf("/pipeline/api/triggers"));
   assert.match(first.out, /USER: create secret sf_model_key_openai \(SecretText\)/);
   assert.match(first.out, /USER: add members to user group sf_admins/);
-  assert.match(first.out, /- resourceGroup rg_sf_operate: waits for pipeline:sf_revert\n/);
+  assert.match(first.out, /USER: create secret sf_app_publish_key \(SecretText\)/);
+  assert.deepEqual(h.db.resourceGroup?.rg_sf_operate?.resourceFilter?.resources?.[0]?.identifiers, ["sf_nightly", "sf_revert"]);
 
   const before = h.writes().length;
   const second = await go([], { h, g });

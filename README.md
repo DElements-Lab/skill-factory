@@ -40,7 +40,12 @@ node bin/draft-skills.mjs --out <new-dir> --record             # same, and remem
 node bin/import-manual.mjs <drafts-dir> --out <new-dir>        # layers 1 and 3 for hand-written drafts, nothing is pushed
 node bin/factory.mjs <new-dir>                                 # layers 4-6, dry run: shows the release, pushes nothing
 node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes, tags and records outcomes
+node bin/revert-skill.mjs --repo <r> --slug <s> --reason "<why>"  # sf_revert, dry: what removing a factory skill would change
+node bin/revert-skill.mjs ... --restore <s>@<X.Y.Z> --publish   # put back its copy at that release; commit + next tag
 ```
+
+`revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only `skills/<group>-auto/`; a group left empty
+loses its `assignments.conf` line, a restore brings the old line back. Old tags are never deleted or moved.
 
 `<new-dir>/report.json` lists every draft: `staged`, `refused` (see its PROVENANCE.md) or `not-a-skill`.
 
