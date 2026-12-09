@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkCard, loadVocab, toolReviewCard } from "../lib/graph.mjs";
 import { checkManifest, checkTool, compareVersions, foreignImports, gnuOnly, releaseTool, REVIEW_MAX_CHARS, reviewTool, runTool, sandboxPrefix,
   toolNeighbours } from "../lib/tool.mjs";
 
@@ -253,6 +254,37 @@ test("layer 4: every file of the tool between per-run tags, its three closest st
   assert.equal((await reviewTool(args, turn(`VERDICT ${NAME} | pass | uncertain: yes | target: tiktok | not sure`))).pass, false);
   const none = await reviewTool(args, turn("Looks fine to me."));
   assert.deepEqual([none.pass, none.missing], [false, true]);
+});
+
+test("layer 4 (K2): the same turn gives the tool's card; a duplicate of a neighbour is refused with duplicate-function", async () => {
+  const { dir, tools } = staged();
+  neighbour(tools, "auto-char-count", "Count the characters of a text file.");
+  const manifest = checkTool(dir, { licences: LICENCES }).manifest;
+  const vocab = loadVocab();
+  let prompt = "";
+  const turn = (reply) => async (p) => {
+    prompt = p;
+    return reply;
+  };
+  const args = { dir, manifest, toolsDir: tools, target: "tiktok", targets: Object.keys(FACTORY.targets), departments: FACTORY.departments,
+    template: TEMPLATE, vocab };
+  const verdict = `VERDICT ${NAME} | pass | uncertain: no | target: tiktok | reads only its argument`;
+  const card = `CARD ${NAME} | intent: Count the words of a text file | inputs: text file | outputs: word count | steps: read document ; analyse text ; dance`;
+  const ok = await reviewTool(args, turn(`${verdict}\n${card}\nNEAR ${NAME} | different | auto-char-count`));
+  assert.match(prompt, /\n- verbs: create, edit, check, read, send, convert, plan, analyse, find, run\n/);
+  assert.ok(!prompt.includes("{{"), "every placeholder filled");
+  assert.deepEqual([ok.pass, ok.near, ok.dropped], [true, { relation: "different", with: "auto-char-count", known: true }, ['step "dance"']]);
+  const made = toolReviewCard({ where: `tools/${NAME}/program/TOOL.json`, blob: "a".repeat(40), manifest }, "", ok.card, "gemini-4-neon", vocab);
+  assert.deepEqual(checkCard(made, vocab), []);
+  assert.deepEqual([made.kind, made.status, made.intent, made.steps, made.extraction],
+    ["tool", "candidate", "Count the words of a text file", ["read document", "analyse text"],
+      { prompt: "tool-reviewer-card/1", model: "gemini-4-neon", blob: "a".repeat(40) }]);
+
+  const dup = await reviewTool(args, turn(`${verdict}\n${card}\nNEAR ${NAME} | duplicate | auto-char-count`));
+  assert.deepEqual([dup.pass, dup.reasons[0]], [false, "duplicate-function: auto-char-count"]);
+  // Without the vocabulary (an older caller) no card is read and the verdict alone decides.
+  const old = await reviewTool({ ...args, vocab: null }, turn(`${verdict}\nNEAR ${NAME} | duplicate | auto-char-count`));
+  assert.deepEqual([old.pass, old.card, old.near], [true, null, null]);
 });
 
 test("layer 4 refuses a tool too large for one turn without asking the model", async () => {

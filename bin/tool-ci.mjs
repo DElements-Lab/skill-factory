@@ -7,7 +7,8 @@
 //   node bin/tool-ci.mjs review --tool auto-<name> --report <file> --target <id> --out <file> [--config <file>]
 //     Layer 4: one turn of the reviewer model (config/factory.json `models`, key in its keyEnv) on every file of the tool
 //     and its three closest staged tools (prompts/tool-reviewer.md). Refuses to start unless the check report passed
-//     with the network cut on this TOOL.json; passes only when the reviewer passes the tool for that target.
+//     with the network cut on this TOOL.json; passes only when the reviewer passes the tool for that target and finds
+//     it no duplicate of a neighbour. The --out report also holds the tool's function card from the same turn (K2).
 //   node bin/tool-ci.mjs release --tool auto-<name> --report <file> --review <file> --target <id> --platform <folder>
 //          [--publish] [--config <file>] [--token-file <file>] [--askpass <file>] [--validator <file>]
 //     Refuses unless that report passed with the network cut, the review passed for that target, and TOOL.json is the
@@ -21,9 +22,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { modelRunner } from "../lib/model.mjs";
+import { checkCard, loadVocab, toolReviewCard } from "../lib/graph.mjs";
 import { agentTurn } from "../lib/openclaw.mjs";
 import { gitRunner, releaseUnit } from "../lib/publish.mjs";
 import { checkTool, releaseTool, reviewTool, runTool, sandboxPrefix, TOOL_NAME_RE } from "../lib/tool.mjs";
+import { gitBlobSha } from "../lib/upstream.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PROMPT = "prompts/tool-reviewer.md";
@@ -95,11 +98,25 @@ async function review(o, dir) {
       thinking: config.review?.thinking });
     return reply.text;
   };
+  const vocab = loadVocab();
   const r = await reviewTool({ dir, manifest: stat.manifest, toolsDir: dirname(dir), target: o.target, targets: Object.keys(config.targets),
-    departments: config.departments, template }, turn);
+    departments: config.departments, template, vocab }, turn);
+  // The function card layer 4 wrote in the same turn (K2), kept only when it passes the graph schema.
+  const cardNotes = [...r.dropped];
+  let card = null;
+  if (r.card) {
+    const model = runner.models?.()?.agents?.[agent]?.model ?? `model:${agent}`;
+    const t = { where: `tools/${o.tool}/program/TOOL.json`, blob: gitBlobSha(readFileSync(join(dir, "program/TOOL.json"))), manifest: stat.manifest };
+    card = toolReviewCard(t, "", r.card, model, vocab);
+    const errors = checkCard(card, vocab);
+    if (errors.length) {
+      cardNotes.push(`card dropped: ${errors.slice(0, 3).join(", ")}`);
+      card = null;
+    }
+  }
   const out = { tool: o.tool, version: stat.manifest.version, manifestSha256: stat.manifestSha256, target: o.target, pass: r.pass,
     ...(r.missing ? { missing: true } : {}), reviewerTarget: r.reviewerTarget, reasons: r.reasons,
-    neighbours: r.neighbours.map(({ name, where, score }) => ({ name, where, score })),
+    neighbours: r.neighbours.map(({ name, where, score }) => ({ name, where, score })), near: r.near, card, cardNotes,
     prompt: { file: PROMPT, sha256: createHash("sha256").update(template).digest("hex") }, models: runner.models?.() ?? null,
     reviewedAt: new Date().toISOString() };
   writeFileSync(o.out, `${JSON.stringify(out, null, 2)}\n`);
