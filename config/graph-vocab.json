@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "verbs": {
+    "create": ["create", "make", "build", "generate", "write", "draft", "compose", "tao", "viet", "soan"],
+    "edit": ["edit", "update", "change", "fix", "rewrite", "sua", "cap nhat", "chinh"],
+    "check": ["check", "verify", "validate", "review", "audit", "test", "inspect", "kiem tra", "duyet", "danh gia"],
+    "read": ["read", "fetch", "download", "load", "scrape", "collect", "doc", "tai ve", "lay", "thu thap"],
+    "send": ["send", "post", "publish", "upload", "reply", "notify", "share", "gui", "tra loi"],
+    "convert": ["convert", "transcribe", "translate", "extract", "export", "summarise", "summarize", "chuyen", "dich", "trich", "tom tat"],
+    "plan": ["plan", "schedule", "prioritise", "prioritize", "lap ke hoach", "len lich"],
+    "analyse": ["analyse", "analyze", "measure", "report", "compare", "phan tich", "bao cao", "so sanh"],
+    "find": ["find", "search", "look up", "list", "tim", "tra cuu", "liet ke"],
+    "run": ["run", "deploy", "install", "start", "execute", "chay", "cai", "trien khai"]
+  },
+  "objects": {
+    "video": ["video", "videos", "clip", "clips", "reel", "reels", "livestream", "short"],
+    "image": ["image", "images", "photo", "photos", "picture", "thumbnail", "banner", "anh", "hinh"],
+    "text": ["text", "caption", "captions", "copy", "script", "post", "article", "bai", "noi dung", "kich ban"],
+    "product": ["product", "products", "listing", "listings", "sku", "san pham"],
+    "order": ["order", "orders", "don", "don hang"],
+    "customer": ["customer", "customers", "chat", "message", "messages", "comment", "comments", "khach", "khach hang", "tin nhan", "binh luan"],
+    "document": ["document", "documents", "doc", "docs", "pdf", "sheet", "spreadsheet", "file", "files", "tai lieu", "bang tinh"],
+    "code": ["code", "repository", "repo", "branch", "commit", "pull request", "pr", "ma nguon"],
+    "data": ["data", "metrics", "report", "dashboard", "kpi", "du lieu", "so lieu"],
+    "skill": ["skill", "skills", "tool", "tools", "agent", "prompt"],
+    "task": ["task", "tasks", "ticket", "issue", "issues", "cong viec"],
+    "site": ["site", "website", "page", "web", "trang"]
+  },
+  "platforms": {
+    "tiktok": ["tiktok", "tiktok shop"],
+    "shopee": ["shopee"],
+    "facebook": ["facebook", "fb", "messenger"],
+    "instagram": ["instagram"],
+    "youtube": ["youtube"],
+    "zalo": ["zalo"],
+    "google-workspace": ["gmail", "google drive", "google docs", "google sheets", "google chat", "google calendar"],
+    "github": ["github"],
+    "openclaw": ["openclaw"]
+  },
+  "tools": {
+    "git": ["git"],
+    "gh": ["gh"],
+    "node": ["nodejs", "node.js", "npm", "npx"],
+    "python": ["python", "python3", "pip", "pip3"],
+    "curl": ["curl", "wget"],
+    "jq": ["jq"],
+    "ffmpeg": ["ffmpeg", "ffprobe"],
+    "yt-dlp": ["yt-dlp", "youtube-dl"],
+    "whisper": ["whisper", "faster-whisper"],
+    "tesseract": ["tesseract"],
+    "pandoc": ["pandoc"],
+    "imagemagick": ["magick", "imagemagick"],
+    "docker": ["docker", "docker-compose"],
+    "playwright": ["playwright"],
+    "gws": ["gws"],
+    "openclaw": ["openclaw"],
+    "harness": ["harness"]
+  },
+  "mcps": {
+    "github": ["github mcp", "mcp github"],
+    "playwright": ["playwright mcp", "mcp playwright"],
+    "filesystem": ["filesystem mcp", "mcp filesystem"],
+    "context7": ["context7"],
+    "google-drive": ["google drive mcp", "gdrive mcp"],
+    "notion": ["notion mcp"],
+    "slack": ["slack mcp"]
+  }
+}

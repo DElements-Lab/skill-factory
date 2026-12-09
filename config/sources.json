@@ -23,7 +23,7 @@
     "targetRepos": true,
     "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
   },
-  "dedup": { "duplicateAt": 0.8, "similarShown": 3 },
+  "dedup": { "duplicateAt": 0.8, "similarShown": 3, "neighbours": 3, "structureAt": null, "functionAt": null },
   "repoSources": [
     { "label": "research-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^AI Research Master — \\d{4}-\\d{2}-\\d{2} — [0-9a-f]{12}\\.md$", "files": 1 },
     { "label": "source-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-source-master-\\d{8}T\\d{6}Z\\.md$", "files": 1 },

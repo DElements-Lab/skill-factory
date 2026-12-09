@@ -16,6 +16,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadRules, scanText } from "../lib/checks.mjs";
 import { findDuplicates } from "../lib/dedup.mjs";
+import { layer1c, loadVocab } from "../lib/graph.mjs";
 import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSkill, renderUpgradeCandidates, validateDraftConfig } from "../lib/draft.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
@@ -131,6 +132,14 @@ try {
       x.similar = d.similar;
       if (d.duplicate) [x.status, x.reason] = ["refused-duplicate", d.duplicate];
     }
+    // Layer 1c: the closest skills by structure, before the model layers of factory.mjs spend a turn on it.
+    const near = layer1c(staged.filter((x) => x.status === "staged").map((x) => ({ key: x.key, name: x.slug,
+      description: x.card.skill.description, text: x.text, where: `video ${x.record.videoId}` })), corpus, sources.dedup, loadVocab());
+    for (const [key, n] of near) {
+      const x = staged.find((y) => y.key === key);
+      x.neighbours = n.neighbours;
+      if (n.duplicate) [x.status, x.reason] = ["refused-duplicate", n.duplicate];
+    }
 
     // 5. What factory.mjs reads: report.json and one folder per skill, PROVENANCE.md naming the video (not its words).
     // The creator is library text written into an installed file: plain characters only, and layer 3 on it.
@@ -165,7 +174,7 @@ try {
       video: x.record.videoId, title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
       reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
       errors: x.errors, tools: x.tools, cut: x.cut, steps: x.card?.skill?.steps ?? null, upgrade: x.card?.upgrade ?? null,
-      similar: x.similar ?? null, reply: x.reply,
+      similar: x.similar ?? null, neighbours: x.neighbours ?? null, reply: x.reply,
     })),
   }, null, 2)}\n`);
 

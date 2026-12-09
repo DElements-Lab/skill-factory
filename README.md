@@ -19,6 +19,7 @@ Rule: a step a script or tool can do is never given to an AI.
 |---|---|---|
 | 1 | Remove links to repositories the review rejected (`config/rejected-repos.txt`); for skills taken from GitHub, the source repository must not be on that list, must carry an allowed licence (`licences` in `config/sources.json`), not be archived, and have a push within `maxIdleDays`; a licence, copyright or NOTICE file (or a REUSE `LICENSES/` folder) in the skill's folder or any folder above it, other than a copy of one at the root, refuses the skill; the file is pinned by commit and git blob SHA (`lib/upstream.mjs`) | done |
 | 1b | Duplicates, by script before any AI: same file (blob SHA), same normalised name, or name + description too close (TF-IDF cosine ≥ `dedup.duplicateAt`) to a skill in the repos the Macs install from (`dedupRepos`), on this Mac (`corpus.localDirs`), selected earlier, or accepted earlier in the run (`lib/dedup.mjs`) | done |
+| 1c | Duplicates by structure, still before any AI: extractor 1 (`lib/graph.mjs`, no model) reads each skill's steps (headings, as "verb object" from `config/graph-vocab.json`), commands, tools, MCP servers and linked domains; the `dedup.neighbours` closest corpus skills (IDF-weighted Jaccard of call targets and of consecutive step pairs) go to the reports with the shared parts. Structure alone never refuses: a skill is refused only when one corpus skill reaches both `dedup.structureAt` and `dedup.functionAt` (description TF-IDF), both `null` until K5 measures them | done (thresholds unset) |
 | 2 | Generated skills: OpenClaw agent `skill_drafter` (no tools, one session per video) returns a JSON card; the script checks it (closed keys, limits, one-line plain text, every step tied to a real quote at its timestamp, no run of transcript words copied) and a fixed template renders SKILL.md (`lib/draft.mjs`). A turn that calls a tool is refused | done (manual imports keep their body) |
 | 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is the agent's exec permissions plus layers 2, 4, 5 | done |
 | 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
@@ -42,7 +43,13 @@ node bin/factory.mjs <new-dir>                                 # layers 4-6, dry
 node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes, tags and records outcomes
 node bin/revert-skill.mjs --repo <r> --slug <s> --reason "<why>"  # sf_revert, dry: what removing a factory skill would change
 node bin/revert-skill.mjs ... --restore <s>@<X.Y.Z> --publish   # put back its copy at that release; commit + next tag
+node bin/graph.mjs build --out <graph-dir> <label>=<dir>...     # structure graph: nodes/edges/cards.jsonl, extractors.json
+node bin/graph.mjs near --graph <graph-dir> <SKILL.md>...       # layer 1c by hand: closest skills by structure, with why
 ```
+
+`graph.mjs build` keeps what an earlier run wrote for other labels and re-reads only skills whose blob changed; a new
+extractor or vocabulary version (`version` in `config/graph-vocab.json`) drops the other labels until they are built
+again. The graph is derived data: rebuilt from the skills, never their only copy.
 
 `revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only `skills/<group>-auto/`; a group left empty
 loses its `assignments.conf` line, a restore brings the old line back. Old tags are never deleted or moved.
