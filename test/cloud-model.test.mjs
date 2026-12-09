@@ -112,6 +112,9 @@ test("OpenClaw's input checks still run before the model, and HTTP or network er
     async () => {
       throw new Error(`connect ECONNREFUSED with ${KEY}`);
     },
+    async () => {
+      throw new TypeError("fetch failed", { cause: Object.assign(new Error("connect ETIMEDOUT via http://u:pw@proxy:3128"), { code: "ETIMEDOUT" }) });
+    },
   ]);
   await assert.rejects(agentTurn(b, { agent: "skill_drafter", sessionKey: "bad key", messageFile: message("m") }), /bad session key/);
   await assert.rejects(agentTurn(b, { agent: "skill_drafter", sessionKey: "agent:x:y", messageFile: message("m"), thinking: "ultra" }), /bad thinking/);
@@ -120,6 +123,7 @@ test("OpenClaw's input checks still run before the model, and HTTP or network er
   const turn = (s) => agentTurn(b, { agent: "skill_drafter", sessionKey: `agent:skill_drafter:${s}`, messageFile: message("m") });
   await assert.rejects(turn("e1"), (err) => /qwen3.8-max HTTP 401/.test(err.message) && !err.message.includes(KEY));
   await assert.rejects(turn("e2"), (err) => /request failed/.test(err.message) && !err.message.includes(KEY));
+  await assert.rejects(turn("e3"), (err) => /request failed: fetch failed \(cause: ETIMEDOUT connect ETIMEDOUT via http:\/\/\[userinfo\]@proxy:3128\)/.test(err.message) && !err.message.includes("pw"));
   // The session exists even when its turn failed, as OpenClaw keeps one.
   assert.deepEqual(await trajectory(b, { agent: "skill_drafter", sessionKey: "agent:skill_drafter:e1", workspace: "w", output: "x" }), []);
   await assert.rejects(agentTurn(b, { agent: "other", sessionKey: "agent:other:x", messageFile: message("m") }), /has no model/);
