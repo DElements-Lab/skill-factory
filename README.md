@@ -43,6 +43,7 @@ node bin/factory.mjs <new-dir>                                 # layers 4-6, dry
 node bin/factory.mjs <new-dir> --publish                       # same, then commits, pushes, tags and records outcomes
 node bin/revert-skill.mjs --repo <r> --slug <s> --reason "<why>"  # sf_revert, dry: what removing a factory skill would change
 node bin/revert-skill.mjs ... --restore <s>@<X.Y.Z> --publish   # put back its copy at that release; commit + next tag
+node bin/ruleset-probe.mjs --repo <r> --token-file <f> --askpass <f>  # sf_g3_probe: the writes a repo's rulesets must refuse
 node bin/graph.mjs build --out <graph-dir> <label>=<dir>...     # structure graph: nodes/edges/cards.jsonl, extractors.json
 node bin/graph.mjs near --graph <graph-dir> <SKILL.md>...       # layer 1c by hand: closest skills by structure, with why
 ```
@@ -52,11 +53,17 @@ extractor or vocabulary version (`version` in `config/graph-vocab.json`) drops t
 again. It reads every `TOOL.json` too (staged `tools/<name>/program/`, released `<platform>/programs/<name>/`): an
 artefact node with `type: "tool"`, `derived_from` its upstream repo or issue, `defines` the symbols its Node files export
 and its bash functions, `imports` the Node built-ins it uses, `calls` the programs it runs, and a card from `TOOL.json`
-and the companion skill's description (`extraction.model` `none`) until layer 4 writes cards (K2). Layer 1c compares
+and the companion skill's description (`extraction.model` `none`); the card layer 4 writes in `sf_tool_ci` (prompt
+`tool-reviewer-card/1`) takes its place. Layer 1c compares
 skills only. The graph is derived data: rebuilt from the skills and tools, never their only copy.
 
 `revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only `skills/<group>-auto/`; a group left empty
 loses its `assignments.conf` line, a restore brings the old line back. Old tags are never deleted or moved.
+
+`ruleset-probe.mjs` (Harness pipeline `sf_g3_probe`, run by hand at G3) pushes, with the publishing App's token, a
+file under `tools/` and an `assignments.conf` edit (to new `sf-probe/<run>-*` branches, never `main`), the tag
+`kit/v9.9.9`, and moves then deletes the oldest release tag. Each must come back refused by a ruleset (GH013); a
+moved or deleted release tag is put back at once, any other write that goes through is listed for an admin.
 
 `<new-dir>/report.json` lists every draft: `staged`, `refused` (see its PROVENANCE.md) or `not-a-skill`.
 

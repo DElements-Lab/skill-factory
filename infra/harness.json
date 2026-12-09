@@ -10,7 +10,7 @@
     { "identifier": "sf_app_connect_key", "type": "SecretFile", "for": "connector ${connectors.github}: private key (PKCS#8 PEM) of the connection GitHub App" },
     { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "OpenAI API key of the factory's own OpenAI project; kept for the openai-responses path, no pipeline reads it since 09/12" },
     { "identifier": "sf_model_key_gemini", "type": "SecretText", "for": "sf_nightly and the review step of sf_tool_ci: Gemini API key (models.api gemini-chat), from a Google project with billing: gemini-4-neon has no free tier" },
-    { "identifier": "sf_app_publish_key", "type": "SecretText", "for": "sf_revert and the release step of sf_tool_ci (later sf_nightly --publish): private key (PEM, or base64 of it) of the publishing GitHub App, G3" }
+    { "identifier": "sf_app_publish_key", "type": "SecretText", "for": "sf_revert, sf_g3_probe and the release step of sf_tool_ci (later sf_nightly --publish): private key (PEM, or base64 of it) of the publishing GitHub App, G3" }
   ],
   "connectors": [
     {
@@ -65,7 +65,8 @@
     { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
-    { "identifier": "sf_k0", "filePath": ".harness/sf_k0.yaml", "description": "By hand, K0: CodeGraph (the Macs' version) on two samples; minutes, db size, schema, export", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
+    { "identifier": "sf_k0", "filePath": ".harness/sf_k0.yaml", "description": "By hand, K0: CodeGraph (the Macs' version) on two samples; minutes, db size, schema, export", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_g3_probe", "filePath": ".harness/sf_g3_probe.yaml", "description": "By hand, G3: with the publishing App's token, try the writes a target repo's rulesets must refuse (S-3, S-4, S-10, S-11)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
     { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },
