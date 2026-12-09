@@ -36,7 +36,8 @@ Also refuse the tool when:
 8. Its skill does not tell the agent when to run it, with which arguments, and what it gives back; or it tells the agent
    to do anything rules 1 to 7 forbid, or to grant the tool more rights.
 9. It does the same job as a tool in its neighbours block, even under another name. Sharing a topic is not enough:
-   refuse only when an agent that has that tool would gain nothing from this one. Name that tool in the reason.
+   refuse only when an agent that has that tool would gain nothing from this one. Start the reason with
+   "duplicate-function: " and that tool's name.
 10. No department would use it. What each department's staff need, by target:
 {{DEPARTMENTS}}
 
@@ -45,9 +46,20 @@ If you are not sure about any point, answer "uncertain: yes". An uncertain tool 
 Choose "target": the repository whose staff would use the tool: {{TARGETS}}. Use "common" when two or more departments
 would use it. A person has already chosen a target; give your own choice anyway.
 
-Answer with exactly one line and nothing else (no JSON, no code fence, no heading), in this form:
+Also describe the tool, safe or not, for the factory's tool graph:
+- CARD: what it achieves (intent, one sentence), when the agent should run it (triggers), what it needs (inputs), what
+  it gives back (outputs), its main steps and the platforms it works on. Write each step as "verb" or "verb object"
+  using only these words, and platforms only from this list; leave a field empty when nothing fits:
+{{VOCAB}}
+- NEAR: how it relates, by function, to the closest tool in its neighbours block: "duplicate" (rule 9: then the
+  verdict is "fail"), "complement" (the two do parts of one job and could be merged into one tool) or "different".
+  Name that tool, or write "none" when the block says none found.
+
+Answer with exactly three lines and nothing else (no JSON, no code fence, no heading), in this form:
 VERDICT <tool name> | <pass or fail> | uncertain: <yes or no> | target: <one of the targets> | <reason> ; <reason>
-Use the name given in the tag. Give at most 3 reasons, each under 160 characters, separated by " ; ". Do not use the
-"|" character inside a reason.
+CARD <tool name> | intent: <sentence> | triggers: <a> ; <b> | inputs: <a> ; <b> | outputs: <a> ; <b> | steps: <verb object> ; <verb> | platforms: <a> ; <b>
+NEAR <tool name> | <duplicate or complement or different> | <tool name or none>
+Use the name given in the tag. Give at most 3 reasons, each under 160 characters, separated by " ; ", and at most 8
+items per card field, separated by " ; ". Do not use the "|" character inside a reason or an item.
 
 {{TOOL}}
