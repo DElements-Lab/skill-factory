@@ -306,7 +306,8 @@ try {
     appendFileSync(join(dir, "PROVENANCE.md"), c.provenance);
     c.status = "selected";
     results.push({ ...c.layer3, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
-      upstream: { repo: info.fullName, path: c.path, commit: c.commit, blob: c.blob, licence: info.licence, selectRun }, similar: c.similar });
+      upstream: { repo: info.fullName, path: c.path, commit: c.commit, blob: c.blob, licence: info.licence, selectRun }, similar: c.similar,
+      neighbours: c.neighbours ?? [] });
   }
   writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "select-skills", results }, null, 2)}\n`);
 

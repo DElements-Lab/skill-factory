@@ -5,6 +5,7 @@
 // (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video or factory issue in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
 //          [--backend openclaw|model]   model: Harness Cloud, the model API of `models` in factory.json (lib/model.mjs)
+//          [--graph <dir>]   the factory graph (lib/graph.mjs): released neighbours are shown to layer 4 with their cards
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
-import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
+import { buildReviewPrompt, parseFunction, parseReview } from "../lib/review.mjs";
+import { checkCard, loadVocab, readGraph, skillCard } from "../lib/graph.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
 import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills, releaseUnit } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
@@ -94,7 +96,8 @@ const candidates = staged.results
     const files = readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile() && f.name !== "SKILL.md" && f.name !== "PROVENANCE.md")
       .map((f) => ({ name: f.name, text: readFileSync(join(dir, f.name), "utf8") })).sort((a, b) => a.name.localeCompare(b.name));
     return { slug: r.slug, dir, text, files, description: parseSkill(normalise(text)).fields.description ?? "", tableTarget: r.target,
-      upstream: r.upstream, source: r.source, similar: Array.isArray(r.similar) ? r.similar : [], status: "staged", notes: [] };
+      upstream: r.upstream, source: r.source, similar: Array.isArray(r.similar) ? r.similar : [],
+      neighbours: Array.isArray(r.neighbours) ? r.neighbours : [], status: "staged", notes: [] };
   });
 if (!candidates.length) {
   console.log("nothing staged");
@@ -109,6 +112,21 @@ if (candidates.some((c) => c.upstream || c.source)) {
   selectState = expandHome(s.stateFile);
 }
 
+// Layer 1c's neighbours get the card of their released version when the graph has one (K3 writes them).
+const vocab = loadVocab();
+if (option("--graph")) {
+  let cards;
+  try {
+    cards = readGraph(option("--graph")).cards.filter((c) => c.status === "released" && !checkCard(c, vocab).length);
+  } catch (err) {
+    die(`--graph: ${err.message}`);
+  }
+  const bySlug = new Map(cards.map((c) => [c.slug, c]));
+  for (const c of candidates) for (const n of c.neighbours) if (bySlug.has(n.name)) n.card = bySlug.get(n.name);
+}
+// The names a NEAR line may give: the neighbours and the installed similar skills shown to the reviewer.
+const knownNames = (c) => [...new Set([...c.neighbours.map((n) => n.name), ...c.similar.filter((x) => (x.kind ?? "installed") === "installed").map((x) => x.name)])];
+
 // A failing step marks the skills it was working on as errors and the run goes on, so every skill ends with a status
 // and select-skills gets an outcome for it: an error is retried up to select.maxErrors times, a crash would be retried
 // for ever and take the other skills of the run down with it.
@@ -120,10 +138,11 @@ const reviewTemplate = readFileSync(join(ROOT, config.prompts.reviewer), "utf8")
 const batchSize = Math.max(1, config.review?.batchSize ?? 2);
 const reviewReplies = [];
 const verdicts = new Map();
+const functions = new Map();
 for (let i = 0; i < candidates.length; i += batchSize) {
   const batch = candidates.slice(i, i + batchSize);
   const { prompt } = buildReviewPrompt(reviewTemplate, batch.map((c) => ({ name: c.slug, route: c.tableTarget ?? "needs-ai", text: c.text,
-    files: c.files, similar: c.similar })), targets, config.departments);
+    files: c.files, similar: c.similar, neighbours: c.neighbours })), targets, config.departments, vocab);
   const reviewFile = join(work, `review-${i / batchSize + 1}.md`);
   writeFileSync(reviewFile, prompt);
   let reply;
@@ -136,9 +155,18 @@ for (let i = 0; i < candidates.length; i += batchSize) {
   }
   reviewReplies.push(reply.text);
   for (const [name, v] of parseReview(reply.text, batch.map((c) => c.slug), targets)) verdicts.set(name, v);
+  for (const [name, f] of parseFunction(reply.text, batch.map((c) => ({ name: c.slug, known: knownNames(c) })), vocab)) functions.set(name, f);
 }
 for (const c of candidates) {
   c.review = verdicts.get(c.slug);
+  // Same function as a skill already installed: only layer 4 refuses for that, even when its verdict line said pass.
+  const f = functions.get(c.slug);
+  c.near = f?.near ?? null;
+  if (!c.review.missing && c.near?.relation === "duplicate") {
+    const reason = `duplicate-function: ${c.near.with ?? "no name given"}`;
+    c.review = { ...c.review, pass: false, reasons: [reason, ...c.review.reasons.filter((r) => r !== reason)].slice(0, 3) };
+  }
+  if (c.near && c.near.with && !c.near.known) c.notes.push(`reviewer named ${c.near.with}, not one of the skills shown`);
   c.target = c.tableTarget ?? c.review.target;
   if (c.review.missing) c.status = "error-reviewer-no-verdict";
   else if (!c.review.pass) c.status = "refused-by-reviewer";
@@ -167,6 +195,7 @@ for (const c of candidates) {
   appendFileSync(join(c.dir, "PROVENANCE.md"), `
 ## Layer 4: adversarial review (${config.agents.reviewer}, run ${runTag})
 - Verdict: ${c.review.pass ? "pass" : "refused"}; target: ${c.review.target ?? "none"}
+- Function: ${c.near ? `${c.near.relation}${c.near.with ? ` ${code(c.near.with)}` : ""}` : "not given"}
 ${c.review.reasons.map((r) => `- ${code(r)}`).join("\n") || "- no reasons given"}
 
 ## Layer 5: sandbox (${config.agents.sandbox}, commands denied)
@@ -211,6 +240,27 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   }));
 }
 
+// Function cards (K2): one per skill layer 4 described, refused ones included so a later run knows why. The graph
+// files are written from them later (K3); here they go into the run report. A card off the schema is dropped.
+const reviewerModel = openclaw.models?.()?.agents?.[config.agents.reviewer]?.model ?? `openclaw:${config.agents.reviewer}`;
+const cards = [];
+for (const c of candidates) {
+  const f = functions.get(c.slug);
+  if (!f?.card) {
+    if (!c.review.missing) c.notes.push(`card: ${f?.dropped.join(", ") ?? "reviewer gave no card"}`);
+    continue;
+  }
+  const card = skillCard({ slug: c.slug, text: c.text, refused: c.status.startsWith("refused"), target: c.target,
+    group: config.groups?.[c.target] ?? null, upstream: c.upstream, source: c.source, files: c.files.map((x) => x.name) }, f.card, reviewerModel);
+  const errors = checkCard(card, vocab);
+  if (errors.length) c.notes.push(`card dropped: ${errors.join(", ").slice(0, 160)}`);
+  else cards.push(card);
+  if (f.dropped.length) c.notes.push(`card: left out ${f.dropped.join(", ").slice(0, 160)}`);
+}
+// A skill layer 4 found to complement another: the pair is a merge candidate for sf_evolve, unless a layer refused it.
+const merge = candidates.filter((c) => !c.status.startsWith("refused") && c.near?.relation === "complement" && c.near.known).map((c) => ({ skill: c.slug, with: c.near.with,
+  where: c.neighbours.find((n) => n.name === c.near.with)?.where ?? c.similar.find((x) => x.name === c.near.with)?.where ?? null }));
+
 // Outcomes for the sources: released and refused close a candidate, deferred and errors let it be selected again.
 // A dry run decides nothing for good, so it only lists them in the report.
 const outcomes = outcomeLines(candidates, { date, run: runTag });
@@ -219,7 +269,7 @@ if (publish && selectState) appendLines(selectState, outcomes.lines);
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
 // Which models decided: the drafter's from draft-skills' report.json, the reviewer's and the sandbox's from this run.
 const models = { draft: staged.models ?? null, factory: openclaw.models?.() ?? { backend } };
-const out = { runTag, date, publish, models, reviewReplies, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
+const out = { runTag, date, publish, models, reviewReplies, cards, merge, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
   outcomes: { recorded: publish && Boolean(selectState), lines: outcomes.lines, skippedBadUpstream: outcomes.skipped } };
 writeFileSync(join(stagedDir, `factory-report-${runTag}.json`), `${JSON.stringify(out, null, 2)}\n`);
 for (const c of candidates) {
