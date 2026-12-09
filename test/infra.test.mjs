@@ -154,7 +154,7 @@ test("no key: the run stops before any call and says where the key goes", async 
 
 test("empty account: dry run plans and writes nothing; the real run builds it; a second run changes nothing", async () => {
   const h = fakeHarness();
-  h.db.secret.sf_app_connect_key = true; // typed by the user; sf_model_key_openai is not there yet
+  h.db.secret.sf_app_connect_key = true; // typed by the user; the model keys are not there yet
   const g = fakeGh();
 
   const dry = await go(["--dry-run"], { h, g });
@@ -184,6 +184,7 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.ok(order.indexOf("/ng/api/projects") < order.indexOf("/ng/api/connectors"));
   assert.ok(order.indexOf("/pipeline/api/pipelines/import") < order.indexOf("/pipeline/api/triggers"));
   assert.match(first.out, /USER: create secret sf_model_key_openai \(SecretText\)/);
+  assert.match(first.out, /USER: create secret sf_model_key_gemini \(SecretText\)/);
   assert.match(first.out, /USER: add members to user group sf_admins/);
   assert.match(first.out, /USER: create secret sf_app_publish_key \(SecretText\)/);
   assert.deepEqual(Object.keys(h.db.resourceGroup ?? {}), []); // none: the Free plan has no custom resource groups

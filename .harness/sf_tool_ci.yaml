@@ -12,7 +12,7 @@
 # skill in skills/<group>-auto/<name>/, with the repo's next skills/v tag. mode=dry (default) prints the change;
 # mode=publish pushes it. A first version is released only this way, by a person (§3.5).
 # Not yet: CodeGraph (extractor 3) after K0; until then bin/graph.mjs takes a tool's edges from TOOL.json and its code.
-# Secrets: sf_model_key_openai (G1) for review; sf_app_publish_key (G3) for release, App id in infra/account.json
+# Secrets: sf_model_key_gemini (G1) for review; sf_app_publish_key (G3) for release, App id in infra/account.json
 # github.publishAppId; until those exist the step stops at the key. The admin exception */programs/auto-*/**/* (T1) must
 # be in the target repo's ruleset before publish.
 # Inputs reach the shell only as environment variables. Registered by bin/infra.mjs (infra/harness.json); admins only.
@@ -100,7 +100,9 @@ pipeline:
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
                     envVariables:
-                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
+                      # The model API is reached only through the Cloud proxy, as in sf_nightly.
+                      NODE_OPTIONS: --use-env-proxy
                       SF_TOOL: <+pipeline.variables.tool>
                       SF_TARGET: <+pipeline.variables.target>
                     # Reads the tool as text and sends it to the model API (config/factory.json models); runs none of it.

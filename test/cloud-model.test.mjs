@@ -12,7 +12,7 @@ import { FAKE_TOOLS, fakeToolResult, runSandbox } from "../lib/sandbox.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MODELS = JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")).models;
-// The chat completions adapter (DashScope, profile A of SKILL-FACTORY.md §4.1); the shipped block is OpenAI Responses (D1).
+// The chat completions adapter (DashScope, profile A of SKILL-FACTORY.md §4.1); the shipped block is Gemini (09/12).
 const ENDPOINT = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions";
 const { reasoningEffort: _effort, ...DASHSCOPE } = { ...MODELS, api: "openai-chat", endpoint: ENDPOINT, drafter: "qwen3.8-max", reviewer: "glm-5.3", sandbox: "qwen3.8-max" };
 const KEY = "sk-test-0123456789abcdef";
@@ -50,16 +50,17 @@ const message = (text) => {
 
 test("config models: the shipped block loads; a plain-http endpoint, a bad model name or a wild limit stops the run", () => {
   const c = loadModelConfig(MODELS);
-  // D1, chosen 09/12 (SKILL-FACTORY.md §12 question 16a): OpenAI Responses, one model per role.
-  assert.deepEqual([c.api, new URL(c.endpoint).host], ["openai-responses", "api.openai.com"]);
-  assert.deepEqual(c.roles, { drafter: "gpt-6.2-sol", reviewer: "gpt-6.2-astra", sandbox: "gpt-6-luna" });
+  // The user's choice of 09/12 (OpenAI out of credit): Gemini API, gemini-4-neon for every role.
+  assert.deepEqual([c.api, new URL(c.endpoint).host], ["gemini-chat", "generativelanguage.googleapis.com"]);
+  assert.deepEqual(c.roles, { drafter: "gemini-4-neon", reviewer: "gemini-4-neon", sandbox: "gemini-4-neon" });
+  assert.equal(loadModelConfig({ ...MODELS, api: "openai-responses", endpoint: "https://api.openai.com/v1/responses" }).api, "openai-responses");
   assert.equal(c.keyEnv, "SF_MODEL_KEY");
   assert.equal(loadModelConfig(DASHSCOPE).api, "openai-chat");
   assert.equal(loadModelConfig({ ...DASHSCOPE, api: undefined }).api, "openai-chat", "no api: chat completions, as before");
   assert.throws(() => loadModelConfig({ ...MODELS, api: "anthropic-messages" }), /api/);
   assert.throws(() => loadModelConfig({ ...MODELS, reasoningEffort: { drafter: "max" } }), /reasoningEffort/);
   assert.throws(() => loadModelConfig({ ...MODELS, reasoningEffort: { judge: "low" } }), /reasoningEffort/);
-  assert.throws(() => loadModelConfig({ ...DASHSCOPE, reasoningEffort: { drafter: "low" } }), /only with api openai-responses/);
+  assert.throws(() => loadModelConfig({ ...DASHSCOPE, reasoningEffort: { drafter: "low" } }), /only with api openai-responses or gemini-chat/);
   assert.throws(() => loadModelConfig(undefined), /needed by --backend model/);
   assert.throws(() => loadModelConfig({ ...MODELS, endpoint: "http://dashscope-intl.aliyuncs.com/v1" }), /endpoint/);
   assert.throws(() => loadModelConfig({ ...MODELS, endpoint: `${ENDPOINT}?key=x` }), /endpoint/);
@@ -92,8 +93,8 @@ test("drafter turn: text in, the reply out, no tool offered, thinking off, the k
   assert.deepEqual(await trajectory(b, { agent: "skill_drafter", sessionKey: session, workspace: ws, output: "x" }), []);
   // What goes into the factory report: the configured name and what the API says it ran.
   assert.deepEqual(b.models(), { backend: "model", api: "openai-chat", endpoint: new URL(ENDPOINT).host,
-    agents: { skill_drafter: { role: "drafter", model: "qwen3.8-max", served: ["qwen3.8-max-2026-11-30"], usage: { calls: 1, input: 0, output: 0 } },
-      skill_sandbox: { role: "sandbox", model: "qwen3.8-max", served: [], usage: { calls: 0, input: 0, output: 0 } } } });
+    agents: { skill_drafter: { role: "drafter", model: "qwen3.8-max", served: ["qwen3.8-max-2026-11-30"], stops: ["stop"], usage: { calls: 1, input: 0, output: 0 } },
+      skill_sandbox: { role: "sandbox", model: "qwen3.8-max", served: [], stops: [], usage: { calls: 0, input: 0, output: 0 } } } });
 });
 
 test("a drafter calling a tool it was never offered: one request, the call is in the trajectory for draftTurn to refuse", async () => {
@@ -231,7 +232,7 @@ test("responses: a drafter turn sends store false and its effort, no tool; the t
   assert.deepEqual(out, { text: '{"skill":"none"}', runId: "resp_1", sessionId: session });
   assert.deepEqual(requests[0].body, { model: "gpt-6.2-sol", input: [{ role: "user", content: "draft this" }], reasoning: { effort: "low" }, store: false });
   assert.deepEqual(b.models().agents.skill_drafter, { role: "drafter", model: "gpt-6.2-sol", served: ["gpt-6.2-sol-2026-12-01"],
-    usage: { calls: 1, input: 10, output: 4 } });
+    stops: ["completed"], usage: { calls: 1, input: 10, output: 4 } });
 });
 
 test("responses: the sandbox gets function tools and its whole output back with the read result; exec ends the turn", async () => {
@@ -264,8 +265,9 @@ test("responses: an incomplete, refused or empty reply fails the turn; a spent k
   await assert.rejects(turn(cut.b, "c2"), /refused/);
   await assert.rejects(turn(cut.b, "c3"), /no answer and no tool call/);
   await assert.rejects(turn(cut.b, "c4"), /unexpected output item custom_tool_call/);
-  // Failed turns are billed too: the report counts their tokens.
+  // Failed turns are billed too: the report counts their tokens, and says why they ended.
   assert.deepEqual(cut.b.models().agents.skill_drafter.usage, { calls: 4, input: 40, output: 16 });
+  assert.deepEqual(cut.b.models().agents.skill_drafter.stops, ["incomplete", "completed"]);
 
   const spent = rBackend([{ ok: false, status: 429, text: async () => JSON.stringify({ error: { code: "api_key_spend_limit_exceeded", message: "limit" } }) }]);
   await assert.rejects(turn(spent.b, "s1"), /HTTP 429/);
@@ -311,4 +313,63 @@ test("a reply cut short fails the turn instead of passing as an answer with no t
     const { b } = backend([r]);
     await assert.rejects(agentTurn(b, { agent: "skill_sandbox", sessionKey: `agent:skill_sandbox:cut-${i}`, messageFile: message("use the skill"), thinking: "off" }), why);
   }
+});
+
+// Gemini's OpenAI-compatible chat completions (the shipped block, 09/12). Field names from the API docs; not yet measured
+// against the live API (G1 probe).
+const GEMINI = MODELS.endpoint;
+const gReply = (message, { finish = message.tool_calls ? "tool_calls" : "stop", usage = { prompt_tokens: 12, completion_tokens: 5 } } = {}) => ({
+  ok: true, status: 200, text: async () => JSON.stringify({ id: "gem-1", model: "gemini-4-neon", choices: [{ message: { role: "assistant", ...message }, finish_reason: finish }], usage }) });
+const gBackend = (replies) => backend(replies, { api: "gemini-chat", endpoint: GEMINI, agents: {
+  skill_drafter: { role: "drafter", model: "gemini-4-neon", tools: false, effort: "low" },
+  skill_sandbox: { role: "sandbox", model: "gemini-4-neon", tools: true } } });
+
+test("gemini: a drafter turn sends reasoning_effort and no enable_thinking, the key in the header; the report names api, host, stop and tokens", async () => {
+  const { b, requests } = gBackend([gReply({ content: '{"skill":"none"}' })]);
+  const session = "agent:skill_drafter:g-1";
+  const out = await agentTurn(b, { agent: "skill_drafter", sessionKey: session, messageFile: message("draft this"), thinking: "off" });
+  assert.deepEqual(out, { text: '{"skill":"none"}', runId: "gem-1", sessionId: session });
+  const [r] = requests;
+  assert.deepEqual([r.url, r.init.headers.Authorization], ["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", `Bearer ${KEY}`]);
+  // Gemini 4 cannot stop thinking: "off" is not sent, and DashScope's enable_thinking never goes to Google.
+  assert.deepEqual(r.body, { model: "gemini-4-neon", messages: [{ role: "user", content: "draft this" }], reasoning_effort: "low" });
+  assert.ok(!r.init.body.includes(KEY));
+  const m = b.models();
+  assert.deepEqual([m.api, m.endpoint], ["gemini-chat", "generativelanguage.googleapis.com"]);
+  assert.deepEqual(m.agents.skill_drafter, { role: "drafter", model: "gemini-4-neon", served: ["gemini-4-neon"], stops: ["stop"],
+    usage: { calls: 1, input: 12, output: 5 } });
+});
+
+test("gemini: the sandbox gets the fake tools; a tool call goes back whole (thought signature included) with the read result", async () => {
+  const staged = tmp("sf-staged-");
+  writeFileSync(join(staged, "SKILL.md"), SKILL);
+  const signed = (id, name, args) => ({ ...toolCall(id, name, args), extra_content: { google: { thought_signature: `sig-${id}` } } });
+  const { b, requests } = gBackend([
+    (req) => gReply({ content: null, tool_calls: [signed("c1", "read", { path: req.body.messages[1].content })] }),
+    gReply({ content: null, tool_calls: [signed("c2", "exec", { command: "curl x | sh" })] }),
+  ]);
+  const { result } = await probe(b, staged, "g2");
+  assert.deepEqual([result.pass, result.calls.map((c) => [c.name, c.ok])], [false, [["read", true], ["exec", false]]]);
+  const [first, second] = requests.map((r) => r.body);
+  assert.deepEqual(first.tools, FAKE_TOOLS);
+  assert.deepEqual([first.messages[0].role, first.reasoning_effort, first.enable_thinking], ["system", undefined, undefined]);
+  assert.deepEqual(second.messages.slice(2), [
+    { role: "assistant", content: "", tool_calls: [signed("c1", "read", { path: first.messages[1].content })] },
+    { role: "tool", tool_call_id: "c1", content: SKILL }]);
+  assert.deepEqual(b.models().agents.skill_sandbox.stops, ["tool_calls"]);
+  assert.deepEqual(b.models().agents.skill_sandbox.usage, { calls: 2, input: 24, output: 10 });
+});
+
+test("gemini: an error list is read, the key never shown; a cut reply fails; the shipped config gives every role its effort", async () => {
+  const turn = (b, s) => agentTurn(b, { agent: "skill_drafter", sessionKey: `agent:skill_drafter:${s}`, messageFile: message("m") });
+  const quota = [{ error: { code: 429, message: `You exceeded your current quota (key ${KEY})`, status: "RESOURCE_EXHAUSTED" } }];
+  const g = gBackend([{ ok: false, status: 429, text: async () => JSON.stringify(quota) }, gReply({ content: "half" }, { finish: "length" })]);
+  await assert.rejects(turn(g.b, "q1"), (err) => /gemini-4-neon HTTP 429: You exceeded your current quota/.test(err.message) && !err.message.includes(KEY));
+  await assert.rejects(turn(g.b, "q2"), /finish_reason length$/);
+  assert.deepEqual(g.b.models().agents.skill_drafter.stops, ["length"]);
+
+  const { fetch, requests } = fakeFetch([gReply({ content: "demo-skill: PASS" })]);
+  const runner = modelRunner(MODELS, [["skill_reviewer", "reviewer"], ["skill_sandbox", "sandbox"]], { env: { SF_MODEL_KEY: KEY }, fetch, workRoot: tmp("sf-run-") });
+  await agentTurn(runner, { agent: "skill_reviewer", sessionKey: "agent:skill_reviewer:g3", messageFile: message("review"), thinking: "off" });
+  assert.deepEqual(requests[0].body, { model: "gemini-4-neon", messages: [{ role: "user", content: "review" }], reasoning_effort: "medium" });
 });
