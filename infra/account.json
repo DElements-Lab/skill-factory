@@ -10,7 +10,8 @@
     "owner": "DElements-Lab",
     "repo": "skill-factory",
     "appId": "6092486",
-    "installationId": "189901352"
+    "installationId": "189901352",
+    "publishAppId": ""
   },
   "connectors": {
     "github": "gh_skill_factory",
