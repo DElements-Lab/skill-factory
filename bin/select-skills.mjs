@@ -16,6 +16,7 @@ import { loadRejected, loadRules, scanText } from "../lib/checks.mjs";
 import { reposByVideo } from "../lib/links.mjs";
 import { githubClient, licenceGate, mapLimit, readBlob, repoInfo, skillFiles } from "../lib/upstream.mjs";
 import { findDuplicates } from "../lib/dedup.mjs";
+import { layer1c, loadVocab } from "../lib/graph.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { appendLines, candidateStates, readState, stateKey } from "../lib/state.mjs";
 import { duplicateSection, plainCode } from "../lib/provenance.mjs";
@@ -258,6 +259,14 @@ try {
     const d = dup.get(c.key);
     c.similar = d.similar;
     if (d.duplicate) [c.status, c.reason] = ["refused-duplicate", d.duplicate];
+  }
+  // Layer 1c: the closest skills by structure (commands, tools, MCP, domains, step order), still without a model.
+  const near = layer1c(unique.filter((c) => c.status === "staged").map((c) => ({ key: c.key, name: c.slug, description: c.description,
+    text: c.text, where: `${c.repo}/${c.path}` })), corpus, sources.dedup, loadVocab());
+  for (const [key, n] of near) {
+    const c = unique.find((x) => x.key === key);
+    c.neighbours = n.neighbours;
+    if (n.duplicate) [c.status, c.reason] = ["refused-duplicate", n.duplicate];
   }
 
   // 8. PROVENANCE text before the caps: a skill whose text cannot be written is refused, the run does not stop half way.
