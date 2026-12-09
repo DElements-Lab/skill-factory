@@ -1,0 +1,38 @@
+trigger:
+  name: trg_sf_pr
+  identifier: trg_sf_pr
+  enabled: true
+  stagesToExecute: []
+  description: ""
+  tags: {}
+  encryptedWebhookSecretIdentifier: ""
+  orgIdentifier: ${harness.org}
+  projectIdentifier: ${harness.project}
+  pipelineIdentifier: sf_ci
+  pipelineBranchName: main
+  source:
+    type: Webhook
+    spec:
+      type: Github
+      spec:
+        type: PullRequest
+        spec:
+          connectorRef: ${connectors.github}
+          autoAbortPreviousExecutions: false
+          payloadConditions: []
+          headerConditions: []
+          actions:
+            - Open
+            - Reopen
+            - Edit
+            - Synchronize
+  inputYaml: |
+    pipeline:
+      identifier: sf_ci
+      properties:
+        ci:
+          codebase:
+            build:
+              type: PR
+              spec:
+                number: <+trigger.prNumber>

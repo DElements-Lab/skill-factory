@@ -1,0 +1,91 @@
+{
+  "_about": "Desired Harness state of the factory (SKILL-FACTORY.md §6). ${a.b} comes from infra/account.json. Keys starting with _ are for bin/infra.mjs only: _requires waits for other entities, _createOnly fields are set at creation and then belong to people.",
+  "project": {
+    "orgIdentifier": "${harness.org}",
+    "identifier": "${harness.project}",
+    "name": "${harness.project}",
+    "description": "Skill factory, see SKILL-FACTORY.md"
+  },
+  "secrets": [
+    { "identifier": "sf_app_connect_key", "type": "SecretFile", "for": "connector ${connectors.github}: private key (PKCS#8 PEM) of the connection GitHub App" },
+    { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "sf_nightly: OpenAI API key of the factory's own OpenAI project" }
+  ],
+  "connectors": [
+    {
+      "name": "${connectors.github}",
+      "identifier": "${connectors.github}",
+      "orgIdentifier": "${harness.org}",
+      "projectIdentifier": "${harness.project}",
+      "type": "Github",
+      "spec": {
+        "url": "https://github.com/${github.owner}",
+        "validationRepo": "${github.owner}/${github.repo}",
+        "type": "Account",
+        "authentication": {
+          "type": "Http",
+          "spec": {
+            "type": "GithubApp",
+            "spec": { "installationId": "${github.installationId}", "applicationId": "${github.appId}", "privateKeyRef": "sf_app_connect_key" }
+          }
+        },
+        "executeOnDelegate": false
+      },
+      "_requires": ["secret:sf_app_connect_key"]
+    },
+    {
+      "name": "${connectors.docker}",
+      "identifier": "${connectors.docker}",
+      "orgIdentifier": "${harness.org}",
+      "projectIdentifier": "${harness.project}",
+      "type": "DockerRegistry",
+      "spec": {
+        "dockerRegistryUrl": "https://index.docker.io/v2/",
+        "providerType": "DockerHub",
+        "auth": { "type": "Anonymous" },
+        "executeOnDelegate": false
+      }
+    }
+  ],
+  "variables": [
+    {
+      "identifier": "sf_pause",
+      "name": "sf_pause",
+      "description": "true stops sf_nightly, sf_evolve and sf_tool_ci at their pause step (SKILL-FACTORY.md §5.1)",
+      "orgIdentifier": "${harness.org}",
+      "projectIdentifier": "${harness.project}",
+      "type": "String",
+      "spec": { "valueType": "FIXED", "fixedValue": "false" },
+      "_createOnly": ["spec.fixedValue"]
+    }
+  ],
+  "pipelines": [
+    { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
+  ],
+  "userGroups": [
+    { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },
+    { "identifier": "sf_operators", "name": "sf_operators", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" }
+  ],
+  "resourceGroups": [
+    {
+      "identifier": "rg_sf_operate",
+      "name": "rg_sf_operate",
+      "description": "Pipelines sf_operators may run",
+      "accountIdentifier": "${harness.account}",
+      "orgIdentifier": "${harness.org}",
+      "projectIdentifier": "${harness.project}",
+      "includedScopes": [
+        { "filter": "EXCLUDING_CHILD_SCOPES", "accountIdentifier": "${harness.account}", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" }
+      ],
+      "resourceFilter": { "includeAllResources": false, "resources": [{ "resourceType": "PIPELINE", "identifiers": ["sf_nightly", "sf_revert"] }] },
+      "_requires": ["pipeline:sf_nightly", "pipeline:sf_revert"]
+    }
+  ],
+  "roleBindings": [
+    { "userGroup": "sf_admins", "role": "_project_admin", "resourceGroup": "_all_project_level_resources" },
+    { "userGroup": "sf_operators", "role": "_project_viewer", "resourceGroup": "_all_project_level_resources" },
+    { "userGroup": "sf_operators", "role": "_pipeline_executor", "resourceGroup": "rg_sf_operate" }
+  ],
+  "triggers": [
+    { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] }
+  ]
+}

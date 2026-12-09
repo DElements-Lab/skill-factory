@@ -1,0 +1,19 @@
+{
+  "harness": {
+    "url": "https://app.harness.io/gateway",
+    "account": "46_rLTrjQkagIj6YIHHuqA",
+    "org": "TL_Delements",
+    "project": "skill_factory",
+    "apiKeyFile": "~/.config/skill-factory/harness-api-key"
+  },
+  "github": {
+    "owner": "DElements-Lab",
+    "repo": "skill-factory",
+    "appId": "6092486",
+    "installationId": "189901352"
+  },
+  "connectors": {
+    "github": "gh_skill_factory",
+    "docker": "dockerhub_anon_sf"
+  }
+}
