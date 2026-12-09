@@ -3,7 +3,7 @@
 # 2. factory: a sample draft (the repo's own auto-hello) through the script layers, then layers 4 and 5 on the model
 #    API. Layer 6 has no read token on Cloud yet, so its name check reports error-publish: expected in this run.
 # Secret: sf_model_key_openai (text, project skill_factory), created by the user; only this env var carries it.
-# Run by hand from the UI for now; a nightly trigger comes after a green dry run.
+# Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand for now; a nightly trigger comes after a green dry run.
 pipeline:
   name: sf_nightly
   identifier: sf_nightly
