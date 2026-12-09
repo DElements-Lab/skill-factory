@@ -241,7 +241,16 @@ test("repo sources: the config is checked before anything is read", () => {
   assert.throws(check(one({ label: "Not OK" })), /label/);
   assert.throws(check(one({ label: 7 })), /label/);
   assert.throws(check({ repoSources: [{ label: "a", file: "x" }, { label: "a", file: "y" }] }), /repoSources\[1\]\.label/);
-  assert.throws(check(one({ file: "x" })), /either folderId or file/);
+  assert.throws(check(one({ file: "x" })), /one of folderId, file or github/);
+  assert.throws(check(one({ ref: "main" })), /ref and path only with github/);
+  // The Audit's file in a repository: owner/repo, a path inside it, an optional ref.
+  const gh = (r) => ({ repoSources: [{ label: "audit", github: "acme/audit", path: "data/audit.json", role: "priority", ...r }] });
+  assert.doesNotThrow(check(gh({})));
+  assert.doesNotThrow(check(gh({ ref: "codex/github-skill-audit" })));
+  for (const bad of [{ github: "acme" }, { github: "acme/a/b" }, { path: "../x.json" }, { path: "/etc/x" }, { path: "a/./b" }, { path: undefined },
+    { ref: "a..b" }, { ref: "/x" }, { ref: 7 }, { name: "^a$" }, { files: 1 }, { file: "x" }]) {
+    assert.throws(check(gh(bad)), /repoSources\[0\]/, JSON.stringify(bad));
+  }
   assert.throws(check({ repoSources: [{ label: "a", file: "x", files: 2 }] }), /without name and files/);
   assert.throws(check(one({ folderId: "abc' or name contains '" })), /folderId, name/);
   assert.throws(check(one({ name: "(" })), /folderId, name/);
@@ -257,37 +266,86 @@ test("repo sources: the config is checked before anything is read", () => {
   const { priority, ...plain } = real.select;
   assert.throws(check({ select: plain, ...one({ role: "priority" }) }), /needs select\.priority/);
   assert.doesNotThrow(check({ select: plain }));
-  for (const bad of [{ column: "" }, { unknown: -1 }, { levels: {} }, { levels: { "Áp dụng": 4.5 } }, { levels: { " ": 1 } }, { unknown: 101 }]) {
+  assert.doesNotThrow(check({ select: { ...real.select, priority: { ...priority, candidateAt: 0 } } }));
+  for (const bad of [{ column: "" }, { unknown: -1 }, { levels: {} }, { levels: { adopt: 4.5 } }, { levels: { " ": 1 } }, { unknown: 101 },
+    { candidateAt: -1 }, { candidateAt: 101 }, { candidateAt: "3" }]) {
     assert.throws(check({ select: { ...real.select, priority: { ...priority, ...bad } } }), /select\.priority/, JSON.stringify(bad));
   }
 });
 
-test("repo sources: a priority source ranks the repositories of its tables and names no candidate", async () => {
+test("repo sources: a priority source ranks the repositories of its list; its better levels are candidates with candidateAt", async () => {
   const dir = tmp("sf-reposrc-audit-");
-  const priority = { column: "Khuyến nghị", levels: { "Áp dụng": 4, "Thử nghiệm": 3, "Chưa phù hợp": 0 }, unknown: 1 };
-  writeFileSync(join(dir, "atlas.md"), [
-    "# Atlas", "", "Intro naming https://github.com/acme/prose outside any table.", "",
-    "| Hạng | Repo và project | Hạng mục | **Khuyến nghị** |", "|---:|---|---|:---:|",
-    "| 1 | [Acme One](https://github.com/acme/one) | agents | **Áp dụng** |",
-    "| 2 | `acme/two` | tools | thử nghiệm |",
-    "| 3 | acme/one | again | Chưa phù hợp |",
-    "| 4 | [acme/four](https://example.com/acme-four) | misc | Sắp ra |",
-    "| 5 | Some project without a repository | misc | Áp dụng |",
-    "", "| Repo | Ghi chú |", "|---|---|", "| https://github.com/acme/notes | no recommendation column |",
-  ].join("\n"));
-  writeFileSync(join(dir, "renamed.md"), "| Repo | Đánh giá |\n|---|---|\n| acme/one | Áp dụng |\n");
-  const { mentions, audit, report } = await loadRepoSources({
-    drive: { keyFile: "/nonexistent", maxBytes: 100_000 }, select: { maxRepos: 600, priority },
-    repoSources: [{ label: "atlas", file: join(dir, "atlas.md"), role: "priority" },
-      { label: "renamed", file: join(dir, "renamed.md"), role: "priority" }],
+  const priority = { column: "tier", levels: { adopt: 4, pilot: 3, watch: 2, unknown: 1, reject: 0 }, unknown: 1 };
+  writeFileSync(join(dir, "audit.json"), JSON.stringify({ title: "Audit", repos: [
+    { repo: "acme/one", url: "https://github.com/acme/one", tier: "Adopt" },
+    { repo: "acme/two", url: "https://github.com/acme/two", tier: "pilot" },
+    { repo: "acme/one", url: "https://github.com/acme/one", tier: "reject" }, // a second row: the better level stays
+    { repo: "acme/four", url: "https://example.com/acme-four", tier: "soon" }, // no GitHub url: the bare repo field
+    { repo: "Some project without a repository", tier: "adopt" },
+    { repo: "acme/five", url: "https://github.com/acme/five/tree/main/skills", tier: "watch" },
+    { repo: "acme/six", url: "https://github.com/acme/six" }, // no tier: unknown
+    "not a row",
+  ] }));
+  writeFileSync(join(dir, "renamed.json"), JSON.stringify({ repos: [{ repo: "acme/one", verdict: "adopt" }] }));
+  writeFileSync(join(dir, "broken.json"), "| Repo | tier |\n|---|---|\n| acme/one | adopt |\n");
+  const load = (select) => loadRepoSources({
+    drive: { keyFile: "/nonexistent", maxBytes: 100_000 }, select,
+    repoSources: [{ label: "audit", file: join(dir, "audit.json"), role: "priority" },
+      { label: "renamed", file: join(dir, "renamed.json"), role: "priority" },
+      { label: "broken", file: join(dir, "broken.json"), role: "priority" }],
   });
-  assert.equal(mentions.size, 0, "the Audit adds no candidate");
+  const { mentions, audit, report } = await load({ maxRepos: 600, priority });
+  assert.equal(mentions.size, 0, "without candidateAt the Audit only ranks");
   assert.deepEqual(Object.fromEntries(audit), {
-    "acme/one": { level: "Áp dụng", score: 4, source: "atlas" }, // the better of its two rows
-    "acme/two": { level: "Thử nghiệm", score: 3, source: "atlas" },
-    "acme/four": { level: "Sắp ra", score: 1, source: "atlas" },
+    "acme/one": { level: "adopt", score: 4, source: "audit" },
+    "acme/two": { level: "pilot", score: 3, source: "audit" },
+    "acme/four": { level: "soon", score: 1, source: "audit" },
+    "acme/five": { level: "watch", score: 2, source: "audit" },
+    "acme/six": { level: "(empty)", score: 1, source: "audit" },
   });
-  const [atlas, renamed] = report;
-  assert.deepEqual([atlas.role, atlas.tables, atlas.repos, atlas.unknownLevels, atlas.error], ["priority", 1, 3, ["Sắp ra"], undefined]);
-  assert.deepEqual([renamed.tables, renamed.repos, renamed.error], [0, 0, 'no table has a "Khuyến nghị" column']);
+  const [main, renamed, broken] = report;
+  assert.deepEqual([main.role, main.lists, main.repos, main.unknownLevels, main.candidates, main.error], ["priority", 1, 5, ["soon"], undefined, undefined]);
+  assert.deepEqual([renamed.lists, renamed.repos, renamed.error], [0, 0, 'no repos list has a "tier" field']);
+  assert.deepEqual([broken.repos, broken.files[0].error, broken.error], [0, "not JSON", undefined], "a file that is not JSON is a file not read");
+
+  // candidateAt 3: adopt and pilot join the candidates under the source's label, best first, cut at maxRepos.
+  const wide = await load({ maxRepos: 600, priority: { ...priority, candidateAt: 3 } });
+  assert.deepEqual(Object.fromEntries(wide.mentions), { "acme/one": ["audit"], "acme/two": ["audit"] });
+  assert.deepEqual([wide.report[0].candidates, wide.report[0].truncated], [2, undefined]);
+  const cut = await load({ maxRepos: 1, priority: { ...priority, candidateAt: 2 } });
+  assert.deepEqual([[...cut.mentions.keys()], cut.report[0].candidates, cut.report[0].truncated], [["acme/one"], 1, true]);
+  assert.equal(cut.audit.size, 5, "the cap cuts candidates, not ranks");
+});
+
+test("repo sources: a github source reads one file through the contents API, the read token only there", async () => {
+  const calls = [];
+  const body = JSON.stringify({ repos: [{ repo: "acme/one", url: "https://github.com/acme/one", tier: "adopt" }] });
+  const fetchFn = async (url, init) => {
+    calls.push({ url, headers: init.headers });
+    if (url.includes("/missing")) return new Response("{}", { status: 404 });
+    if (url.includes("/huge")) return new Response("x".repeat(200), { status: 200 });
+    return new Response(body, { status: 200 });
+  };
+  const sources = (path, ref) => ({
+    drive: { keyFile: "/nonexistent", maxBytes: 100 }, github: { apiBase: "https://api.example.test", timeoutMs: 5000 },
+    select: { maxRepos: 600, priority: { column: "tier", levels: { adopt: 4 }, unknown: 1, candidateAt: 4 } },
+    repoSources: [{ label: "audit", github: "Org/audit-repo", path, ...(ref ? { ref } : {}), role: "priority" }],
+  });
+  const token = "ghs_" + "a".repeat(36);
+  const ok = await loadRepoSources(sources("data/audit file.json", "codex/github-skill-audit"), { fetchFn, token });
+  assert.equal(calls[0].url, "https://api.example.test/repos/Org/audit-repo/contents/data/audit%20file.json?ref=codex%2Fgithub-skill-audit");
+  assert.deepEqual([calls[0].headers.accept, calls[0].headers.authorization], ["application/vnd.github.raw", `Bearer ${token}`]);
+  assert.deepEqual([ok.report[0].files[0].name, ok.report[0].files[0].size, ok.report[0].repos, ok.report[0].candidates],
+    ["Org/audit-repo/data/audit file.json@codex/github-skill-audit", Buffer.byteLength(body), 1, 1]);
+  assert.deepEqual(Object.fromEntries(ok.mentions), { "acme/one": ["audit"] });
+
+  const anon = await loadRepoSources(sources("missing.json"), { fetchFn });
+  assert.equal(calls[1].url, "https://api.example.test/repos/Org/audit-repo/contents/missing.json");
+  assert.equal(calls[1].headers.authorization, undefined, "no token, no header");
+  assert.equal(anon.report[0].files[0].error, "GitHub 404 (not there, or private: no read token)");
+  assert.equal(anon.audit.size, 0);
+  const seen = await loadRepoSources(sources("missing.json"), { fetchFn, token });
+  assert.match(seen.report[0].files[0].error, /read token cannot see the repository/);
+  const huge = await loadRepoSources(sources("huge.json"), { fetchFn, token });
+  assert.equal(huge.report[0].files[0].error, "file is 200 bytes, limit 100");
 });

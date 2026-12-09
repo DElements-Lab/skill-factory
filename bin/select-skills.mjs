@@ -118,8 +118,10 @@ try {
   // 1. The library, live.
   const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
   const videosOf = reposByVideo(records);
+  // The read-only token, before the other sources: the Audit is a file of a private repository.
+  const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
   // The other sources: a source that fails is reported, the library's repositories still make the run.
-  const { mentions: mentionsOf, audit: auditOf, report: repoSources } = await loadRepoSources(sources);
+  const { mentions: mentionsOf, audit: auditOf, report: repoSources } = await loadRepoSources(sources, { token });
   // Earlier selections and what the factory made of them (lib/state.mjs).
   const stateFile = expandHome(sources.stateFile);
   const state = readState(stateFile);
@@ -130,7 +132,8 @@ try {
   const videoCount = (slug) => videosOf.get(slug)?.length ?? 0;
   const mentionCount = (slug) => mentionsOf.get(slug)?.length ?? 0;
   const retries = (slug) => Number(retryRepos.has(slug.toLowerCase()));
-  // The Audit only orders (SKILL-FACTORY.md §3.2.2): a repository it does not rank scores select.priority.unknown.
+  // The Audit orders every repository (SKILL-FACTORY.md §3.2.2): one it does not rank scores select.priority.unknown.
+  // Its levels at select.priority.candidateAt or more are candidates as well (in mentionsOf, under its label).
   const neutral = sources.select.priority?.unknown ?? 0;
   const auditRank = (slug) => auditOf.get(slug.toLowerCase()) ?? null;
   const auditScore = (slug) => auditRank(slug)?.score ?? neutral;
@@ -143,7 +146,6 @@ try {
 
   // 2. Layer 1 on the source repositories: rejected list, licence allowlist, archived, last push.
   const rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
-  const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
   const gh = githubClient({ ...sources.github, token });
   const repoRows = await mapLimit(wanted.slice(0, sources.select.maxRepos), sources.github.concurrency, async (slug) => {
     if (rejected.has(slug)) return { slug, status: "refused", reason: "on the rejected list" };
@@ -333,7 +335,7 @@ try {
   for (const s of repoSources) {
     const failed = s.files.filter((f) => f.error);
     const unknown = s.unknownLevels?.length ? `; levels select.priority does not list (scored ${neutral}): ${s.unknownLevels.map(printable).join(", ")}` : "";
-    const line = `source ${s.label}${s.role ? ` (${s.role})` : ""}: ${s.repos} repositories${s.role ? ` ranked in ${s.tables} tables` : ""}`
+    const line = `source ${s.label}${s.role ? ` (${s.role})` : ""}: ${s.repos} repositories${s.role ? ` ranked from ${s.lists} lists${s.candidates !== undefined ? `, ${s.candidates} of them candidates` : ""}` : ""}`
       + ` from ${s.files.length - failed.length} files${s.warning ? `; ${s.warning}` : ""}${unknown}`
       + `${s.truncated ? `; names more than ${sources.select.maxRepos} repositories, only the first ${sources.select.maxRepos} kept` : ""}`
       + `${failed.length ? `; not read: ${failed.map((f) => `${printable(f.name)} (${f.error})`).join(", ")}` : ""}${s.error ? `; failed: ${s.error}` : ""}`;
