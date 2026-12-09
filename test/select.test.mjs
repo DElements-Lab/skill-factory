@@ -600,7 +600,8 @@ test("select-skills: the Audit orders repositories after retries and before libr
     writeFileSync(join(dir, "factory.json"), JSON.stringify(factory));
     const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
     const write = (repoSources) => writeFileSync(join(dir, "sources.json"), JSON.stringify({
-      ...sources, library: { ...sources.library, minRecords: 1 },
+      // candidateAt 3 (pilot and up) whatever the first-run value in config/sources.json is.
+      ...sources, library: { ...sources.library, minRecords: 1 }, select: { ...sources.select, priority: { ...sources.select.priority, candidateAt: 3 } },
       github: { ...sources.github, apiBase: `http://127.0.0.1:${port}`, rawBase: `http://127.0.0.1:${port}/raw`, tokenFile: null },
       corpus: { targetRepos: false, localDirs: [] }, stateFile: join(dir, "sources.jsonl"), repoSources,
     }));

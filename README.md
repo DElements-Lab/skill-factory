@@ -89,7 +89,7 @@ read-only token (a 404 notes that the token may not see the repository). Each ro
 repository its `url` names on GitHub (else a `repo` holding only `owner/repo`) the score `select.priority.levels` lists
 for its `select.priority.column` field (`tier`: adopt 4, pilot 3, watch 2, unknown 1, reject 0); a repository it does not
 rank, or ranks with a text not listed, scores `select.priority.unknown`. Repositories scoring `select.priority.candidateAt`
-(3) or more are candidates as well, best first, at most `select.maxRepos`; the others are only ranked. A score of 0 ranks
+(4, adopt only, for the first runs; 3 adds pilot) or more are candidates as well, best first, at most `select.maxRepos`; the others are only ranked. A score of 0 ranks
 last and drops nothing: a person bans a repository in `rejected-repos.txt`. A priority source whose files have no `repos`
 list holding the field fails with a `WARNING`, so every repository goes back to neutral; a file that is not JSON, and
 texts not listed, are named in a `WARNING` too. `select-report.json` keeps each repository's and candidate's `audit`
