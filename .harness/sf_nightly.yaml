@@ -1,4 +1,5 @@
 # Skill Factory on Harness Cloud, dry run only (G1 of SKILL-FACTORY.md): nothing is pushed or recorded.
+# 0. pause: project variable sf_pause "true" skips every later step; the run ends green (S-5).
 # 1. probe: one short turn per role on the model API of config/factory.json `models` (Gemini, user's choice 09/12).
 # 2. factory: a sample draft (the repo's own auto-hello) through the script layers, then layers 4 and 5 on the model
 #    API. Layer 6 has no read token on Cloud yet, so its name check reports error-publish: expected in this run.
@@ -33,8 +34,26 @@ pipeline:
             steps:
               - step:
                   type: Run
+                  name: pause
+                  identifier: pause
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_PAUSE: <+variable.sf_pause>
+                    # Green either way: the steps below carry the same condition, so a paused run stops here, calls no
+                    # model and spends no more machine time than this step.
+                    command: |-
+                      if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true, later steps skipped"; else echo "sf_pause: $SF_PAUSE"; fi
+                  timeout: 2m
+              - step:
+                  type: Run
                   name: probe models
                   identifier: probe
+                  when:
+                    stageStatus: Success
+                    condition: <+variable.sf_pause> != "true"
                   spec:
                     connectorRef: dockerhub_anon_sf
                     # Same image as sf_ci (node:24-bookworm, pinned by digest).
@@ -60,6 +79,9 @@ pipeline:
                   type: Run
                   name: factory dry run
                   identifier: factory_dry
+                  when:
+                    stageStatus: Success
+                    condition: <+variable.sf_pause> != "true"
                   spec:
                     connectorRef: dockerhub_anon_sf
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc

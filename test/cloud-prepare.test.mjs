@@ -158,3 +158,19 @@ test("sf_ci.yaml: flat in .harness, tests on a digest-pinned Node image in Harne
   assert.equal(yaml.match(/node --test/g).length, 1, "node --test once, as user node under env -i");
   assert.doesNotMatch(yaml, /\t/, "YAML takes no tabs");
 });
+
+test("sf_nightly.yaml: pause step first, every later step skipped when sf_pause is true, dry only", () => {
+  const yaml = readFileSync(join(ROOT, ".harness", "sf_nightly.yaml"), "utf8");
+  const ids = [...yaml.matchAll(/^\s{18}identifier: (\w+)$/gm)].map((m) => m[1]);
+  assert.equal(ids[0], "pause", "pause is the first step");
+  assert.ok(ids.length > 1);
+  // S-5: the pause step reads the project variable and never fails, so a paused run ends green.
+  const pause = yaml.slice(yaml.indexOf("identifier: pause"), yaml.indexOf(`identifier: ${ids[1]}`));
+  assert.match(pause, /^\s+SF_PAUSE: <\+variable\.sf_pause>$/m);
+  assert.doesNotMatch(pause, /exit 1|<\+secrets|when:/);
+  assert.equal(yaml.match(/^\s+condition: <\+variable\.sf_pause> != "true"$/gm)?.length, ids.length - 1, "one skip condition per later step");
+  assert.equal(yaml.match(/^\s+stageStatus: Success$/gm)?.length, ids.length - 1);
+  // Before G5 nothing is pushed or recorded.
+  assert.doesNotMatch(yaml, /^\s+node .*--(publish|record)\b/m);
+  assert.doesNotMatch(yaml, /\t/, "YAML takes no tabs");
+});
