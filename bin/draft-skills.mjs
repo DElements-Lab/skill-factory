@@ -184,7 +184,8 @@ try {
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
-      improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
+      improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
+      tools: intake.tools.map((x) => ({ issue: x.issue, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
     videos: results.map((x) => ({
       ...sourceOf(x.record), title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
       reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
@@ -220,8 +221,9 @@ try {
   console.log(`long videos: ${counts.open} open, ${counts.closed} closed, ${counts.inFlight} in flight, ${counts.noTranscript} without readable transcript lines`);
   if (intake) {
     console.log(`requests: ${intake.counts.open} new open, ${intake.counts.closed} closed, ${intake.counts.inFlight} in flight, `
-      + `${intake.picked.length} drafted, ${intake.improve.length} change requests, ${intake.skipped.length} skipped`);
+      + `${intake.picked.length} drafted, ${intake.improve.length} change requests, ${intake.tools.length} tool requests, ${intake.skipped.length} skipped`);
     for (const r of intake.improve) console.log(`${"improve".padEnd(24)} ${r.issue} ${r.slug}: left for sf_evolve`);
+    for (const r of intake.tools) console.log(`${"tool-request".padEnd(24)} ${r.issue}: left for sf_tool_ci (T1)`);
     for (const r of intake.skipped) console.log(`${"skipped-request".padEnd(24)} ${r.issue}: ${r.reason}`);
   }
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);

@@ -1,0 +1,53 @@
+# Copy to .github/ISSUE_TEMPLATE/ of each department repository listed in intake.repos (config/sources.json).
+# An admin places it: the publishing App may not write .github/. Labels must match lib/issues.mjs FORM_FIELDS and KINDS.
+# A tool request (SKILL-FACTORY.md §3.5, T1) is listed in draft-report.json for sf_tool_ci; sf_nightly never drafts it.
+name: Yêu cầu tool mới
+description: Nhờ nhà máy làm một chương trình nhỏ (Node hoặc bash) kèm skill hướng dẫn agent chạy nó. IT gắn nhãn factory thì nhà máy mới đọc.
+title: "[tool mới] "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Loại
+      options:
+        - Tool mới
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Việc cần làm
+      description: Chương trình phải làm việc gì, cho ai, khi nào thì chạy. Tool chạy trên Mac, không cài thêm gói.
+    validations:
+      required: true
+  - type: textarea
+    id: io
+    attributes:
+      label: Đầu vào và đầu ra
+      description: Chương trình nhận gì (file, tham số, dữ liệu) và phải in ra hay ghi ra gì.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Ví dụ
+      description: Một ca thật (đầu vào và kết quả mong muốn), đã bỏ dữ liệu khách hàng và mật khẩu. Ca này thành ca mẫu nhà máy chạy thử.
+    validations:
+      required: false
+  - type: input
+    id: platform
+    attributes:
+      label: Nền tảng và nhóm
+      description: Ví dụ TikTok, Shopee, nội dung; nhóm nào dùng.
+    validations:
+      required: false
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Mức gấp
+      options:
+        - Thường
+        - Gấp
+    validations:
+      required: false

@@ -1,0 +1,133 @@
+# sf_tool_ci (SKILL-FACTORY.md §3.5, T1): run by hand on the branch that stages a tool in tools/auto-<name>/
+# (lib/tool.mjs: program/ with TOOL.json, skill/ with its companion SKILL.md).
+# Step check, with no secret: layers 1 and 3 without running anything (licence allowlist, every file listed with its
+# sha256, text only, Node built-in imports or listed files only, no GNU-only bash), then the tool's tests and its sample
+# case as user node, env -i, inside a network namespace. When no namespace can be made here nothing runs and the step
+# fails (not yet measured on Harness Cloud: the first run says which one worked, or that neither did).
+# Step release, only when target is not none: a separate container, so nothing the tool left running in check sees the
+# App key. It refuses unless the check passed with the network cut on this same TOOL.json, then puts the program in
+# <platform>/programs/<name>/ of the target repo (the folder replaced whole) and the companion skill in
+# skills/<group>-auto/<name>/, with the repo's next skills/v tag. mode=dry (default) prints the change; mode=publish
+# pushes it. A first version is released only this way, by a person (§3.5).
+# Not yet: the reviewer model with three neighbours (layer 4) and the tool nodes in the graph (T1b); CodeGraph after K0.
+# Secret: sf_app_publish_key (G3), App id in infra/account.json github.publishAppId; until both exist release stops at the
+# token step. The admin exception */programs/auto-*/**/* (T1) must be in the target repo's ruleset before publish.
+# Inputs reach the shell only as environment variables. Registered by bin/infra.mjs (infra/harness.json); admins only.
+pipeline:
+  name: sf_tool_ci
+  identifier: sf_tool_ci
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  variables:
+    - name: tool
+      type: String
+      description: Staged tool, auto-<name> (tools/auto-<name>/ on the branch built)
+      required: true
+      value: <+input>
+    - name: target
+      type: String
+      description: none (check only), or a config/factory.json target (it, tiktok, shopee, content, common, manager)
+      required: true
+      value: <+input>.default(none)
+    - name: platform
+      type: String
+      description: Platform folder in the target repo that gets programs/<tool>/ (for example tiktok); ignored with target none
+      required: true
+      value: <+input>.default(none)
+    - name: mode
+      type: String
+      description: dry (show the change) or publish (push it)
+      required: true
+      value: <+input>.default(dry)
+  stages:
+    - stage:
+        name: tool
+        identifier: tool
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: check
+                  identifier: check
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest); util-linux brings setpriv and unshare.
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_PAUSE: <+variable.sf_pause>
+                      SF_TOOL: <+pipeline.variables.tool>
+                    # The clone stays root's and not writable by others: the tool runs as node and cannot change the
+                    # code the release step runs, nor the report this step writes.
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true" >&2; exit 1; fi
+                      chmod -R go-w .
+                      home="$(mktemp -d)"
+                      chown node:node "$home"
+                      node bin/tool-ci.mjs check --tool "$SF_TOOL" --as-user node --home "$home" --no-net --report "$PWD/tool-report.json"
+                  timeout: 20m
+              - step:
+                  type: Run
+                  name: release
+                  identifier: release
+                  when:
+                    stageStatus: Success
+                    condition: <+pipeline.variables.target> != "none"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_APP_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      SF_TOOL: <+pipeline.variables.tool>
+                      SF_TARGET: <+pipeline.variables.target>
+                      SF_PLATFORM: <+pipeline.variables.platform>
+                      SF_MODE: <+pipeline.variables.mode>
+                    # As in sf_revert: git below uses only the publishing App's token, limited to the one target repo and
+                    # to read (dry) or contents:write (publish).
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      case "$SF_MODE" in
+                        dry) perm=contents:read ;;
+                        publish) perm=contents:write ;;
+                        *) echo "mode: dry or publish" >&2; exit 2 ;;
+                      esac
+                      repo="$(node -p 'require("./config/factory.json").targets[process.env.SF_TARGET] || ""')"
+                      if [ -z "$repo" ]; then echo "target: not in config/factory.json targets" >&2; exit 2; fi
+                      app_id="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$app_id" ]; then
+                        echo "publishing App not set up yet (G3): infra/account.json github.publishAppId is empty" >&2
+                        exit 2
+                      fi
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos "$repo" --permissions "$perm" --key-env SF_APP_KEY --out "$d/token"
+                      unset SF_APP_KEY
+                      printf '#!/bin/sh\ncase "$1" in Username*) echo "$HARNESS_GIT_USER" ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
+                      chmod 700 "$d/askpass"
+                      set -- --tool "$SF_TOOL" --report "$PWD/tool-report.json" --target "$SF_TARGET" --platform "$SF_PLATFORM" --token-file "$d/token" --askpass "$d/askpass" --validator tools/validate-skills.mjs
+                      if [ "$SF_MODE" = publish ]; then set -- "$@" --publish; fi
+                      node bin/tool-ci.mjs release "$@"
+                  timeout: 15m
