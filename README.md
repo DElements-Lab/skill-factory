@@ -140,3 +140,17 @@ drafted again.
 `<new-dir>/draft-report.json` keeps every video's status, the model's reason, the quotes and the raw reply: it stays on
 this Mac. Tests replace OpenClaw with small scripts (`OPENCLAW` set to Node, see `test/draft.test.mjs`).
 Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is `maxNewSkillsPerDay` in `config/factory.json`.
+
+### Issue requests (Loop A, `intake` in `config/sources.json`)
+
+A third source of drafts: requests filed with the forms in `infra/issue-forms/` (`skill-new.yml`, `skill-change.yml`)
+on the department repositories in `intake.repos`, under the `owner` of `config/factory.json`. An admin copies the forms
+to `.github/ISSUE_TEMPLATE/` of each repository (the publishing App may not write `.github/`) and creates the label.
+`lib/issues.mjs` reads, with the read-only token, only issues that are open, carry `intake.label` (adding it is the
+approval at the door) and were written by an author whose `author_association` is in `intake.associations`; pull
+requests are left out. An issue already decided or on its way to the factory (state key `issue|owner/repo#n`, the same
+rules as a video) is not read again; one that ended in an error comes first. At most `intake.maxPerRun` a run, oldest
+first. Every other labelled issue is listed with its reason: another author, not one of the forms (`Loại`, `Việc cần làm`
+and `Đầu vào và đầu ra` are required), a change request without a valid skill name, a body over `intake.maxBodyChars`,
+over the cap. A "new" request is drafted like a long video; a "change" request names the skill to improve. Issue text is
+outside data: it reaches the drafter only as data and passes every layer a video candidate passes.

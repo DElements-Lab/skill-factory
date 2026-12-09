@@ -50,5 +50,12 @@
       "skills-sync": "skills-sync: the job on each Mac that installs skills from the department repos onto the agents."
     }
   },
+  "intake": {
+    "repos": ["dept-mkt-ecom", "dept-mkt-social"],
+    "label": "factory",
+    "maxPerRun": 3,
+    "associations": ["OWNER", "MEMBER", "COLLABORATOR"],
+    "maxBodyChars": 8000
+  },
   "stateFile": "~/.local/state/skill-factory/sources.jsonl"
 }

@@ -18,7 +18,7 @@ import { githubClient, licenceGate, mapLimit, readBlob, repoInfo, skillFiles } f
 import { findDuplicates } from "../lib/dedup.mjs";
 import { layer1c, loadVocab } from "../lib/graph.mjs";
 import { expandHome } from "../lib/publish.mjs";
-import { appendLines, candidateStates, readState, stateKey } from "../lib/state.mjs";
+import { appendLines, candidateStates, isFileKey, readState, stateKey } from "../lib/state.mjs";
 import { duplicateSection, plainCode } from "../lib/provenance.mjs";
 import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadRepoSources, loadSources } from "../lib/sources.mjs";
 
@@ -125,7 +125,7 @@ try {
   const state = readState(stateFile);
   const known = candidateStates(state.lines, { ...sources.select, today: date });
   // Repositories holding a skill selected before and neither closed nor on its way (deferred, failed, lost).
-  const retryRepos = new Set([...known.keys].filter(([k, s]) => !k.startsWith("video|") && s.lastSelected && !s.closed && !s.inFlight)
+  const retryRepos = new Set([...known.keys].filter(([k, s]) => isFileKey(k) && s.lastSelected && !s.closed && !s.inFlight)
     .map(([k]) => k.split("|")[0]));
   const videoCount = (slug) => videosOf.get(slug)?.length ?? 0;
   const mentionCount = (slug) => mentionsOf.get(slug)?.length ?? 0;
@@ -182,7 +182,7 @@ try {
   });
 
   const { inFlight, paused, room } = dailyRoom(config, known.keys, date);
-  const ownKeys = [...known.keys].filter(([k]) => !k.startsWith("video|")).map(([, s]) => s);
+  const ownKeys = [...known.keys].filter(([k]) => isFileKey(k)).map(([, s]) => s);
   const candidates = [];
   for (const [slug, r] of repos) {
     if (!r.listing) continue;
