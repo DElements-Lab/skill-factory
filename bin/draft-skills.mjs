@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Loop A, second source: knowledge skills drafted from library videos that link no repository ("long" records with a
-// real transcript). One turn per video on the OpenClaw agent `draft.agent` (no tools, a session of its own) returns a
+// real transcript), and from "new" factory requests filed as issues (lib/issues.mjs), which come first. One turn per video on the OpenClaw agent `draft.agent` (no tools, a session of its own) returns a
 // JSON card that lib/draft.mjs checks; a fixed template renders SKILL.md, which then goes through layers 1 and 3
 // (import-manual as a generated skill) and 1b (duplicates) and lands in <out> for factory.mjs (layers 4-6), laid out
 // like select-skills output. A card about one of the company's own systems ("upgrade") becomes a written evaluation,
@@ -17,13 +17,16 @@ import { fileURLToPath } from "node:url";
 import { loadRules, scanText } from "../lib/checks.mjs";
 import { findDuplicates } from "../lib/dedup.mjs";
 import { layer1c, loadVocab } from "../lib/graph.mjs";
-import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSkill, renderUpgradeCandidates, validateDraftConfig } from "../lib/draft.mjs";
+import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSkill, renderUpgradeCandidates, sourceName, sourceOf, sourceText,
+  validateDraftConfig } from "../lib/draft.mjs";
+import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
-import { duplicateSection, plainCreator, videoSection } from "../lib/provenance.mjs";
+import { duplicateSection, issueSection, plainCreator, videoSection } from "../lib/provenance.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadSources, preflightImport } from "../lib/sources.mjs";
-import { appendLines, candidateStates, outcomeLines, readState, videoKey } from "../lib/state.mjs";
+import { appendLines, candidateStates, issueKey, outcomeLines, readState, videoKey } from "../lib/state.mjs";
+import { githubClient } from "../lib/upstream.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Turns that fail one after the other are an outage (gateway, model), not the videos' fault: the run stops, and the
@@ -38,6 +41,7 @@ const option = (name) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
+const keyOf = (record) => (record.issue ? issueKey(record.issue) : videoKey(record.videoId));
 
 const out = option("--out");
 if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>] [--backend openclaw|model]", 2);
@@ -75,7 +79,16 @@ try {
   // A video gives at most one skill, so drafting no more videos than the day's room never stages more than the
   // factory may still release; nothing while paused.
   const limit = Math.min(draft.maxPerRun, room);
-  const { picked, counts } = pickRecords(records, known.keys, { maxPerRun: limit });
+  // Factory requests first: a colleague asked for them and the label approved them. Videos get the room left.
+  let intake = null;
+  if (sources.intake && !paused) {
+    const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
+    intake = await pickIssues(githubClient({ ...sources.github, token }), { ...sources.intake, maxPerRun: Math.min(sources.intake.maxPerRun, limit) },
+      { owner: config.owner, keys: known.keys });
+  }
+  const requests = (intake?.picked ?? []).map((x) => ({ record: issueRecord(x), retry: x.retry }));
+  const { picked: videos, counts } = pickRecords(records, known.keys, { maxPerRun: limit - requests.length });
+  const picked = [...requests, ...videos];
 
   // 2. Layer 2: one drafting turn per video.
   const results = [];
@@ -102,7 +115,7 @@ try {
         maxTranscriptChars: draft.maxTranscriptChars, quoteMinWords: draft.quoteMinWords, maxCopiedWords: draft.maxCopiedWords,
         components: draft.components, departments: config.departments,
       });
-      const x = { key: videoKey(record.videoId), record, retry, ...turn };
+      const x = { key: keyOf(record), record, retry, ...turn };
       results.push(x);
       streak = x.status === DRAFT_STATUS.turn ? [...streak, x] : [];
       if (streak.length >= OUTAGE_STREAK) {
@@ -120,13 +133,13 @@ try {
   let stageError = null;
   try {
     // 3. Layers 1 and 3 by import-manual, as generated skills (a link outside github.com refuses them).
-    for (const x of drafted) Object.assign(x, { name: x.card.skill.name, text: renderSkill(x.card.skill), label: `video-${x.record.videoId}` });
+    for (const x of drafted) Object.assign(x, { name: x.card.skill.name, text: renderSkill(x.card.skill), label: sourceName(x.record) });
     if (drafted.length) importInGroups(drafted, { work, configPath, origin: "generated" });
 
     // 4. Layer 1b: duplicates of the department repos, the skills on this Mac, earlier selections and each other.
     const staged = drafted.filter((x) => x.status === "staged");
     const dup = findDuplicates(staged.map((x) => ({ key: x.key, name: x.slug, description: x.card.skill.description, blob: null,
-      where: `video ${x.record.videoId}` })), corpus, sources.dedup);
+      where: sourceText(x.record) })), corpus, sources.dedup);
     for (const x of staged) {
       const d = dup.get(x.key);
       x.similar = d.similar;
@@ -134,7 +147,7 @@ try {
     }
     // Layer 1c: the closest skills by structure, before the model layers of factory.mjs spend a turn on it.
     const near = layer1c(staged.filter((x) => x.status === "staged").map((x) => ({ key: x.key, name: x.slug,
-      description: x.card.skill.description, text: x.text, where: `video ${x.record.videoId}` })), corpus, sources.dedup, loadVocab());
+      description: x.card.skill.description, text: x.text, where: sourceText(x.record) })), corpus, sources.dedup, loadVocab());
     for (const [key, n] of near) {
       const x = staged.find((y) => y.key === key);
       x.neighbours = n.neighbours;
@@ -149,11 +162,11 @@ try {
       cpSync(x.stagedDir, dir, { recursive: true });
       const creator = plainCreator(x.record.creator);
       const creatorOk = creator && !scanText(creator, scanOpts).fails.length;
-      appendFileSync(join(dir, "PROVENANCE.md"), videoSection(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null })
+      appendFileSync(join(dir, "PROVENANCE.md"), (x.record.issue ? issueSection : videoSection)(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null })
         + duplicateSection(x.similar, sources.dedup.duplicateAt));
       x.status = "selected";
       report.push({ ...x.layer3, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
-        source: { video: x.record.videoId, selectRun: runTag }, similar: x.similar });
+        source: { ...sourceOf(x.record), selectRun: runTag }, similar: x.similar });
     }
   } catch (err) {
     stageError = message(err, 600);
@@ -170,8 +183,10 @@ try {
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
+    intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
+      improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
     videos: results.map((x) => ({
-      video: x.record.videoId, title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
+      ...sourceOf(x.record), title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
       reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
       errors: x.errors, tools: x.tools, cut: x.cut, steps: x.card?.skill?.steps ?? null, upgrade: x.card?.upgrade ?? null,
       similar: x.similar ?? null, neighbours: x.neighbours ?? null, reply: x.reply,
@@ -188,13 +203,13 @@ try {
       writeFileSync(upgradeReport, renderUpgradeCandidates(readState(evaluationsFile).lines, { generated: date }));
     }
     const selected = results.filter((x) => x.status === "selected").map((x) => ({
-      kind: "candidate", date, run: runTag, status: "selected", video: x.record.videoId, name: x.slug,
+      kind: "candidate", date, run: runTag, status: "selected", ...sourceOf(x.record), name: x.slug,
       description: x.card.skill.description.slice(0, 300), target: x.target ?? null,
     }));
     // No `selectRun` on these: this run selected none of them, and an outcome naming a run that did not select the
     // video would be read as a late answer to that run and skipped (lib/state.mjs), so its error would never count.
     const decided = outcomeLines(results.filter((x) => x.status !== "selected" && !x.notRecorded).map((x) => ({
-      slug: x.slug ?? x.card?.skill?.name, status: x.status, target: x.target, source: { video: x.record.videoId },
+      slug: x.slug ?? x.card?.skill?.name, status: x.status, target: x.target, source: sourceOf(x.record),
     })), { date, run: runTag });
     appendLines(stateFile, [...selected, ...decided.lines]);
     if (decided.skipped.length) console.log(`not recorded, source fields malformed: ${decided.skipped.join(", ")}`);
@@ -203,19 +218,27 @@ try {
   console.log(`library: ${records.length} records (repo ${buckets.repo}, long ${buckets.long}, short ${buckets.short})`
     + `${drive ? ` from Drive "${drive.name}" modified ${drive.modifiedTime}` : ` from ${libraryFile}`}`);
   console.log(`long videos: ${counts.open} open, ${counts.closed} closed, ${counts.inFlight} in flight, ${counts.noTranscript} without readable transcript lines`);
+  if (intake) {
+    console.log(`requests: ${intake.counts.open} new open, ${intake.counts.closed} closed, ${intake.counts.inFlight} in flight, `
+      + `${intake.picked.length} drafted, ${intake.improve.length} change requests, ${intake.skipped.length} skipped`);
+    for (const r of intake.improve) console.log(`${"improve".padEnd(24)} ${r.issue} ${r.slug}: left for sf_evolve`);
+    for (const r of intake.skipped) console.log(`${"skipped-request".padEnd(24)} ${r.issue}: ${r.reason}`);
+  }
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
   const badLines = state.unreadable + known.ignored;
   console.log(`${inFlight} selections on their way to the factory; daily room ${room}, run limit ${limit}; corpus ${corpus.length} existing skills`
     + `${badLines ? `; ${badLines} state lines unreadable or unknown` : ""}`);
   for (const x of results) {
     const detail = x.reason ?? (x.errors.join("; ") || (x.tools.length ? `tools called: ${x.tools.join(", ")}` : ""));
-    console.log(`${x.status.padEnd(24)} ${x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
+    console.log(`${x.status.padEnd(24)} ${x.record.issue ?? x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
   }
   const recorded = results.filter((x) => !x.notRecorded).length;
   console.log(recordState ? `recorded ${recorded} videos in ${sources.stateFile}${evaluations.length ? `, ${evaluations.length} evaluations in ${draft.evaluationsFile}` : ""}`
     : "dry run: state not recorded (add --record)");
   // Exit 1 so the scheduled run reports it; what could be decided is already reported and recorded.
   if (outage) console.error(`WARNING ${outage}`);
+  // A request repository the token cannot read is reported, not fatal: the videos and the other repositories go on.
+  for (const e of intake?.errors ?? []) console.error(`WARNING intake ${e.repo}: ${e.error}`);
   if (stageError) console.error(`WARNING staging failed, this run stages nothing: ${stageError}`);
   if (outage || stageError) process.exitCode = 1;
 } catch (err) {
