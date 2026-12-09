@@ -40,8 +40,11 @@ pipeline:
                     # Same image as sf_ci (node:24-bookworm, pinned by digest).
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
+                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY (sf_net_diag, 09/12);
+                    # Node's fetch ignores those variables unless told to use them.
                     envVariables:
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      NODE_OPTIONS: --use-env-proxy
                     # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below can reach
                     # GitHub with its installation token (layer 6 then fails its name check: dry, expected).
                     command: |-
@@ -49,6 +52,7 @@ pipeline:
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
                       node --version
+                      for v in HTTPS_PROXY https_proxy HTTP_PROXY http_proxy NO_PROXY no_proxy; do if eval "[ -n \"\${$v:-}\" ]"; then echo "$v is set"; fi; done
                       node bin/probe-model.mjs
                   # 3 roles x models.timeoutSeconds (300 s), plus margin.
                   timeout: 20m
@@ -62,6 +66,7 @@ pipeline:
                     shell: Sh
                     envVariables:
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      NODE_OPTIONS: --use-env-proxy
                     # No --publish: factory.mjs prepares and shows the release, pushes nothing, records nothing.
                     command: |-
                       set -e
