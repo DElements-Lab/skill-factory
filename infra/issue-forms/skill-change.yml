@@ -1,0 +1,59 @@
+# Copy to .github/ISSUE_TEMPLATE/ of each department repository listed in intake.repos (config/sources.json).
+# An admin places it: the publishing App may not write .github/. Labels must match lib/issues.mjs FORM_FIELDS and KINDS.
+name: Yêu cầu sửa skill
+description: Nhờ nhà máy sửa một skill đang có. IT gắn nhãn factory thì nhà máy mới đọc.
+title: "[sửa skill] "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Loại
+      options:
+        - Sửa skill có sẵn
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: Skill cần sửa
+      description: Tên thư mục của skill, ví dụ tiktok-caption-writer.
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Việc cần làm
+      description: Skill đang sai hay thiếu gì, cần làm khác thế nào.
+    validations:
+      required: true
+  - type: textarea
+    id: io
+    attributes:
+      label: Đầu vào và đầu ra
+      description: Đầu vào đã dùng, đầu ra đang nhận được và đầu ra mong muốn.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Ví dụ
+      description: Một ca thật, đã bỏ dữ liệu khách hàng và mật khẩu.
+    validations:
+      required: false
+  - type: input
+    id: platform
+    attributes:
+      label: Nền tảng và nhóm
+      description: Ví dụ TikTok, Shopee, nội dung; nhóm nào dùng.
+    validations:
+      required: false
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Mức gấp
+      options:
+        - Thường
+        - Gấp
+    validations:
+      required: false

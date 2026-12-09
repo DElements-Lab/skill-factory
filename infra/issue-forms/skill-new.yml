@@ -1,0 +1,52 @@
+# Copy to .github/ISSUE_TEMPLATE/ of each department repository listed in intake.repos (config/sources.json).
+# An admin places it: the publishing App may not write .github/. Labels must match lib/issues.mjs FORM_FIELDS and KINDS.
+name: Yêu cầu skill mới
+description: Nhờ nhà máy soạn một skill mới cho phòng ban. IT gắn nhãn factory thì nhà máy mới đọc.
+title: "[skill mới] "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Loại
+      options:
+        - Skill mới
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Việc cần làm
+      description: Agent phải làm được việc gì, cho ai, khi nào thì dùng.
+    validations:
+      required: true
+  - type: textarea
+    id: io
+    attributes:
+      label: Đầu vào và đầu ra
+      description: Agent nhận gì (file, link, dữ liệu) và phải trả ra gì.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Ví dụ
+      description: Một ca thật, đã bỏ dữ liệu khách hàng và mật khẩu.
+    validations:
+      required: false
+  - type: input
+    id: platform
+    attributes:
+      label: Nền tảng và nhóm
+      description: Ví dụ TikTok, Shopee, nội dung; nhóm nào dùng.
+    validations:
+      required: false
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Mức gấp
+      options:
+        - Thường
+        - Gấp
+    validations:
+      required: false
