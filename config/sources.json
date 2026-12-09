@@ -29,7 +29,8 @@
     { "label": "source-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-source-master-\\d{8}T\\d{6}Z\\.md$", "files": 1 },
     { "label": "analysis-delta", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-analysis-delta-[0-9a-f]{20}\\.zip$", "files": 200, "unzip": "^[0-9a-f]{64}/analysis\\.md$" }
   ],
-  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600 },
+  "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600,
+    "priority": { "column": "Khuyến nghị", "levels": { "Áp dụng": 4, "Thử nghiệm": 3, "Theo dõi": 2, "Chưa rõ": 1, "Chưa phù hợp": 0 }, "unknown": 1 } },
   "draft": {
     "agent": "skill_drafter",
     "thinking": "off",

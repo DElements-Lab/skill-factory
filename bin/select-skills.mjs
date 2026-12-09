@@ -119,7 +119,7 @@ try {
   const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
   const videosOf = reposByVideo(records);
   // The other sources: a source that fails is reported, the library's repositories still make the run.
-  const { mentions: mentionsOf, report: repoSources } = await loadRepoSources(sources);
+  const { mentions: mentionsOf, audit: auditOf, report: repoSources } = await loadRepoSources(sources);
   // Earlier selections and what the factory made of them (lib/state.mjs).
   const stateFile = expandHome(sources.stateFile);
   const state = readState(stateFile);
@@ -130,10 +130,15 @@ try {
   const videoCount = (slug) => videosOf.get(slug)?.length ?? 0;
   const mentionCount = (slug) => mentionsOf.get(slug)?.length ?? 0;
   const retries = (slug) => Number(retryRepos.has(slug.toLowerCase()));
+  // The Audit only orders (SKILL-FACTORY.md §3.2.2): a repository it does not rank scores select.priority.unknown.
+  const neutral = sources.select.priority?.unknown ?? 0;
+  const auditRank = (slug) => auditOf.get(slug.toLowerCase()) ?? null;
+  const auditScore = (slug) => auditRank(slug)?.score ?? neutral;
   // At most select.maxRepos looked up on GitHub (about three API calls each): those with a skill to try again first,
-  // so the cut cannot starve them, then linked by more videos, then named by more sources.
+  // so the cut cannot starve them, then the Audit's better levels, then linked by more videos, then named by more sources.
   const wanted = [...new Set([...videosOf.keys(), ...mentionsOf.keys()])]
-    .sort((a, b) => retries(b) - retries(a) || videoCount(b) - videoCount(a) || mentionCount(b) - mentionCount(a) || a.localeCompare(b));
+    .sort((a, b) => retries(b) - retries(a) || auditScore(b) - auditScore(a) || videoCount(b) - videoCount(a)
+      || mentionCount(b) - mentionCount(a) || a.localeCompare(b));
   const overCap = wanted.slice(sources.select.maxRepos);
 
   // 2. Layer 1 on the source repositories: rejected list, licence allowlist, archived, last push.
@@ -154,14 +159,16 @@ try {
     }
   });
   for (const slug of overCap) repoRows.push({ slug, status: "skipped", reason: `over select.maxRepos (${sources.select.maxRepos})` });
-  for (const r of repoRows) Object.assign(r, { videos: videoCount(r.slug), mentions: mentionsOf.get(r.slug) ?? [] });
+  for (const r of repoRows) Object.assign(r, { videos: videoCount(r.slug), mentions: mentionsOf.get(r.slug) ?? [], audit: auditRank(r.slug) });
   // A renamed repository can be linked under both names: list it once, with the videos and sources of both.
   const repos = new Map();
   for (const row of repoRows.filter((r) => r.status === "ok")) {
     const seen = repos.get(row.info.slug);
     const videoIds = videosOf.get(row.slug) ?? [];
-    if (seen) [seen.videoIds, seen.mentions] = [[...new Set([...seen.videoIds, ...videoIds])], [...new Set([...seen.mentions, ...row.mentions])]];
-    else repos.set(row.info.slug, { info: row.info, videoIds, mentions: row.mentions, row });
+    if (seen) {
+      [seen.videoIds, seen.mentions] = [[...new Set([...seen.videoIds, ...videoIds])], [...new Set([...seen.mentions, ...row.mentions])]];
+      if ((row.audit?.score ?? neutral) > (seen.audit?.score ?? neutral)) seen.audit = row.audit;
+    } else repos.set(row.info.slug, { info: row.info, videoIds, mentions: row.mentions, audit: row.audit, row });
   }
 
   // 3. SKILL.md files of each repository, pinned to the commit.
@@ -181,7 +188,7 @@ try {
     if (!r.listing) continue;
     for (const s of r.listing.skills) {
       const c = { key: stateKey(slug, s.path, s.sha), repo: slug, path: s.path, blob: s.sha, commit: r.listing.commit, licence: r.info.licence,
-        videoIds: r.videoIds, mentions: r.mentions, similar: [], status: "listed" };
+        videoIds: r.videoIds, mentions: r.mentions, audit: r.audit, similar: [], status: "listed" };
       const before = known.keys.get(c.key);
       if (before?.closed) [c.status, c.reason] = ["skipped-decided-before", before.final ? `factory: ${before.final}`
         : `${before.errors} factory errors${before.reopensOn ? `, tried again from ${before.reopensOn}` : ""}`];
@@ -208,11 +215,13 @@ try {
     }
   });
   // Rank: skills selected before and not done (deferred, failed, lost) first, so the daily limit cannot starve them;
-  // then repositories more videos link, more other sources name, stars, the most recent push; path keeps it deterministic.
+  // then the Audit's better levels, repositories more videos link, more other sources name, stars, the most recent
+  // push; path keeps it deterministic.
   const rank = (a, b) => {
     const ia = repos.get(a.repo).info;
     const ib = repos.get(b.repo).info;
-    return Number(Boolean(b.retry)) - Number(Boolean(a.retry)) || b.videoIds.length - a.videoIds.length || b.mentions.length - a.mentions.length
+    return Number(Boolean(b.retry)) - Number(Boolean(a.retry)) || (b.audit?.score ?? neutral) - (a.audit?.score ?? neutral)
+      || b.videoIds.length - a.videoIds.length || b.mentions.length - a.mentions.length
       || ib.stars - ia.stars || String(ib.pushedAt).localeCompare(String(ia.pushedAt))
       || a.repo.localeCompare(b.repo) || a.path.localeCompare(b.path);
   };
@@ -323,11 +332,13 @@ try {
   const printable = (name) => String(name).replace(/[\u0000-\u001f\u007f-\u009f]/g, "?").slice(0, 200); // Drive names are anyone's text
   for (const s of repoSources) {
     const failed = s.files.filter((f) => f.error);
-    const line = `source ${s.label}: ${s.repos} repositories from ${s.files.length - failed.length} files${s.warning ? `; ${s.warning}` : ""}`
+    const unknown = s.unknownLevels?.length ? `; levels select.priority does not list (scored ${neutral}): ${s.unknownLevels.map(printable).join(", ")}` : "";
+    const line = `source ${s.label}${s.role ? ` (${s.role})` : ""}: ${s.repos} repositories${s.role ? ` ranked in ${s.tables} tables` : ""}`
+      + ` from ${s.files.length - failed.length} files${s.warning ? `; ${s.warning}` : ""}${unknown}`
       + `${s.truncated ? `; names more than ${sources.select.maxRepos} repositories, only the first ${sources.select.maxRepos} kept` : ""}`
       + `${failed.length ? `; not read: ${failed.map((f) => `${printable(f.name)} (${f.error})`).join(", ")}` : ""}${s.error ? `; failed: ${s.error}` : ""}`;
     // A source that could not be read or was cut goes to stderr as well: the run goes on without it.
-    if (s.error || s.truncated || failed.length) console.error(`WARNING ${line}`);
+    if (s.error || s.truncated || failed.length || unknown) console.error(`WARNING ${line}`);
     else console.log(line);
   }
   if (overCap.length) console.error(`WARNING repos over select.maxRepos (${sources.select.maxRepos}): ${overCap.length} not looked up`);
