@@ -70,8 +70,16 @@ the source deltas only added caption typos, and the atlas, slides and notes add 
 cannot be read is reported (`select-report.json` `repoSources`, a `WARNING` line on stderr) and the run goes on with
 the rest. The same goes for a folder where no file matches `name`, a zip without an entry matching `unzip`, and a
 source naming more than `select.maxRepos` repositories (it keeps the first ones). At most `select.maxRepos`
-repositories are looked up: those holding a skill to try again first, then library links, then the ones more sources
-name. The rest are skipped with a `WARNING`.
+repositories are looked up: those holding a skill to try again first, then the better Audit levels, then library links,
+then the ones more sources name. The rest are skipped with a `WARNING`.
+An entry with `"role": "priority"` is the Audit (`lib/audit.mjs`): it adds no repository, it ranks them. Each Markdown
+table whose header has the `select.priority.column` column ("Khuyến nghị") gives the repositories its rows name (GitHub
+links, or a cell holding only `owner/repo`) the score `select.priority.levels` lists for that text; a repository it does
+not rank, or ranks with a text not listed, scores `select.priority.unknown`. A level of 0 ("Chưa phù hợp") ranks last
+and drops nothing: a person bans a repository in `rejected-repos.txt`. A priority source with no such table fails with a
+`WARNING`, so every repository goes back to neutral; texts not listed are named in a `WARNING` too. `select-report.json`
+keeps each repository's and candidate's `audit` (level, score, source). No Audit entry is configured yet: it waits for
+the atlas file name (SKILL-FACTORY.md §12 question 5).
 GitHub is read with the read-only token (`~/.config/harness-mirror/github-token`, never the write token): about three
 API calls per repository plus raw files pinned to the commit. Only standalone skills are taken (the folder holds
 SKILL.md and nothing but `standaloneIgnore` files); a skill with scripts or references would arrive broken.

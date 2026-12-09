@@ -577,3 +577,53 @@ test("select-skills: repositories other sources name join the library's, after t
     server.close();
   }
 });
+
+test("select-skills: the Audit orders repositories after retries and before library links, never drops one (S-14)", async () => {
+  const pack = (name, description, stars) => ({ licence: "MIT", stars, files: { LICENSE: "MIT License\n", "s/SKILL.md": skill(name, description) } });
+  // acme/plain: most stars, not in the Audit. acme/adopt: "Áp dụng". acme/unfit: "Chưa phù hợp" but two videos.
+  const packs = { "acme/plain": pack("plain-skill", "Plan a weekly delivery round for the van drivers", 99),
+    "acme/adopt": pack("adopt-skill", "Draft a monthly supplier payment calendar from invoices", 1),
+    "acme/unfit": pack("unfit-skill", "Summarise the weekly stock count of the warehouse", 50) };
+  const server = await fakeGitHub(packs);
+  const port = server.address().port;
+  try {
+    const dir = tmp("sf-audit-");
+    const library = join(dir, "library.md");
+    writeFileSync(library, record("2000000001", { extra: "https://github.com/acme/plain" }) + record("2000000002", { extra: "https://github.com/acme/adopt" })
+      + record("2000000003", { extra: "https://github.com/acme/unfit" }) + record("2000000004", { extra: "https://github.com/acme/unfit" }));
+    writeFileSync(join(dir, "atlas.md"), "| Hạng | Repo và project | Khuyến nghị |\n|---|---|---|\n"
+      + "| 1 | [Adopt](https://github.com/acme/adopt) | Áp dụng |\n| 9 | acme/unfit | Chưa phù hợp |\n");
+    writeFileSync(join(dir, "old-atlas.md"), "| Repo | Verdict |\n|---|---|\n| acme/plain | Áp dụng |\n");
+    const factory = { ...JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")), pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") };
+    writeFileSync(join(dir, "factory.json"), JSON.stringify(factory));
+    const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
+    const write = (repoSources) => writeFileSync(join(dir, "sources.json"), JSON.stringify({
+      ...sources, library: { ...sources.library, minRecords: 1 },
+      github: { ...sources.github, apiBase: `http://127.0.0.1:${port}`, rawBase: `http://127.0.0.1:${port}/raw`, tokenFile: null },
+      corpus: { targetRepos: false, localDirs: [] }, stateFile: join(dir, "sources.jsonl"), repoSources,
+    }));
+    const select = (out) => run(process.execPath, [join(ROOT, "bin/select-skills.mjs"), "--out", out, "--library", library,
+      "--sources", join(dir, "sources.json"), "--config", join(dir, "factory.json")]);
+    write([{ label: "atlas", file: join(dir, "atlas.md"), role: "priority" }, { label: "old", file: join(dir, "old-atlas.md"), role: "priority" }]);
+    const out = join(dir, "run");
+    const { stdout, stderr } = await select(out);
+    assert.match(stdout, /source atlas \(priority\): 2 repositories ranked in 1 tables from 1 files/);
+    assert.match(stderr, /WARNING source old \(priority\): 0 repositories ranked in 0 tables from 1 files; failed: no table has a "Khuyến nghị" column/);
+    const report = JSON.parse(readFileSync(join(out, "select-report.json"), "utf8"));
+    assert.deepEqual(report.repos.map((r) => [r.slug, r.videos, r.audit?.level ?? null]),
+      [["acme/adopt", 1, "Áp dụng"], ["acme/plain", 1, null], ["acme/unfit", 2, "Chưa phù hợp"]]);
+    const staged = JSON.parse(readFileSync(join(out, "report.json"), "utf8")).results;
+    assert.deepEqual(staged.map((r) => r.slug), ["adopt-skill", "plain-skill", "unfit-skill"]);
+    assert.deepEqual(Object.fromEntries(report.candidates.map((c) => [c.repo, c.audit?.score ?? null])), { "acme/plain": null, "acme/adopt": 4, "acme/unfit": 0 });
+
+    // The column renamed in every source: all neutral, the library's order again (more videos first), with a WARNING.
+    write([{ label: "old", file: join(dir, "old-atlas.md"), role: "priority" }]);
+    const again = join(dir, "run-2");
+    const second = await select(again);
+    assert.match(second.stderr, /WARNING source old \(priority\)/);
+    assert.deepEqual(JSON.parse(readFileSync(join(again, "select-report.json"), "utf8")).repos.map((r) => [r.slug, r.audit]),
+      [["acme/unfit", null], ["acme/adopt", null], ["acme/plain", null]]);
+  } finally {
+    server.close();
+  }
+});

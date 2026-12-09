@@ -250,4 +250,44 @@ test("repo sources: the config is checked before anything is read", () => {
   const { maxRepos, ...select } = real.select;
   assert.ok(maxRepos > 0);
   assert.throws(check({ select }), /sources: select$/);
+  // Audit ranks: a priority source needs select.priority; levels are scores 0..100.
+  assert.doesNotThrow(check(one({ role: "priority" })));
+  assert.doesNotThrow(check(one({ role: "mentions" })));
+  assert.throws(check(one({ role: "audit" })), /role: mentions/);
+  const { priority, ...plain } = real.select;
+  assert.throws(check({ select: plain, ...one({ role: "priority" }) }), /needs select\.priority/);
+  assert.doesNotThrow(check({ select: plain }));
+  for (const bad of [{ column: "" }, { unknown: -1 }, { levels: {} }, { levels: { "Áp dụng": 4.5 } }, { levels: { " ": 1 } }, { unknown: 101 }]) {
+    assert.throws(check({ select: { ...real.select, priority: { ...priority, ...bad } } }), /select\.priority/, JSON.stringify(bad));
+  }
+});
+
+test("repo sources: a priority source ranks the repositories of its tables and names no candidate", async () => {
+  const dir = tmp("sf-reposrc-audit-");
+  const priority = { column: "Khuyến nghị", levels: { "Áp dụng": 4, "Thử nghiệm": 3, "Chưa phù hợp": 0 }, unknown: 1 };
+  writeFileSync(join(dir, "atlas.md"), [
+    "# Atlas", "", "Intro naming https://github.com/acme/prose outside any table.", "",
+    "| Hạng | Repo và project | Hạng mục | **Khuyến nghị** |", "|---:|---|---|:---:|",
+    "| 1 | [Acme One](https://github.com/acme/one) | agents | **Áp dụng** |",
+    "| 2 | `acme/two` | tools | thử nghiệm |",
+    "| 3 | acme/one | again | Chưa phù hợp |",
+    "| 4 | [acme/four](https://example.com/acme-four) | misc | Sắp ra |",
+    "| 5 | Some project without a repository | misc | Áp dụng |",
+    "", "| Repo | Ghi chú |", "|---|---|", "| https://github.com/acme/notes | no recommendation column |",
+  ].join("\n"));
+  writeFileSync(join(dir, "renamed.md"), "| Repo | Đánh giá |\n|---|---|\n| acme/one | Áp dụng |\n");
+  const { mentions, audit, report } = await loadRepoSources({
+    drive: { keyFile: "/nonexistent", maxBytes: 100_000 }, select: { maxRepos: 600, priority },
+    repoSources: [{ label: "atlas", file: join(dir, "atlas.md"), role: "priority" },
+      { label: "renamed", file: join(dir, "renamed.md"), role: "priority" }],
+  });
+  assert.equal(mentions.size, 0, "the Audit adds no candidate");
+  assert.deepEqual(Object.fromEntries(audit), {
+    "acme/one": { level: "Áp dụng", score: 4, source: "atlas" }, // the better of its two rows
+    "acme/two": { level: "Thử nghiệm", score: 3, source: "atlas" },
+    "acme/four": { level: "Sắp ra", score: 1, source: "atlas" },
+  });
+  const [atlas, renamed] = report;
+  assert.deepEqual([atlas.role, atlas.tables, atlas.repos, atlas.unknownLevels, atlas.error], ["priority", 1, 3, ["Sắp ra"], undefined]);
+  assert.deepEqual([renamed.tables, renamed.repos, renamed.error], [0, 0, 'no table has a "Khuyến nghị" column']);
 });
