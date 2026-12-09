@@ -30,7 +30,7 @@
     { "label": "analysis-delta", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-analysis-delta-[0-9a-f]{20}\\.zip$", "files": 200, "unzip": "^[0-9a-f]{64}/analysis\\.md$" }
   ],
   "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600,
-    "priority": { "column": "tier", "levels": { "adopt": 4, "pilot": 3, "watch": 2, "unknown": 1, "reject": 0 }, "unknown": 1, "candidateAt": 3 } },
+    "priority": { "column": "tier", "levels": { "adopt": 4, "pilot": 3, "watch": 2, "unknown": 1, "reject": 0 }, "unknown": 1, "candidateAt": 4 } },
   "draft": {
     "agent": "skill_drafter",
     "thinking": "off",
