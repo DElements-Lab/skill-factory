@@ -175,7 +175,7 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.match(h.db.trigger.trg_sf_pr, /pipelineBranchName: main/);
   assert.match(h.db.trigger.trg_sf_pr, /orgIdentifier: TL_Delements\n/);
   assert.deepEqual(h.roles.map((r) => `${r.principal.identifier}/${r.roleIdentifier}`).sort(),
-    ["sf_admins/_project_admin", "sf_operators/_pipeline_executor", "sf_operators/_project_viewer"]);
+    ["sf_admins/_project_admin", "sf_operators/_project_viewer"]);
   assert.equal(g.state.rulesets[0].rules.find((r) => r.type === "required_status_checks")
     .parameters.required_status_checks[0].integration_id, 6092486);
   assert.equal(g.state.hooks.length, 1);
@@ -186,7 +186,7 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.match(first.out, /USER: create secret sf_model_key_openai \(SecretText\)/);
   assert.match(first.out, /USER: add members to user group sf_admins/);
   assert.match(first.out, /USER: create secret sf_app_publish_key \(SecretText\)/);
-  assert.deepEqual(h.db.resourceGroup?.rg_sf_operate?.resourceFilter?.resources?.[0]?.identifiers, ["sf_nightly", "sf_revert"]);
+  assert.deepEqual(Object.keys(h.db.resourceGroup ?? {}), []); // none: the Free plan has no custom resource groups
 
   const before = h.writes().length;
   const second = await go([], { h, g });

@@ -5,7 +5,8 @@
 # Secret: sf_app_publish_key (the publishing App's private key, G3), created by the user; its App id is
 # infra/account.json github.publishAppId. Until both exist the run stops at the token step and says so.
 # Inputs reach the shell only as environment variables, never pasted into the script.
-# Registered in Harness by bin/infra.mjs (infra/harness.json); sf_operators run it through rg_sf_operate.
+# Registered in Harness by bin/infra.mjs (infra/harness.json). sf_admins run it; sf_operators only view (the Harness Free
+# plan has no custom resource groups, so no group limits a role to this pipeline).
 pipeline:
   name: sf_revert
   identifier: sf_revert

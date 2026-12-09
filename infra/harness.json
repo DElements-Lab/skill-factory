@@ -69,25 +69,10 @@
     { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },
     { "identifier": "sf_operators", "name": "sf_operators", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" }
   ],
-  "resourceGroups": [
-    {
-      "identifier": "rg_sf_operate",
-      "name": "rg_sf_operate",
-      "description": "Pipelines sf_operators may run",
-      "accountIdentifier": "${harness.account}",
-      "orgIdentifier": "${harness.org}",
-      "projectIdentifier": "${harness.project}",
-      "includedScopes": [
-        { "filter": "EXCLUDING_CHILD_SCOPES", "accountIdentifier": "${harness.account}", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" }
-      ],
-      "resourceFilter": { "includeAllResources": false, "resources": [{ "resourceType": "PIPELINE", "identifiers": ["sf_nightly", "sf_revert"] }] },
-      "_requires": ["pipeline:sf_nightly", "pipeline:sf_revert"]
-    }
-  ],
+  "resourceGroups": [],
   "roleBindings": [
     { "userGroup": "sf_admins", "role": "_project_admin", "resourceGroup": "_all_project_level_resources" },
-    { "userGroup": "sf_operators", "role": "_project_viewer", "resourceGroup": "_all_project_level_resources" },
-    { "userGroup": "sf_operators", "role": "_pipeline_executor", "resourceGroup": "rg_sf_operate" }
+    { "userGroup": "sf_operators", "role": "_project_viewer", "resourceGroup": "_all_project_level_resources" }
   ],
   "triggers": [
     { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] }
