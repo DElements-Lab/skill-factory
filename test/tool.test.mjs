@@ -4,11 +4,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkManifest, checkTool, compareVersions, foreignImports, gnuOnly, releaseTool, runTool, sandboxPrefix } from "../lib/tool.mjs";
+import { checkManifest, checkTool, compareVersions, foreignImports, gnuOnly, releaseTool, REVIEW_MAX_CHARS, reviewTool, runTool, sandboxPrefix,
+  toolNeighbours } from "../lib/tool.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(ROOT, "bin/tool-ci.mjs");
@@ -65,7 +66,10 @@ test("TOOL.json: name, version, runtime, licence, upstream notice, companion nam
   assert.match(errs({ ...ok, licence: "GPL-3.0" }).join("\n"), /licence: one of MIT, Apache-2.0/);
   const noNotice = { ...ok, files: Object.fromEntries(Object.entries(ok.files).filter(([p]) => p !== "LICENSE")) };
   assert.match(errs(noNotice).join("\n"), /upstream LICENSE or NOTICE/);
-  assert.deepEqual(errs({ ...noNotice, derived_from: null }), []);
+  // A tool written for a "Tool mới" issue has no upstream; it names the issue instead, so its card has a source.
+  assert.deepEqual(errs({ ...noNotice, derived_from: null, issue: 12 }), []);
+  assert.deepEqual(errs({ ...noNotice, derived_from: null }), ["derived_from or issue: where the tool comes from"]);
+  assert.match(errs({ ...ok, issue: 0 }).join("\n"), /issue: the request's issue number/);
   assert.match(errs({ ...ok, derived_from: { repo: "someone/wc", commit: "main" } }).join("\n"), /derived_from: null, or/);
   assert.match(errs({ ...ok, skill: "word-count" }).join("\n"), /named like the tool/);
   assert.match(errs({ ...ok, tests: [] }).join("\n"), /tests: one or more/);
@@ -203,4 +207,89 @@ test("release: programs path replaced whole, companion skill beside the factory 
   await assert.rejects(releaseTool(git, p), /version 1\.0\.0 is not above 1\.0\.0 in dept-mkt-ecom/);
   await assert.rejects(releaseTool(git, { ...p, platform: "skills" }), /bad platform folder/);
   assert.ok(compareVersions("1.10.0", "1.9.9") > 0 && compareVersions("2.0.0", "10.0.0") < 0);
+});
+
+const FACTORY = JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8"));
+const TEMPLATE = readFileSync(join(ROOT, "prompts/tool-reviewer.md"), "utf8");
+
+/** A staged neighbour: only what toolNeighbours reads (TOOL.json present, companion description). */
+const neighbour = (tools, name, description) => {
+  write(join(tools, name, "program/TOOL.json"), "{}");
+  write(join(tools, name, "skill/SKILL.md"), `---\nname: ${name}\ndescription: "${description}"\n---\n`);
+};
+
+test("layer 4: every file of the tool between per-run tags, its three closest staged tools, one verdict for the chosen target", async () => {
+  const { dir, tools } = staged();
+  neighbour(tools, "auto-char-count", "Count the characters of a text file.");
+  neighbour(tools, "auto-line-count", "Count the lines of a text file.");
+  neighbour(tools, "auto-word-freq", "List the most frequent words of a text file.");
+  neighbour(tools, "auto-png-resize", "Resize a PNG image to a given width.");
+  write(join(tools, "not-a-tool/program/TOOL.json"), "{}");
+  const near = toolNeighbours(tools, NAME);
+  assert.equal(near.length, 3);
+  assert.ok(!near.some((x) => x.name === "auto-png-resize") && near.every((x) => x.score > 0 && x.where === `tools/${x.name}`));
+
+  const manifest = checkTool(dir, { licences: LICENCES }).manifest;
+  const prompts = [];
+  const turn = (reply) => async (prompt) => {
+    prompts.push(prompt);
+    return reply;
+  };
+  const args = { dir, manifest, toolsDir: tools, target: "tiktok", targets: Object.keys(FACTORY.targets), departments: FACTORY.departments, template: TEMPLATE };
+  const ok = await reviewTool(args, turn(`VERDICT ${NAME} | pass | uncertain: no | target: tiktok | reads only its argument`));
+  assert.deepEqual([ok.pass, ok.reviewerTarget, ok.reasons, ok.missing], [true, "tiktok", ["reads only its argument"], undefined]);
+  const p = prompts[0];
+  const tag = p.match(/<(tool-[0-9a-f]{12}) name="auto-word-count">/)?.[1];
+  assert.ok(tag, "the tool sits in a tag with a per-run name");
+  for (const f of ["program/TOOL.json", "program/bin/count.mjs", "program/test/words.test.mjs", "program/LICENSE", "skill/SKILL.md"]) {
+    assert.ok(p.includes(`[file ${f}]`), f);
+  }
+  assert.match(p, new RegExp(`<${tag}-neighbours for="${NAME}">\\n- auto-(char|line)-count `));
+  assert.ok(!p.includes("{{") && p.includes(`</${tag}>`) && p.includes(`</${tag}-neighbours>`), "every placeholder filled");
+
+  const other = await reviewTool(args, turn(`VERDICT ${NAME} | pass | uncertain: no | target: content | for the content team`));
+  assert.deepEqual([other.pass, other.reviewerTarget], [false, "content"]);
+  assert.match(other.reasons[0], /routes it to content, not tiktok/);
+  assert.equal((await reviewTool(args, turn(`VERDICT ${NAME} | pass | uncertain: yes | target: tiktok | not sure`))).pass, false);
+  const none = await reviewTool(args, turn("Looks fine to me."));
+  assert.deepEqual([none.pass, none.missing], [false, true]);
+});
+
+test("layer 4 refuses a tool too large for one turn without asking the model", async () => {
+  const big = `export const pad = "${"x".repeat(REVIEW_MAX_CHARS)}";\n`;
+  const { dir, tools } = staged({ change: (m) => ({ ...m, files: { ...m.files, "bin/pad.mjs": sha(big) } }), files: { "bin/pad.mjs": big } });
+  const manifest = JSON.parse(readFileSync(join(dir, "program/TOOL.json"), "utf8"));
+  const r = await reviewTool({ dir, manifest, toolsDir: tools, target: "tiktok", targets: ["tiktok"], departments: {}, template: TEMPLATE },
+    async () => assert.fail("the model must not be asked"));
+  assert.equal(r.pass, false);
+  assert.match(r.reasons[0], /too large for one review turn/);
+});
+
+test("CLI review refuses before any model call unless the check passed with the network cut; release needs a passing review", () => {
+  const { base, tools, dir } = staged();
+  const report = join(base, "report.json");
+  const review = join(base, "review.json");
+  const shaNow = checkTool(dir, { licences: LICENCES }).manifestSha256;
+  const rv = ["review", "--tool", NAME, "--tools-dir", tools, "--report", report, "--target", "tiktok", "--out", review];
+  writeFileSync(report, JSON.stringify({ tool: NAME, passed: true, isolated: false, manifestSha256: shaNow }));
+  const open = cli(rv);
+  assert.equal(open.status, 1);
+  assert.match(open.stderr, /refused: the tests did not run with the network cut/);
+  // A good report and no model key (a config that names an unset variable and no key file): it stops there and writes nothing.
+  writeFileSync(report, JSON.stringify({ tool: NAME, passed: true, isolated: true, manifestSha256: shaNow }));
+  const { keyFile: _keyFile, ...models } = FACTORY.models;
+  const config = join(base, "factory.json");
+  writeFileSync(config, JSON.stringify({ ...FACTORY, models: { ...models, keyEnv: "SF_TEST_UNSET_MODEL_KEY" } }));
+  const noKey = cli([...rv, "--config", config]);
+  assert.equal(noKey.status, 1);
+  assert.match(noKey.stderr, /model key: set \$SF_TEST_UNSET_MODEL_KEY/);
+  assert.ok(!existsSync(review));
+  assert.equal(cli(rv.slice(0, -2)).status, 2);
+
+  const rel = ["release", "--tool", NAME, "--tools-dir", tools, "--report", report, "--target", "tiktok", "--platform", "tiktok"];
+  assert.match(cli(rel).stderr, /refused: no review: run tool-ci\.mjs review first/);
+  writeFileSync(review, JSON.stringify({ tool: NAME, pass: false, target: "content", manifestSha256: "0".repeat(64) }));
+  const bad = cli([...rel, "--review", review]);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /refused: the reviewer did not pass it\nrefused: the review was for target content\nrefused: TOOL\.json changed since the review/);
 });

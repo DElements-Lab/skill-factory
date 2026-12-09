@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// The structure graph of skills (SKILL-FACTORY.md §3.3, extractor 1; no model).
+// The structure graph of skills and tools (SKILL-FACTORY.md §3.3, extractor 1 and the tool extractor; no model).
 // Usage:
 //   node bin/graph.mjs build --out <graph dir> <label>=<dir> [<label>=<dir> ...] [--vocab <file>]
-//     Step `graph`: reads every SKILL.md under each <dir> (as skillsInDir does for the dedup corpus) and writes
+//     Step `graph`: reads every SKILL.md under each <dir> (as skillsInDir does for the dedup corpus) and every TOOL.json
+//     (toolsInDir, with the description of the companion skill of the same name under that <dir>), and writes
 //     nodes.jsonl, edges.jsonl, cards.jsonl, extractors.json into <graph dir>, keeping what an earlier run wrote there
 //     for other labels and reusing artefacts whose blob did not change.
 //   node bin/graph.mjs near --graph <graph dir> [--top <n>] [--vocab <file>] <SKILL.md> [<SKILL.md> ...]
@@ -12,7 +13,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { skillsInDir } from "../lib/dedup.mjs";
-import { buildGraph, extractStructure, loadVocab, rankByStructure, readGraph, structureIndex, subgraphOf, subgraphsOf, writeGraph } from "../lib/graph.mjs";
+import { buildGraph, extractStructure, loadVocab, rankByStructure, readGraph, structureIndex, subgraphOf, subgraphsOf, toolsInDir,
+  writeGraph } from "../lib/graph.mjs";
 
 const USAGE = "usage: graph.mjs build --out <dir> <label>=<dir>... | graph.mjs near --graph <dir> [--top <n>] <SKILL.md>...";
 
@@ -30,12 +32,20 @@ function main(argv) {
     if (!values.out || !roots.length || roots.some((m) => !m)) return usage();
     const labels = roots.map((m) => m[1]);
     if (new Set(labels).size !== labels.length) return usage("a label is given twice");
-    const skills = roots.flatMap((m) => skillsInDir(resolve(m[2]), m[1]));
-    const { graph, stats } = buildGraph(readGraph(values.out), skills, labels, vocab);
+    const skills = [];
+    const tools = [];
+    for (const [, label, dir] of roots) {
+      const here = skillsInDir(resolve(dir), label);
+      skills.push(...here);
+      for (const t of toolsInDir(resolve(dir), label)) tools.push({ ...t, description: here.find((s) => s.name === t.manifest.name)?.description });
+    }
+    const { graph, stats } = buildGraph(readGraph(values.out), skills, labels, vocab, tools);
     writeGraph(values.out, graph);
-    const artefacts = graph.nodes.filter((n) => n.kind === "artefact").length;
-    console.log(`graph: ${artefacts} skills, ${graph.nodes.length} nodes, ${graph.edges.length} edges ` +
-      `(extracted ${stats.extracted}, reused ${stats.reused}, kept ${stats.kept}, removed ${stats.removed}, dropped ${stats.dropped})`);
+    const artefacts = graph.nodes.filter((n) => n.kind === "artefact");
+    const toolCount = artefacts.filter((n) => n.type === "tool").length;
+    console.log(`graph: ${artefacts.length - toolCount} skills, ${toolCount} tools, ${graph.nodes.length} nodes, ${graph.edges.length} edges ` +
+      `(extracted ${stats.extracted}, reused ${stats.reused}, kept ${stats.kept}, removed ${stats.removed}, dropped ${stats.dropped}, ` +
+      `tool cards ${stats.cards})`);
     return 0;
   }
 

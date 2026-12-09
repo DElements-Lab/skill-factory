@@ -8,8 +8,8 @@
   },
   "secrets": [
     { "identifier": "sf_app_connect_key", "type": "SecretFile", "for": "connector ${connectors.github}: private key (PKCS#8 PEM) of the connection GitHub App" },
-    { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "sf_nightly: OpenAI API key of the factory's own OpenAI project" },
-    { "identifier": "sf_app_publish_key", "type": "SecretText", "for": "sf_revert (later sf_nightly --publish): private key (PEM, or base64 of it) of the publishing GitHub App, G3" }
+    { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "sf_nightly and the review step of sf_tool_ci: OpenAI API key of the factory's own OpenAI project" },
+    { "identifier": "sf_app_publish_key", "type": "SecretText", "for": "sf_revert and the release step of sf_tool_ci (later sf_nightly --publish): private key (PEM, or base64 of it) of the publishing GitHub App, G3" }
   ],
   "connectors": [
     {
