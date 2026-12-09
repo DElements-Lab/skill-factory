@@ -166,7 +166,7 @@ try {
         + duplicateSection(x.similar, sources.dedup.duplicateAt));
       x.status = "selected";
       report.push({ ...x.layer3, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
-        source: { ...sourceOf(x.record), selectRun: runTag }, similar: x.similar });
+        source: { ...sourceOf(x.record), selectRun: runTag }, similar: x.similar, neighbours: x.neighbours ?? [] });
     }
   } catch (err) {
     stageError = message(err, 600);
