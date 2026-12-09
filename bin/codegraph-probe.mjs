@@ -72,7 +72,8 @@ async function probe(cg, out) {
       mkdirSync(dirname(join(dir, name === "skill" ? "SKILL.md" : f)), { recursive: true });
       copyFileSync(join(ROOT, f), join(dir, name === "skill" ? "SKILL.md" : f));
     }
-    const s = { files: files.length, init: run(cg, ["init", "--yes", "--local-only"], dir) };
+    // 1.6.2 has no --local-only (newer READMEs list it); the samples are not git repositories, so nothing needs it.
+    const s = { files: files.length, init: run(cg, ["init", "--yes"], dir) };
     s.status = run(cg, ["status", "--json"], dir);
     const db = join(dir, ".codegraph", "codegraph.db");
     s.codegraphDir = existsSync(join(dir, ".codegraph")) ? readdirSync(join(dir, ".codegraph")) : null;
