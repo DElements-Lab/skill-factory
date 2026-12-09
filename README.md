@@ -1,8 +1,11 @@
 # skill-factory
 
-Builds agent skills from links and drafts, checks them in layers, and publishes the ones that pass into this repo:
-`skills/<group>-auto/<slug>/` (`groups` in `config/factory.json`: it, ecom-tiktok, ecom-shopee, social, common, manager),
-one commit and one `auto/vX.Y.Z` tag per target. Human-written skills stay in the department repos (dept-it, dept-mkt-ecom, dept-mkt-social…).
+Builds agent skills from links and drafts, checks them in layers, and publishes the ones that pass into each target's repo
+(`targets` in `config/factory.json`): `skills/<group>-auto/<slug>/` (`groups`: it, tiktok, shopee, social, common, manager),
+one commit and one release tag per target. tiktok goes to dept-mkt-ecom and content to dept-mkt-social, tagged `skills/vX.Y.Z`
+(`tagPrefix`); it, common, manager and, until its Mac is ready, shopee stay in this repo, tagged `auto/vX.Y.Z` (`tagPrefixByRepo`).
+The assignment line gives the group to `main` (`installAgent`; manager skills to `manager`). Human-written skills sit next to
+them in the department repos.
 Runs on the IT Mac mini, the only Mac whose write token reaches this repo (and only this repo). Each Mac then installs
 the released skills of the groups in its profile on its own (skills-sync, Harness gate `.harness/validate-skills.yaml`,
 CodeGraph); code releases of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.
@@ -20,7 +23,7 @@ Rule: a step a script or tool can do is never given to an AI.
 | 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is the agent's exec permissions plus layers 2, 4, 5 | done |
 | 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
 | 5 | Sandbox: the skill is installed on `skill_sandbox` (exec denied), the agent is asked to follow it, and OpenClaw's runtime trajectory decides: only reads inside the skill folder pass (`lib/sandbox.mjs`) | done |
-| 6 | Pause file, daily limit, names unique across `dedupRepos` (read with the read-only token), trusted validator on the whole repo, bot commit + next `auto/v*` tag (`tagPrefix`, `lib/publish.mjs`) | done |
+| 6 | Pause file, daily limit, names unique across `dedupRepos` (read with the read-only token), trusted validator on the whole repo, bot commit + the repo's next `skills/v*` or `auto/v*` tag (`tagPrefix`, `tagPrefixByRepo`, `lib/publish.mjs`) | done |
 | 7 | After install: re-check and auto-remove | later |
 
 Routing (`config/routing.tsv`): one department matches → that target; several → `common`; none → the AI picks.
@@ -82,7 +85,7 @@ A selection without an outcome counts as on its way for `select.inFlightDays` da
 room), then as lost: one error, and free again. A factory step that fails (review turn, sandbox, validator, push) marks
 its skills as errors instead of stopping the run. When a repo's commit fails (validator, git), its skills are published
 again one at a time, so only the skill that fails is an error. A push that fails on this side counts as done when the
-remote branch tip is the commit. Once the commit is pushed the skills are released even if the `auto/v*` tag fails to push
+remote branch tip is the commit. Once the commit is pushed the skills are released even if the release tag fails to push
 (the report warns and `factory.mjs` exits 3; 2 is a usage error): the repo's next tag points past that commit, and the Macs install
 them then. Nothing is selected while the pause file exists. `select-report.json` `state` counts closed, in-flight and retried candidates.
 `<new-dir>/factory-report-<run>.json` keeps the reviewer's raw replies, the sandbox tool calls and each release.

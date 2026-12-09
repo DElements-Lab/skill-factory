@@ -59,7 +59,8 @@
     }
   ],
   "pipelines": [
-    { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
+    { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
     { "identifier": "sf_admins", "name": "sf_admins", "orgIdentifier": "${harness.org}", "projectIdentifier": "${harness.project}" },
