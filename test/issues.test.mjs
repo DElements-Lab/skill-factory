@@ -42,7 +42,7 @@ test("an issue form body is read by its labels; empty answers and missing fields
   assert.match(parseRequest(changeBody(null), intake).reason, /names no skill/);
   assert.match(parseRequest(changeBody("../etc"), intake).reason, /not a skill name/);
   assert.match(parseRequest("please make me a skill", intake).reason, /^not a factory form: no "Loại", "Việc cần làm", "Đầu vào và đầu ra"$/);
-  assert.match(parseRequest(newBody.replace(KINDS.new, "Khác"), intake).reason, /is neither/);
+  assert.match(parseRequest(newBody.replace(KINDS.new, "Khác"), intake).reason, /is not one of "Skill mới", "Sửa skill có sẵn", "Tool mới"/);
   assert.match(parseRequest(newBody + "x".repeat(intake.maxBodyChars), intake).reason, /^body over \d+ characters$/);
   // Windows line ends and a label written in another case still read.
   assert.equal(parseRequest(newBody.replace(/\n/g, "\r\n").replace("### Việc cần làm", "### VIỆC CẦN LÀM"), intake).request.kind, "new");
@@ -50,7 +50,7 @@ test("an issue form body is read by its labels; empty answers and missing fields
 
 test("the forms in infra/issue-forms use the labels and kinds the parser reads", () => {
   const fields = Object.values(FORM_FIELDS);
-  for (const [file, kind, optional] of [["skill-new.yml", KINDS.new, ["slug"]], ["skill-change.yml", KINDS.change, []]]) {
+  for (const [file, kind, optional] of [["skill-new.yml", KINDS.new, ["slug"]], ["skill-change.yml", KINDS.change, []], ["tool-new.yml", KINDS.tool, ["slug"]]]) {
     const yml = readFileSync(join(ROOT, "infra/issue-forms", file), "utf8").replace(/\r\n/g, "\n");
     const labels = [...yml.matchAll(/^\s+label:\s*(.+?)\s*$/gm)].map((m) => m[1]);
     assert.deepEqual(labels, fields.filter((l) => !optional.some((k) => FORM_FIELDS[k] === l)), file);
@@ -70,15 +70,17 @@ test("S-15: of two labelled issues, the collaborator's becomes a candidate and t
 test("issues in state, pull requests, change requests, a cap and an unreadable repository", async () => {
   const pr = { ...issue(9), pull_request: { url: "x" } };
   const gh = fakeGitHub({
-    "o/a": [issue(1), issue(2), issue(3), issue(4), issue(5, "MEMBER", changeBody("tiktok-caption")), issue(6, "OWNER", "free text"), issue(7), pr],
+    "o/a": [issue(1), issue(2), issue(3), issue(4), issue(5, "MEMBER", changeBody("tiktok-caption")), issue(6, "OWNER", "free text"), issue(7), pr,
+      issue(8, "MEMBER", newBody.replace(KINDS.new, KINDS.tool))],
     "o/b": new Error("GitHub /repos/o/b/issues: HTTP 403"),
   });
   const keys = new Map([[issueKey("o/a#1"), { closed: true }], [issueKey("o/a#2"), { inFlight: true }], [issueKey("o/a#4"), { closed: false, inFlight: false }]]);
   const r = await pickIssues(gh, { ...intake, repos: ["a", "b", "c"], maxPerRun: 2 }, { owner: "o", keys });
-  // #4 errored before: first. Then the older of #3 and #7. The change request #5 is not drafted, capped or counted:
-  // it is listed for sf_evolve.
+  // #4 errored before: first. Then the older of #3 and #7. The change request #5 and the tool request #8 are not drafted,
+  // capped or counted: they are listed for sf_evolve and sf_tool_ci.
   assert.deepEqual(r.picked.map((x) => [x.issue, x.retry, x.kind, x.slug]), [["o/a#4", true, "new", null], ["o/a#3", false, "new", null]]);
   assert.deepEqual(r.improve.map((x) => [x.issue, x.kind, x.slug, x.author]), [["o/a#5", "change", "tiktok-caption", "user5"]]);
+  assert.deepEqual(r.tools.map((x) => [x.issue, x.kind, x.slug, x.task]), [["o/a#8", "tool", null, "Viết caption TikTok từ mô tả sản phẩm"]]);
   assert.deepEqual(r.counts, { open: 3, closed: 1, inFlight: 1, overCap: 1 });
   assert.deepEqual(r.skipped.map((s) => s.issue), ["o/a#6", "o/a#7"]);
   assert.match(r.skipped[0].reason, /^not a factory form/);
