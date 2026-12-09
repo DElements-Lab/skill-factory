@@ -19,9 +19,9 @@
       "projectIdentifier": "${harness.project}",
       "type": "Github",
       "spec": {
-        "url": "https://github.com/${github.owner}",
+        "url": "https://github.com/${github.owner}/${github.repo}",
         "validationRepo": "${github.owner}/${github.repo}",
-        "type": "Account",
+        "type": "Repo",
         "authentication": {
           "type": "Http",
           "spec": {
