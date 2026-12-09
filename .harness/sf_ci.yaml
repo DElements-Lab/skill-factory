@@ -1,5 +1,5 @@
 # Harness Cloud CI of skill-factory (SKILL-FACTORY.md §5): the repository's tests on every pull request to main.
-# The trigger (trg_sf_pr, pull request to main) is set on the pipeline in the Harness UI, not here.
+# The trigger (trg_sf_pr, pull request to main) is infra/triggers/trg_sf_pr.yaml, applied by bin/infra.mjs.
 # No secret: the tests reach no network, and the image comes through the anonymous Docker Hub connector.
 pipeline:
   name: sf_ci

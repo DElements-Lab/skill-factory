@@ -1,0 +1,41 @@
+{
+  "_about": "Desired GitHub state of the repository, applied with gh api by bin/infra.mjs. ${a.b} comes from infra/account.json; |num makes a number.",
+  "webhook": {
+    "active": true,
+    "events": ["create", "delete", "deployment", "issue_comment", "merge_group", "pull_request", "pull_request_review", "push", "release"],
+    "config": {
+      "url": "${harness.url}/ng/api/webhook?accountIdentifier=${harness.account}",
+      "content_type": "json",
+      "insecure_ssl": "0"
+    }
+  },
+  "rulesets": [
+    {
+      "name": "main-protect",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+      "rules": [
+        { "type": "deletion" },
+        { "type": "non_fast_forward" },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": false,
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": false
+          }
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "required_status_checks": [{ "context": "sf_ci-test", "integration_id": "${github.appId|num}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
