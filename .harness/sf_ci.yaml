@@ -1,0 +1,62 @@
+# Harness Cloud CI of skill-factory (SKILL-FACTORY.md §5): the repository's tests on every pull request to main.
+# The trigger (trg_sf_pr, pull request to main) is set on the pipeline in the Harness UI, not here.
+# No secret: the tests reach no network, and the image comes through the anonymous Docker Hub connector.
+pipeline:
+  name: sf_ci
+  identifier: sf_ci
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  stages:
+    - stage:
+        name: test
+        identifier: test
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: node test
+                  identifier: node_test
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Full image, not slim: the draft, factory and select tests run git. Pinned by digest (index of
+                    # node:24-bookworm, 2026-12-04); a new Node patch is a one-line change here.
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    # The tests run code from the pull request, so they must not see what the clone step left
+                    # behind for gh_skill_factory (an installation token could set the sf_ci status itself).
+                    # This block comes from main (trg_sf_pr), not from the pull request. The probe prints
+                    # names only (awk, git --name-only), to record what Harness hands to Run steps; env -i keeps
+                    # unknown names out. The tests run as user node, not root, so they cannot read this shell's
+                    # environment in /proc/<pid>/environ, and no-new-privs keeps setuid files from making them
+                    # root again; the line before them stops the run if they could.
+                    command: |-
+                      set -e
+                      node --version
+                      git --version
+                      echo "credential names left by the clone step:"
+                      awk 'BEGIN{for(k in ENVIRON) print k}' | grep -Ei 'netrc|token|pass|secret|auth' || true
+                      ls -la "$HOME/.netrc" 2>/dev/null || true
+                      git config --name-only --get-regexp 'http\..*extraheader' || true
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      home="$(mktemp -d)"
+                      chown node:node "$home"
+                      setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="$PATH" sh -c 'if cat "/proc/$1/environ" >/dev/null 2>&1; then echo "step environ as user node: readable"; exit 1; fi; echo "step environ as user node: denied"' sh "$$"
+                      setpriv --reuid=node --regid=node --init-groups --no-new-privs env -i PATH="$PATH" HOME="$home" LANG=C.UTF-8 node --test
+                  timeout: 10m
