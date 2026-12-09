@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { skillsInDir } from "../lib/dedup.mjs";
-import { buildGraph, checkCard, checkEdge, checkNode, extractStructure, layer1c, loadVocab, readGraph, stepName, writeGraph } from "../lib/graph.mjs";
+import { buildGraph, checkCard, checkEdge, checkNode, extractStructure, layer1c, loadVocab, readGraph, stepName, subgraphsOf, toolsInDir,
+  writeGraph } from "../lib/graph.mjs";
 import { loadSources } from "../lib/sources.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -136,34 +137,34 @@ test("graph files: built incrementally, deterministic, other labels kept until t
   const out = tmp("sf-graph-out-");
   const skills = [...skillsInDir(repo, "repo"), ...skillsInDir(local, "local")];
   const first = buildGraph(readGraph(out), skills, ["repo", "local"], vocab);
-  assert.deepEqual(first.stats, { reused: 0, extracted: 3, removed: 0, dropped: 0, kept: 0 });
+  assert.deepEqual(first.stats, { reused: 0, extracted: 3, removed: 0, dropped: 0, kept: 0, cards: 0 });
   writeGraph(out, first.graph);
   const bytes = readFileSync(join(out, "edges.jsonl"), "utf8");
   const back = readGraph(out); // every row checked against the schema on the way in
   assert.equal(back.nodes.filter((n) => n.kind === "artefact").length, 3);
-  assert.deepEqual(back.extractors, { structure: "structure/1", vocab: 1 });
+  assert.deepEqual(back.extractors, { structure: "structure/1", tool: "tool/1", vocab: 1 });
 
   const again = buildGraph(back, skills, ["repo", "local"], vocab);
-  assert.deepEqual(again.stats, { reused: 3, extracted: 0, removed: 0, dropped: 0, kept: 0 });
+  assert.deepEqual(again.stats, { reused: 3, extracted: 0, removed: 0, dropped: 0, kept: 0, cards: 0 });
   writeGraph(out, again.graph);
   assert.equal(readFileSync(join(out, "edges.jsonl"), "utf8"), bytes, "the same skills write the same bytes");
 
   write(join(local, "video-subtitle/SKILL.md"), SUBTITLE.replace("whisper in.mp4", "whisper in.mp4 && pandoc in.srt"));
   const onlyLocal = buildGraph(readGraph(out), skillsInDir(local, "local"), ["local"], vocab);
-  assert.deepEqual(onlyLocal.stats, { reused: 0, extracted: 1, removed: 0, dropped: 0, kept: 2 });
+  assert.deepEqual(onlyLocal.stats, { reused: 0, extracted: 1, removed: 0, dropped: 0, kept: 2, cards: 0 });
   assert.ok(onlyLocal.graph.edges.some((e) => e.to === "tool:pandoc"));
   writeGraph(out, onlyLocal.graph);
 
   const smaller = tmp("sf-graph-repo2-");
   write(join(smaller, "skills/tiktok/video-cut/SKILL.md"), VIDEO_CUT);
   const removed = buildGraph(readGraph(out), skillsInDir(smaller, "repo"), ["repo"], vocab);
-  assert.deepEqual(removed.stats, { reused: 1, extracted: 0, removed: 1, dropped: 0, kept: 1 });
+  assert.deepEqual(removed.stats, { reused: 1, extracted: 0, removed: 1, dropped: 0, kept: 1, cards: 0 });
   assert.ok(!removed.graph.nodes.some((n) => n.id.includes("order-report")) && !removed.graph.edges.some((e) => e.from.includes("order-report")));
 
   const v2 = { ...vocab, version: 2 };
   const newVocab = buildGraph(readGraph(out), skillsInDir(local, "local"), ["local"], v2);
-  assert.deepEqual(newVocab.stats, { reused: 0, extracted: 1, removed: 0, dropped: 2, kept: 0 });
-  assert.deepEqual(newVocab.graph.extractors, { structure: "structure/1", vocab: 2 });
+  assert.deepEqual(newVocab.stats, { reused: 0, extracted: 1, removed: 0, dropped: 2, kept: 0, cards: 0 });
+  assert.deepEqual(newVocab.graph.extractors, { structure: "structure/1", tool: "tool/1", vocab: 2 });
 
   write(join(out, "nodes.jsonl"), '{"id":"tool:x","kind":"tool"}\n');
   assert.throws(() => readGraph(out), /nodes\.jsonl:1: name/);
@@ -175,7 +176,7 @@ test("bin/graph.mjs: build then near; usage errors exit 2", () => {
   const run = (...args) => spawnSync(process.execPath, [join(ROOT, "bin/graph.mjs"), ...args], { encoding: "utf8" });
   const built = run("build", "--out", out, `repo=${repo}`, `local=${local}`);
   assert.equal(built.status, 0, built.stderr);
-  assert.match(built.stdout, /^graph: 3 skills, \d+ nodes, \d+ edges \(extracted 3, reused 0, kept 0, removed 0, dropped 0\)/);
+  assert.match(built.stdout, /^graph: 3 skills, 0 tools, \d+ nodes, \d+ edges \(extracted 3, reused 0, kept 0, removed 0, dropped 0, tool cards 0\)/);
   const given = write(join(tmp("sf-graph-given-"), "SKILL.md"), VIDEO_CUT.replace("video-cut", "tiktok-clip"));
   const near = run("near", "--graph", out, "--top", "1", given);
   assert.equal(near.status, 0, near.stderr);
@@ -199,4 +200,68 @@ test("sources.json: layer 1c thresholds are both null or both set, functionAt be
   assert.throws(check({ structureAt: 0.6, functionAt: 0.8 }), /functionAt below duplicateAt/);
   assert.throws(check({ structureAt: 0, functionAt: 0.5 }), /dedup\.structureAt/);
   assert.throws(check({ neighbours: 0 }), /dedup\.neighbours/);
+});
+
+test("tools: an artefact of type tool with derived_from, defines, imports and calls edges, and a card; layer 1c leaves it out", () => {
+  const vocab = loadVocab();
+  const root = tmp("sf-graph-tools-");
+  const factory = join(root, "factory");
+  const files = {
+    "bin/count.mjs": 'import { readFileSync } from "node:fs";\nimport { spawnSync } from "child_process";\nimport { words } from "./words.mjs";\n' +
+      'export default function main() {}\nspawnSync("wc", ["-w"]);\n',
+    "bin/words.mjs": "export const words = (t) => t.split(/\\s+/).length;\nexport async function* chunks() {}\nconst a = 1;\nexport { a as alias };\n",
+    "bin/run.sh": '#!/bin/bash\n# count with jq\nhelper() {\n  grep -c x "$1"\n}\nfunction other {\n  helper "$1" | jq .\n}\nif [ -n "$1" ]; then other "$1"; fi\n',
+    "test/words.test.mjs": "export const notMine = 1;\n",
+    "LICENSE": "MIT\n",
+  };
+  for (const [f, t] of Object.entries(files)) write(join(factory, "auto-word-count/program", f), t);
+  const manifest = { name: "auto-word-count", version: "1.0.0", runtime: "node", licence: "MIT", skill: "auto-word-count",
+    files: Object.fromEntries(Object.keys(files).map((f) => [f, "0".repeat(64)])), derived_from: { repo: "someone/wc", commit: "a".repeat(40) } };
+  write(join(factory, "auto-word-count/program/TOOL.json"), JSON.stringify(manifest));
+  write(join(factory, "auto-asked/program/TOOL.json"), JSON.stringify({ name: "auto-asked", version: "0.1.0", runtime: "bash", licence: "MIT",
+    files: { "run.sh": "0".repeat(64) }, derived_from: null, issue: 12 }));
+  write(join(factory, "auto-asked/program/run.sh"), "ffmpeg -i \"$1\" out.mp3\n");
+  write(join(factory, "auto-broken/program/TOOL.json"), "not json");
+  const released = join(root, "ecom");
+  write(join(released, "tiktok/programs/auto-word-count/TOOL.json"), JSON.stringify(manifest));
+
+  const tools = [...toolsInDir(factory, "factory"), ...toolsInDir(released, "ecom")].map((t) => ({ ...t, description: "Count the words of a text file." }));
+  assert.deepEqual(tools.map((t) => t.where), ["factory/auto-asked/program/TOOL.json", "factory/auto-word-count/program/TOOL.json",
+    "ecom/tiktok/programs/auto-word-count/TOOL.json"]);
+  assert.deepEqual(tools[1].files.map((f) => f.name), ["bin/count.mjs", "bin/run.sh", "bin/words.mjs"], "code files only, tests left out");
+  const { graph, stats } = buildGraph({ nodes: [], edges: [], cards: [], extractors: {} }, [], ["factory", "ecom"], vocab, tools);
+  assert.deepEqual([stats.extracted, stats.cards], [3, 2]);
+  for (const n of graph.nodes) assert.deepEqual(checkNode(n), [], n.id);
+  for (const e of graph.edges) assert.deepEqual(checkEdge(e), [], `${e.from} ${e.kind} ${e.to}`);
+
+  const id = "artefact:factory/auto-word-count/program/TOOL.json";
+  const a = graph.nodes.find((n) => n.id === id);
+  assert.deepEqual([a.type, a.name, a.version, a.runtime, a.extractor], ["tool", "auto-word-count", "1.0.0", "node", "tool/1"]);
+  assert.match(a.blob, /^[0-9a-f]{40}$/);
+  const to = (from, kind) => graph.edges.filter((e) => e.from === from && e.kind === kind).map((e) => e.to);
+  assert.deepEqual(to(id, "derived_from"), [`source:someone/wc@${"a".repeat(40)}`]);
+  assert.deepEqual(to(id, "defines"), ["symbol:auto-word-count/bin/count.mjs#main", "symbol:auto-word-count/bin/run.sh#helper",
+    "symbol:auto-word-count/bin/run.sh#other", "symbol:auto-word-count/bin/words.mjs#alias", "symbol:auto-word-count/bin/words.mjs#chunks",
+    "symbol:auto-word-count/bin/words.mjs#words"]);
+  assert.deepEqual(to(id, "imports"), ["symbol:node:child_process", "symbol:node:fs"]);
+  assert.deepEqual(to(id, "calls"), ["command:grep", "command:wc", "tool:jq"]);
+  const asked = "artefact:factory/auto-asked/program/TOOL.json";
+  assert.deepEqual([to(asked, "derived_from"), to(asked, "calls")], [["source:issue#12"], ["tool:ffmpeg"]]);
+
+  // One card per tool version; the released copy (under <platform>/programs/) gives its status and platform.
+  assert.deepEqual(graph.cards.map((c) => [c.slug, c.status, c.platforms, c.source.origin]),
+    [["auto-asked", "candidate", [], "issue"], ["auto-word-count", "released", ["tiktok"], "repo"]]);
+  for (const c of graph.cards) assert.deepEqual(checkCard(c, vocab), [], c.slug);
+  assert.deepEqual(graph.cards[1].licence, { spdx: "MIT", files: ["LICENSE"] });
+  assert.deepEqual(graph.cards[1].extraction, { prompt: "tool-manifest/1", model: "none", blob: a.blob });
+
+  // A rebuild reuses unchanged tools, and a card layer 4 wrote (K2) for that version stays instead of this one.
+  const out = tmp("sf-graph-tools-out-");
+  writeGraph(out, graph);
+  const back = readGraph(out);
+  assert.deepEqual(subgraphsOf(back), []);
+  const k2 = { ...graph.cards[1], intent: "Counts the words of a file.", extraction: { prompt: "card/1", model: "m", blob: a.blob } };
+  const again = buildGraph({ ...back, cards: [k2] }, [], ["factory", "ecom"], vocab, tools);
+  assert.deepEqual([again.stats.reused, again.stats.extracted], [3, 0]);
+  assert.deepEqual(again.graph.cards.map((c) => [c.slug, c.intent]), [["auto-word-count", "Counts the words of a file."], ["auto-asked", "Count the words of a text file."]]);
 });

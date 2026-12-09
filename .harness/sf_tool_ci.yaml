@@ -4,14 +4,17 @@
 # sha256, text only, Node built-in imports or listed files only, no GNU-only bash), then the tool's tests and its sample
 # case as user node, env -i, inside a network namespace. When no namespace can be made here nothing runs and the step
 # fails (not yet measured on Harness Cloud: the first run says which one worked, or that neither did).
-# Step release, only when target is not none: a separate container, so nothing the tool left running in check sees the
-# App key. It refuses unless the check passed with the network cut on this same TOOL.json, then puts the program in
-# <platform>/programs/<name>/ of the target repo (the folder replaced whole) and the companion skill in
-# skills/<group>-auto/<name>/, with the repo's next skills/v tag. mode=dry (default) prints the change; mode=publish
-# pushes it. A first version is released only this way, by a person (§3.5).
-# Not yet: the reviewer model with three neighbours (layer 4) and the tool nodes in the graph (T1b); CodeGraph after K0.
-# Secret: sf_app_publish_key (G3), App id in infra/account.json github.publishAppId; until both exist release stops at the
-# token step. The admin exception */programs/auto-*/**/* (T1) must be in the target repo's ruleset before publish.
+# Steps review and release run only when target is not none, each in its own container, so nothing the tool left
+# running in check sees a key. Step review (layer 4): the reviewer model reads every file of the tool next to its three
+# closest staged tools (prompts/tool-reviewer.md) and must pass it for that target; nothing of the tool runs there.
+# Step release refuses unless the check passed with the network cut and the review passed, both on this same TOOL.json,
+# then puts the program in <platform>/programs/<name>/ of the target repo (the folder replaced whole) and the companion
+# skill in skills/<group>-auto/<name>/, with the repo's next skills/v tag. mode=dry (default) prints the change;
+# mode=publish pushes it. A first version is released only this way, by a person (§3.5).
+# Not yet: CodeGraph (extractor 3) after K0; until then bin/graph.mjs takes a tool's edges from TOOL.json and its code.
+# Secrets: sf_model_key_openai (G1) for review; sf_app_publish_key (G3) for release, App id in infra/account.json
+# github.publishAppId; until those exist the step stops at the key. The admin exception */programs/auto-*/**/* (T1) must
+# be in the target repo's ruleset before publish.
 # Inputs reach the shell only as environment variables. Registered by bin/infra.mjs (infra/harness.json); admins only.
 pipeline:
   name: sf_tool_ci
@@ -87,6 +90,28 @@ pipeline:
                   timeout: 20m
               - step:
                   type: Run
+                  name: review
+                  identifier: review
+                  when:
+                    stageStatus: Success
+                    condition: <+pipeline.variables.target> != "none"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                      SF_TOOL: <+pipeline.variables.tool>
+                      SF_TARGET: <+pipeline.variables.target>
+                    # Reads the tool as text and sends it to the model API (config/factory.json models); runs none of it.
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      node bin/tool-ci.mjs review --tool "$SF_TOOL" --report "$PWD/tool-report.json" --target "$SF_TARGET" --out "$PWD/tool-review.json"
+                  timeout: 10m
+              - step:
+                  type: Run
                   name: release
                   identifier: release
                   when:
@@ -127,7 +152,7 @@ pipeline:
                       unset SF_APP_KEY
                       printf '#!/bin/sh\ncase "$1" in Username*) echo "$HARNESS_GIT_USER" ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
                       chmod 700 "$d/askpass"
-                      set -- --tool "$SF_TOOL" --report "$PWD/tool-report.json" --target "$SF_TARGET" --platform "$SF_PLATFORM" --token-file "$d/token" --askpass "$d/askpass" --validator tools/validate-skills.mjs
+                      set -- --tool "$SF_TOOL" --report "$PWD/tool-report.json" --review "$PWD/tool-review.json" --target "$SF_TARGET" --platform "$SF_PLATFORM" --token-file "$d/token" --askpass "$d/askpass" --validator tools/validate-skills.mjs
                       if [ "$SF_MODE" = publish ]; then set -- "$@" --publish; fi
                       node bin/tool-ci.mjs release "$@"
                   timeout: 15m

@@ -49,7 +49,11 @@ node bin/graph.mjs near --graph <graph-dir> <SKILL.md>...       # layer 1c by ha
 
 `graph.mjs build` keeps what an earlier run wrote for other labels and re-reads only skills whose blob changed; a new
 extractor or vocabulary version (`version` in `config/graph-vocab.json`) drops the other labels until they are built
-again. The graph is derived data: rebuilt from the skills, never their only copy.
+again. It reads every `TOOL.json` too (staged `tools/<name>/program/`, released `<platform>/programs/<name>/`): an
+artefact node with `type: "tool"`, `derived_from` its upstream repo or issue, `defines` the symbols its Node files export
+and its bash functions, `imports` the Node built-ins it uses, `calls` the programs it runs, and a card from `TOOL.json`
+and the companion skill's description (`extraction.model` `none`) until layer 4 writes cards (K2). Layer 1c compares
+skills only. The graph is derived data: rebuilt from the skills and tools, never their only copy.
 
 `revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only `skills/<group>-auto/`; a group left empty
 loses its `assignments.conf` line, a restore brings the old line back. Old tags are never deleted or moved.
@@ -169,18 +173,21 @@ A tool is a small program the agent runs, with a companion skill that says when 
 `tools/auto-<name>/program/` (shipped as it is, `TOOL.json` included) and `tools/auto-<name>/skill/SKILL.md` (named like the
 tool, naming `auto-<name>/<entry>`). `TOOL.json` (`lib/tool.mjs`): `name`, `version` (X.Y.Z), `entry`, `runtime` (`node` or
 `bash`, nothing installed), `files` (every file with its sha256), `licence` (`sources.json` `licences`), `derived_from`
-(`null` or `{repo, commit}`, then a LICENSE or NOTICE file is listed), `skill`, `tests`, `sample` (`args`, optional
-`stdin`, `expect`: the exact output).
+(`null` or `{repo, commit}`, then a LICENSE or NOTICE file is listed), `issue` (the "Tool mới" issue it answers, needed
+when `derived_from` is `null`), `skill`, `tests`, `sample` (`args`, optional `stdin`, `expect`: the exact output).
 
     node bin/tool-ci.mjs check --tool auto-<name> [--no-net] [--report r.json]
-    node bin/tool-ci.mjs release --tool auto-<name> --report r.json --target tiktok --platform tiktok [--publish]
+    node bin/tool-ci.mjs review --tool auto-<name> --report r.json --target tiktok --out v.json
+    node bin/tool-ci.mjs release --tool auto-<name> --report r.json --review v.json --target tiktok --platform tiktok [--publish]
 
 `check` runs nothing until the static layers pass: no unlisted or changed file, text only, imports of Node built-ins or
 listed files only, no GNU-only bash (`sed -i`, `date -d`, `grep -P`, `stat -c`, `xargs -r`, `find -printf`, `base64 -w`).
 Then the tests and the sample case run with `env -i`; in sf_tool_ci as user `node` and with `--no-net`, inside a network
-namespace (`unshare -n`, else `unshare -rn`), and when neither can be made nothing runs and the check fails. `release`
-refuses a report that did not pass with the network cut or was made on another `TOOL.json`, and a version not above the
-one in the target repo. It replaces `<platform>/programs/<name>/` whole, puts the skill in `skills/<group>-auto/<name>/`,
-and tags the repo's next `skills/v` release; without `--publish` it only prints the change. A first version is released
-only by a person running sf_tool_ci with `mode=publish`. Not yet: the reviewer model (layer 4) and tool nodes in the graph
-(T1b), CodeGraph (after K0).
+namespace (`unshare -n`, else `unshare -rn`), and when neither can be made nothing runs and the check fails. `review`
+(layer 4, key `SF_MODEL_KEY`) starts only on such a report: one reviewer turn (`prompts/tool-reviewer.md`) on every file
+of the tool between per-run random tags, with its three closest staged tools by name and description; it passes only on
+a sure "pass" for that target, and a tool over 400,000 characters is refused unread. `release` refuses without a passing
+review and check on the same `TOOL.json`, and a version not above the one in the target repo. It replaces
+`<platform>/programs/<name>/` whole, puts the skill in `skills/<group>-auto/<name>/`, and tags the repo's next
+`skills/v` release; without `--publish` it only prints the change. A first version is released only by a person running
+sf_tool_ci with `mode=publish`. Not yet: CodeGraph (after K0).
