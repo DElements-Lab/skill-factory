@@ -47,6 +47,7 @@ pipeline:
                     # root again; the line before them stops the run if they could.
                     command: |-
                       set -e
+                      echo PR_YAML_MARKER
                       node --version
                       git --version
                       echo "credential names left by the clone step:"
