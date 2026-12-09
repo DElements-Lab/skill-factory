@@ -1,0 +1,77 @@
+# Skill Factory on Harness Cloud, dry run only (G1 of SKILL-FACTORY.md): nothing is pushed or recorded.
+# 1. probe: one short turn per role on the model API of config/factory.json `models` (OpenAI Responses, D1).
+# 2. factory: a sample draft (the repo's own auto-hello) through the script layers, then layers 4 and 5 on the model
+#    API. Layer 6 has no read token on Cloud yet, so its name check reports error-publish: expected in this run.
+# Secret: sf_model_key_openai (text, project skill_factory), created by the user; only this env var carries it.
+# Run by hand from the UI for now; a nightly trigger comes after a green dry run.
+pipeline:
+  name: sf_nightly
+  identifier: sf_nightly
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  stages:
+    - stage:
+        name: dry
+        identifier: dry
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: probe models
+                  identifier: probe
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below can reach
+                    # GitHub with its installation token (layer 6 then fails its name check: dry, expected).
+                    command: |-
+                      set -e
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      node --version
+                      node bin/probe-model.mjs
+                  # 3 roles x models.timeoutSeconds (300 s), plus margin.
+                  timeout: 20m
+              - step:
+                  type: Run
+                  name: factory dry run
+                  identifier: factory_dry
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_openai")>
+                    # No --publish: factory.mjs prepares and shows the release, pushes nothing, records nothing.
+                    command: |-
+                      set -e
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      w="$(mktemp -d)"
+                      mkdir "$w/drafts"
+                      cp skills/common-auto/auto-hello/SKILL.md "$w/drafts/auto-hello.md"
+                      node bin/import-manual.mjs "$w/drafts" --out "$w/staged"
+                      node bin/factory.mjs "$w/staged" --backend model
+                      node -e 'const fs=require("fs"),p=process.argv[1];const f=fs.readdirSync(p).find(n=>n.startsWith("factory-report-"));const r=JSON.parse(fs.readFileSync(p+"/"+f,"utf8"));console.log(JSON.stringify(r.models.factory,null,2))' "$w/staged"
+                  # Reviewer turn plus up to maxToolCalls + 1 sandbox turns, 300 s each, plus margin.
+                  timeout: 60m
