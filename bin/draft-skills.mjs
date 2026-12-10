@@ -35,9 +35,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Turns that fail one after the other are an outage (gateway, model), not the videos' fault: the run stops, and the
 // failures of that streak are not recorded, so the videos keep their error count.
 const OUTAGE_STREAK = 2;
-// Audit projects looked at per run (licence, rejected list, README) before giving up on finding `projects.maxTries`
-// that pass layer 1: each costs two or three GitHub reads, no AI.
-const MAX_PROJECT_CHECKS = 20;
+// Audit projects looked at per run (licence, rejected list, README), at most this many per drafting try, before giving
+// up on finding `projects.maxTries` that pass layer 1: each costs two or three GitHub reads, no AI.
+const PROJECT_CHECKS_PER_TRY = 3;
+const DAY_MS = 86_400_000;
 const die = (msg, code = 1) => {
   console.error(`ERROR ${msg}`);
   process.exit(code);
@@ -100,12 +101,17 @@ try {
   let projects = null;
   let gh = null;
   if (draft.projects && !paused && limit > requests.length) {
-    projects = { counts: null, rows: [], checked: 0, error: null };
+    projects = { counts: null, rows: [], checked: 0, error: null, published: null, stale: null };
     try {
       const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
       gh = githubClient({ ...sources.github, token });
       const { body } = await readGithubFile({ ...sources.github, token, maxBytes: sources.drive.maxBytes }, draft.projects.github, draft.projects.path, draft.projects.ref);
       Object.assign(projects, auditProjects(body.toString("utf8"), { tiers: draft.projects.tiers, keys: known.keys }));
+      // R4: the Audit is meant to be rebuilt weekly; an old one is still used, and said (runs.jsonl, the digest).
+      const age = projects.published ? Math.floor((now - Date.parse(`${projects.published}T00:00:00Z`)) / DAY_MS) : null;
+      if (draft.projects.maxAgeDays && (age === null || age > draft.projects.maxAgeDays)) {
+        projects.stale = age === null ? "Audit has no readable published date" : `Audit is ${age} days old (published ${projects.published}), older than ${draft.projects.maxAgeDays}`;
+      }
     } catch (err) {
       projects.error = message(err);
     }
@@ -168,7 +174,7 @@ try {
     if (going && projects?.rows.length) {
       let tries = 0;
       for (const { slug, row, retry } of projects.rows) {
-        if (projectSkills >= limit - requests.length || tries >= draft.projects.maxTries || projects.checked >= MAX_PROJECT_CHECKS) break;
+        if (projectSkills >= limit - requests.length || tries >= draft.projects.maxTries || projects.checked >= PROJECT_CHECKS_PER_TRY * draft.projects.maxTries) break;
         projects.checked++;
         const stub = { videoId: null, issue: null, project: slug, title: slug, creator: "", language: "unknown", transcript: [] };
         const base = { key: projectKey(slug), retry, card: null, errors: [], tools: [], reply: "", cut: false };
@@ -259,7 +265,7 @@ try {
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
-    projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error },
+    projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error, published: projects.published, stale: projects.stale },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
       tools: intake.tools.map((x) => ({ issue: x.issue, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
@@ -306,7 +312,7 @@ try {
   if (projects) {
     const c = projects.counts;
     console.log(projects.error ? `WARNING Audit projects not used: ${projects.error}`
-      : `Audit projects: ${c.listed} listed, ${c.tier} in tiers ${draft.projects.tiers.join("/")}, ${c.closed} closed, ${c.inFlight} in flight; ${projects.checked} looked at`);
+      : `${projects.stale ? `WARNING ${projects.stale}\n` : ""}Audit projects: ${c.listed} listed, ${c.tier} in tiers ${draft.projects.tiers.join("/")}, ${c.closed} closed, ${c.inFlight} in flight; ${projects.checked} looked at`);
   }
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
   const badLines = state.unreadable + known.ignored;

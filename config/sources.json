@@ -37,7 +37,7 @@
     "prompt": "prompts/drafter.md",
     "maxPerRun": 5,
     "projects": { "github": "DElements-Lab/github-skill-audit", "path": "data/audit.json", "ref": "codex/github-skill-audit",
-      "tiers": ["adopt", "pilot"], "maxTries": 3, "maxReadmeChars": 16000 },
+      "tiers": ["adopt", "pilot"], "maxTries": 3, "maxReadmeChars": 16000, "maxAgeDays": 10 },
     "maxTranscriptChars": 24000,
     "maxCopiedWords": 8,
     "quoteMinWords": 3,

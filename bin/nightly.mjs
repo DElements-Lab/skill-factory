@@ -91,6 +91,14 @@ export function runWarnings(files) {
       if (missing) out.push(`library not used: ${String(missing).slice(0, 200)}`);
     } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
   }
+  // The Audit (R4, 10/12): not readable, or older than draft.projects.maxAgeDays, is said on the run.
+  for (const f of files.filter((p) => p.endsWith("draft-report.json"))) {
+    try {
+      const p = JSON.parse(readFileSync(f, "utf8"))?.projects;
+      if (p?.error) out.push(`Audit not used: ${String(p.error).slice(0, 200)}`);
+      if (p?.stale) out.push(String(p.stale).slice(0, 200));
+    } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
+  }
   return out;
 }
 
@@ -100,7 +108,7 @@ function reportFiles(dir) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) out.push(...reportFiles(p));
-    else if (/^(factory-report-.*|report|select-report)\.json$/.test(n)) out.push(p);
+    else if (/^(factory-report-.*|report|select-report|draft-report)\.json$/.test(n)) out.push(p);
   }
   return out;
 }
@@ -124,9 +132,13 @@ function main(argv) {
     mkdirSync(v.out, { recursive: true });
     const runConfig = { ...config, stateFile: st("published.jsonl"), maxNewSkillsPerDay: d.limit,
       pauseFile: join(home, ".config/skill-factory/PAUSE") };
+    // After the canary the run widens (R3, 10/12): nightly.afterCanary overrides the canary's source settings.
+    const stage = d.canary === false && nightly.afterCanary ? { ...nightly, ...nightly.afterCanary } : nightly;
+    const draft = { ...sources.draft, maxPerRun: stage.draftsPerRun, ...(stage.draftVideos === false ? { videos: false } : {}) };
+    if (draft.projects && stage.projectTries) draft.projects = { ...draft.projects, maxTries: stage.projectTries };
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
-      select: { ...sources.select, maxPerRun: nightly.candidatesPerRun },
-      draft: { ...sources.draft, maxPerRun: nightly.draftsPerRun, ...(nightly.draftVideos === false ? { videos: false } : {}) },
+      select: { ...sources.select, maxPerRun: stage.candidatesPerRun },
+      draft,
       corpus: { ...sources.corpus, localDirs: [] } };
     writeFileSync(join(v.out, "factory.json"), `${JSON.stringify(runConfig, null, 2)}\n`);
     writeFileSync(join(v.out, "sources.json"), `${JSON.stringify(runSources, null, 2)}\n`);
@@ -136,7 +148,7 @@ function main(argv) {
   if (!v.reports || !["true", "false"].includes(v.ok)) throw Object.assign(new Error("usage"), { code: 2 });
   const files = reportFiles(v.reports);
   const warnings = runWarnings(files);
-  const usd = files.filter((f) => !f.endsWith("select-report.json")).reduce((s, f) => {
+  const usd = files.filter((f) => !/(select|draft)-report\.json$/.test(f)).reduce((s, f) => {
     try { return s + priceReport(JSON.parse(readFileSync(f, "utf8")), nightly.prices); } catch { return s; }
   }, 0);
   const date = now.toISOString();

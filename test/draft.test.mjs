@@ -575,7 +575,8 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
     "Plan a weekly content calendar for social channels by choosing one topic for each day.", "",
     "```bash", "npm install calendar-kit", "```", "",
     "Review every post draft against the brand voice guide before it is scheduled.", ""].join("\n");
-  const audit = { repos: [
+  const today = new Date();
+  const audit = { published: `${today.getUTCDate()}/${today.getUTCMonth() + 1}/${today.getUTCFullYear()}`, repos: [
     { repo: "acme/no-licence", url: "https://github.com/acme/no-licence", tier: "adopt", rank: 1, details: { description: "A tool" } },
     { repo: "acme/calendar-kit", url: "https://github.com/acme/calendar-kit", tier: "pilot", rank: 2, category: "creative_media_documents",
       details: { description: "Templates for planning marketing posts across channels", application: "Content teams can plan posting weeks faster" } },
@@ -634,7 +635,8 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   const first = reportOf("run-1");
   assert.deepEqual(first.videos.map((v) => [v.project, v.status, v.target ?? null]),
     [["acme/no-licence", "refused-project-layer1", null], ["acme/calendar-kit", "selected", "content"]]);
-  assert.deepEqual(first.projects, { counts: { listed: 3, tier: 2, closed: 0, inFlight: 0 }, checked: 2, error: null });
+  assert.deepEqual(first.projects, { counts: { listed: 3, tier: 2, closed: 0, inFlight: 0 }, checked: 2, error: null,
+    published: today.toISOString().slice(0, 10), stale: null });
   assert.match(stdout, /Audit projects: 3 listed, 2 in tiers adopt\/pilot/);
   // Only the project was drafted (videos off).
   assert.deepEqual(calls().map((c) => c.video), ["acme/calendar-kit"]);
@@ -651,6 +653,11 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   const before = calls().length;
   await draftRun("run-2");
   assert.deepEqual([reportOf("run-2").projects.counts, calls().length], [{ listed: 3, tier: 2, closed: 1, inFlight: 1 }, before]);
+  // An Audit older than maxAgeDays is still used, with a warning (R4).
+  audit.published = "1/1/2026";
+  const old = await draftRun("run-3");
+  assert.match(reportOf("run-3").projects.stale ?? "", /^Audit is \d+ days old \(published 2026-01-01\), older than 10$/);
+  assert.match(old.stdout, /WARNING Audit is \d+ days old/);
 });
 
 test("draft card from a project: the department is required and must be a department id; other sources never carry one", () => {

@@ -77,4 +77,18 @@ test("plan writes the run's configs on the state files; account appends spend an
   const last = readFileSync(join(state, "runs.jsonl"), "utf8").trim().split("\n").pop();
   assert.deepEqual(JSON.parse(last), { date: NOW.toISOString(), mode: "dry", ok: true, usd: 0,
     warnings: ["library not used: drive: the file is in the trash"] });
+  // An old Audit is a warning too, and a draft report is not priced.
+  mkdirSync(join(w, "rep3/draft"), { recursive: true });
+  writeFileSync(join(w, "rep3/draft/draft-report.json"), JSON.stringify({ projects: { error: null, stale: "Audit is 12 days old (published 2026-11-30), older than 10" } }));
+  assert.equal(run("account", "--state", state, "--reports", join(w, "rep3"), "--mode", "dry", "--ok", "true", "--now", NOW.toISOString()).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(state, "runs.jsonl"), "utf8").trim().split("\n").pop()).warnings,
+    ["Audit is 12 days old (published 2026-11-30), older than 10"]);
+  // After the canary, afterCanary's source settings apply.
+  writeFileSync(join(state, "published.jsonl"), `${JSON.stringify({ date: "2026-11-01", slug: "s", repo: "r", tag: "t" })}\n`);
+  const later = join(w, "cfg-later");
+  const pl = run("plan", "--state", state, "--out", later, "--mode", "publish", "--now", NOW.toISOString());
+  assert.equal(pl.status, 0, pl.stderr);
+  const ls = JSON.parse(readFileSync(join(later, "sources.json"), "utf8"));
+  assert.deepEqual([JSON.parse(readFileSync(join(later, "factory.json"), "utf8")).maxNewSkillsPerDay, ls.select.maxPerRun, ls.draft.maxPerRun, ls.draft.videos, ls.draft.projects.maxTries],
+    [NIGHTLY.maxNewPerRun, NIGHTLY.afterCanary.candidatesPerRun, NIGHTLY.afterCanary.draftsPerRun, undefined, NIGHTLY.afterCanary.projectTries]);
 });
