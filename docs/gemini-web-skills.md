@@ -8,6 +8,12 @@ Viết 10/12/2026 cho mốc R1 do Jarvis giao. User, nguyên văn:
 Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`, phía Google (§1–7) và phía từng máy Windows, macOS (§8). Không gồm tool có mã (dây T), Gemini CLI, Antigravity.
 Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admin console, không tạo skill, Gem hay agent thật.
 
+**Trạng thái 10/12/2026: tạm dừng.** User chốt, nguyên văn: "tập trung hoàn thiện hệ thống tới bước đẩy skill lên
+github, còn bước cài về gemini thì tính sau". Tồn đọng:
+- Pilot P1 (§4, §7) chờ G1–G9 của nhà máy xong.
+- R2, extension tự cài skill (§9): chỉ làm nếu pilot cho thấy H3 sai.
+- Câu Q1–Q12 (§10) chưa hỏi user.
+
 Quy ước:
 - **BIẾT**: đã đọc ở trang Google chính chủ ngày 10/12/2026 (nguồn ở §11), hoặc đã đọc trong code của repo này.
 - **ĐOÁN**: chưa có trang chính chủ nói, chưa đo. Mỗi ĐOÁN quan trọng có một phép đo ở §7.
