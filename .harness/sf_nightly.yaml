@@ -1,10 +1,12 @@
-# Skill Factory on Harness Cloud, dry run only (G1 of SKILL-FACTORY.md): nothing is pushed or recorded.
-# 0. pause: project variable sf_pause "true" skips every later step; the run ends green (S-5).
-# 1. probe: one short turn per role on the model API of config/factory.json `models` (Gemini, user's choice 09/12).
-# 2. factory: a sample draft (the repo's own auto-hello) through the script layers, then layers 4 and 5 on the model
-#    API. Layer 6 has no read token on Cloud yet, so its name check reports error-publish: expected in this run.
-# Secret: sf_model_key_gemini (text, project skill_factory), created by the user; only this env var carries it.
-# Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand for now; a nightly trigger comes after a green dry run.
+# Skill Factory on Harness Cloud (docs/workflow.md §2 S0-S9, §5; user's choices Q2/Q3 of 10/12).
+# 0. pause: project variable sf_pause "true" skips the run; the run ends green.
+# 1. factory: bin/cloud-nightly.sh in one container: App tokens (revoked at the end), the trusted validator from dept-it,
+#    the `state` branch, bin/nightly.mjs plan (spend cap 250,000 VND/month, canary 1 skill per run for 7 days, dry after
+#    3 red publish runs), select-skills, draft-skills, factory.mjs (layers 1-6), bin/nightly.mjs account, state pushed.
+# Input `mode`: dry (default; pushes only the state branch) or publish. The trigger trg_sf_nightly passes publish.
+# Secrets: sf_app_read_key, sf_app_publish_key (GitHub App keys), sf_model_key_gemini. SF_DRIVE_SA comes with the
+# secret sf_drive_sa once the user has created it (Q9): a reference to a missing secret fails the whole run, and without
+# the key bin/cloud-nightly.sh skips the Drive sources and says so.
 pipeline:
   name: sf_nightly
   identifier: sf_nightly
@@ -17,10 +19,16 @@ pipeline:
         connectorRef: gh_skill_factory
         repoName: skill-factory
         build: <+input>
+  variables:
+    - name: mode
+      type: String
+      description: dry (nothing released, only the state branch is pushed) or publish
+      required: true
+      value: <+input>.default(dry).allowedValues(dry,publish)
   stages:
     - stage:
-        name: dry
-        identifier: dry
+        name: factory
+        identifier: factory
         type: CI
         spec:
           cloneCodebase: true
@@ -42,63 +50,28 @@ pipeline:
                     shell: Sh
                     envVariables:
                       SF_PAUSE: <+variable.sf_pause>
-                    # Green either way: the steps below carry the same condition, so a paused run stops here, calls no
-                    # model and spends no more machine time than this step.
                     command: |-
                       if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true, later steps skipped"; else echo "sf_pause: $SF_PAUSE"; fi
                   timeout: 2m
               - step:
                   type: Run
-                  name: probe models
-                  identifier: probe
-                  when:
-                    stageStatus: Success
-                    condition: <+variable.sf_pause> != "true"
-                  spec:
-                    connectorRef: dockerhub_anon_sf
-                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
-                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
-                    shell: Sh
-                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY (sf_net_diag, 09/12);
-                    # Node's fetch ignores those variables unless told to use them.
-                    envVariables:
-                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
-                      NODE_OPTIONS: --use-env-proxy
-                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below can reach
-                    # GitHub with its installation token (layer 6 then fails its name check: dry, expected).
-                    command: |-
-                      set -e
-                      rm -f "$HOME/.netrc"
-                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      node --version
-                      for v in HTTPS_PROXY https_proxy HTTP_PROXY http_proxy NO_PROXY no_proxy; do if eval "[ -n \"\${$v:-}\" ]"; then echo "$v is set"; fi; done
-                      node bin/probe-model.mjs
-                  # 3 roles x models.timeoutSeconds (300 s), plus margin.
-                  timeout: 20m
-              - step:
-                  type: Run
-                  name: factory dry run
-                  identifier: factory_dry
+                  name: factory run
+                  identifier: run
                   when:
                     stageStatus: Success
                     condition: <+variable.sf_pause> != "true"
                   spec:
                     connectorRef: dockerhub_anon_sf
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
-                    shell: Sh
+                    shell: Bash
+                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs
+                    # this to use it (git does by itself).
                     envVariables:
+                      SF_MODE: <+pipeline.variables.mode>
+                      SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
+                      SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
                       NODE_OPTIONS: --use-env-proxy
-                    # No --publish: factory.mjs prepares and shows the release, pushes nothing, records nothing.
-                    command: |-
-                      set -e
-                      rm -f "$HOME/.netrc"
-                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      w="$(mktemp -d)"
-                      mkdir "$w/drafts"
-                      cp skills/common-auto/auto-hello/SKILL.md "$w/drafts/auto-hello.md"
-                      node bin/import-manual.mjs "$w/drafts" --out "$w/staged"
-                      node bin/factory.mjs "$w/staged" --backend model
-                      node -e 'const fs=require("fs"),p=process.argv[1];const f=fs.readdirSync(p).find(n=>n.startsWith("factory-report-"));const r=JSON.parse(fs.readFileSync(p+"/"+f,"utf8"));console.log(JSON.stringify(r.models.factory,null,2))' "$w/staged"
-                  # Reviewer turn plus up to maxToolCalls + 1 sandbox turns, 300 s each, plus margin.
-                  timeout: 60m
+                    command: bash bin/cloud-nightly.sh
+                  # 4 candidates + 2 drafts, each a reviewer turn and up to maxToolCalls + 1 sandbox turns of 300 s.
+                  timeout: 2h

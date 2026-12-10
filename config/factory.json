@@ -55,5 +55,11 @@
   "maxNewSkillsPerDay": 20,
   "evolve": { "maxChangesPerWeek": 3, "maxDiffRatio": 0.5, "kinds": ["refresh", "improve", "merge"], "tokenEnv": "SF_GITHUB_READ_TOKEN" },
   "pauseFile": "~/.config/skill-factory/PAUSE",
-  "stateFile": "~/.local/state/skill-factory/published.jsonl"
+  "stateFile": "~/.local/state/skill-factory/published.jsonl",
+  "nightly": {
+    "_about": "sf_nightly on Harness Cloud (bin/nightly.mjs; docs/workflow.md §3-§5; user's choices Q2, Q3 of 10/12). prices: USD per 1M tokens, Standard tier, read 2026-12-10 (docs/agent-models.md), thinking billed as output; a model not listed is priced at the dearest one.",
+    "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 4, "draftsPerRun": 2, "maxNewPerRun": 6,
+    "canaryDays": 7, "canaryMax": 1, "redRunsToDry": 3,
+    "prices": { "gemini-4-carbon": { "in": 4.0, "out": 20.0 }, "gemini-4-neon": { "in": 3.0, "out": 15.0 }, "gemini-4-hydrogen": { "in": 1.5, "out": 7.5 } }
+  }
 }
