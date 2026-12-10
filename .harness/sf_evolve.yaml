@@ -3,8 +3,10 @@
 # evolve-report.json. No model is called; nothing is drafted, published, pushed or recorded (bin/evolve.mjs refuses
 # --mode publish).
 # 0. pause: project variable sf_pause "true" skips the later step; the run ends green.
-# 1. evolve: published.jsonl and the sources state live in the repo skill-factory-state, which does not exist yet: until
-#    then both files are absent, the list is empty and the report says so. GitHub is read anonymously (no secret here).
+# 1. evolve: published.jsonl and sources.jsonl live on the branch `state` of this repo (docs/system-map.md §4; no
+#    separate state repo). The branch is fetched read-only with the clone's own credentials before they are dropped;
+#    until the branch exists both files are absent, the list is empty and the report says so. Upstream repos are read
+#    anonymously (no secret here).
 # Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand, no trigger (the weekly cron comes after V1).
 pipeline:
   name: sf_evolve
@@ -65,9 +67,16 @@ pipeline:
                     # with its installation token.
                     command: |-
                       set -e
+                      w="$(mktemp -d)"
+                      mkdir -p "$w/state"
+                      # Read the state branch (no write: nothing is pushed by this pipeline).
+                      if git fetch --quiet --depth 1 origin refs/heads/state; then
+                        for f in published.jsonl sources.jsonl; do git show "FETCH_HEAD:$f" > "$w/state/$f" 2>/dev/null || rm -f "$w/state/$f"; done
+                      else
+                        echo "branch state not found: empty state"
+                      fi
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      w="$(mktemp -d)"
                       node bin/evolve.mjs --published "$w/state/published.jsonl" --state "$w/state/sources.jsonl" --out "$w/out" --mode dry
                       cat "$w/out/evolve-report.json"
                   timeout: 15m
