@@ -2,3 +2,74 @@
 {"kind":"outcome","date":"2026-12-10","run":"20261210111413","project":"git/git","status":"refused-project-layer1","result":"refused","target":null}
 {"kind":"outcome","date":"2026-12-10","run":"20261210111413","project":"activepieces/activepieces","status":"refused-project-layer1","result":"refused","target":null}
 {"kind":"outcome","date":"2026-12-10","run":"20261210111435","project":"adobe/leonardo","selectRun":"20261210111413","name":"contrast-first-brand-color-palette","status":"error-publish","result":"error","target":"production"}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114848","status":"selected","repo":"morluto/rea","path":".agents/skills/rea-tool-design/SKILL.md","blob":"b381776a80c578185807c09e961b0aa4d1ef7303","commit":"cb80b21081d693281933338fe7873a4d24afccea","name":"rea-tool-design","description":"Audit, investigate, design, or change REA investigation tools, CLI/MCP contracts, provider capabilities, and Evidence semantics.","target":null,"licence":"MIT","videoIds":["1014171267742847","938155185820561","1374649227835374","1054096191001486"],"mentions":[]}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114848","status":"selected","repo":"obra/superpowers","path":"skills/receiving-code-review/SKILL.md","blob":"950da7b74bf6dbed6b8726d12ddadd65a9f5fda7","commit":"22f0b463e7a5e579904dd6211a520321035526f7","name":"receiving-code-review","description":"Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation","target":null,"licence":"MIT","videoIds":["1014171267742847","1355835189383599"],"mentions":[]}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114848","status":"selected","repo":"anthropics/financial-services","path":"plugins/agent-plugins/valuation-reviewer/skills/portfolio-monitoring/SKILL.md","blob":"42a9790ad07bd496000531f85f9b01c42f8ace8a","commit":"18162e3e891fc005e5e44523e392e73a1a202da8","name":"portfolio-monitoring","description":"Track and analyze portfolio company performance against plan. Ingests monthly/quarterly financial packages (Excel, PDF), extracts KPIs, flags variances to budget, and produces summary dashboards. Use when reviewing portfolio company financials, preparing board materials, or monitoring covenant compl","target":"manager","licence":"Apache-2.0","videoIds":["1014171267742847","2527817734321732"],"mentions":[]}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114848","status":"selected","repo":"ruvnet/ruflo","path":".agents/skills/agent-byzantine-coordinator/SKILL.md","blob":"88c239de276f890936b1ddfacf7a767c4fb3eb0e","commit":"39cd4bda4dfeb5d8dce78e048a3f17552cf8740c","name":"agent-byzantine-coordinator","description":"Agent skill for byzantine-coordinator - invoke with $agent-byzantine-coordinator","target":"it","licence":"MIT","videoIds":["1014171267742847"],"mentions":[]}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114926","status":"selected","project":"adobe/leonardo","name":"contrast-first-brand-palette","description":"Drafts WCAG-compliant brand color scales in a web chat assistant by starting from target contrast ratios when building campaign or UI palettes.","target":"production"}
+{"kind":"candidate","date":"2026-12-10","run":"20261210114926","status":"selected","project":"bangtutorial/bang-motion","name":"motion-video-style-brief","description":"Guides Production House staff to create and refine a brand-grounded motion video style brief and continuous scene script in a web chat before starting production.","target":"production"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"adobe/react-spectrum","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"airbnb/lottie-web","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"animate-css/animate.css","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"ant-design/ant-design","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"antvis/x6","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"aquasecurity/trivy","status":"error-project-read","result":"error","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"argyleink/open-props","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"atlassian/pragmatic-drag-and-drop","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"baptistearno/typebot.io","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"bpmn-io/bpmn-js","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"bridgecrewio/checkov","status":"error-project-read","result":"error","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"browser-use/browser-harness","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"celery/celery","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"chakra-ui/chakra-ui","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"chakra-ui/panda","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"chatwoot/chatwoot","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"chenglou/pretext","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"colbymchenry/codegraph","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"confluentinc/confluent-kafka-go","status":"error-project-read","result":"error","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"corazawaf/coraza","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"dcastil/tailwind-merge","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"dequelabs/axe-core","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"dgtlmoon/changedetection.io","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"duckdb/duckdb","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"emilkowalski/sonner","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"excalidraw/excalidraw","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"fabricjs/fabric.js","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"farzai/promptpay-qr-php","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"ffuf/ffuf","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"floating-ui/floating-ui","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"gitleaks/gitleaks","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"google-labs-code/stitch-skills","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"greensock/gsap","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"h4ckf0r0day/obscura","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"heroui-inc/heroui","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"heroui-inc/tailwind-variants","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"heygen-com/hyperframes","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"hibiken/asynq","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"img2threejs/img2threejs","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"jcodesmore/ai-website-cloner-template","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","project":"jgraph/drawio","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"29054238754169381","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1914038736013218","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1523854553119272","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"974171298305477","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1106038262146920","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1096982519648245","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1048765614798230","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1136590715474080","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1801369840997087","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1079988191406065","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1087627974066258","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1845539730230079","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1067785972844109","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1081650404356992","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1410127051092974","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1103297535684488","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"1355748116500986","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210114926","video":"863881602646396","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115517","repo":"morluto/rea","path":".agents/skills/rea-tool-design/SKILL.md","blob":"b381776a80c578185807c09e961b0aa4d1ef7303","selectRun":"20261210114848","name":"rea-tool-design","status":"refused-by-reviewer","result":"refused","target":"it"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115517","repo":"obra/superpowers","path":"skills/receiving-code-review/SKILL.md","blob":"950da7b74bf6dbed6b8726d12ddadd65a9f5fda7","selectRun":"20261210114848","name":"receiving-code-review","status":"refused-by-reviewer","result":"refused","target":"it"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115517","repo":"anthropics/financial-services","path":"plugins/agent-plugins/valuation-reviewer/skills/portfolio-monitoring/SKILL.md","blob":"42a9790ad07bd496000531f85f9b01c42f8ace8a","selectRun":"20261210114848","name":"portfolio-monitoring","status":"refused-by-reviewer","result":"refused","target":"manager"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115517","repo":"ruvnet/ruflo","path":".agents/skills/agent-byzantine-coordinator/SKILL.md","blob":"88c239de276f890936b1ddfacf7a767c4fb3eb0e","selectRun":"20261210114848","name":"agent-byzantine-coordinator","status":"refused-by-reviewer","result":"refused","target":"it"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115604","project":"adobe/leonardo","selectRun":"20261210114926","name":"contrast-first-brand-palette","status":"released","result":"released","target":"production","tag":"skills/v1.0.0"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210115604","project":"bangtutorial/bang-motion","selectRun":"20261210114926","name":"motion-video-style-brief","status":"released","result":"released","target":"production","tag":"skills/v1.0.0"}
