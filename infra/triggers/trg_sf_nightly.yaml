@@ -1,9 +1,9 @@
 trigger:
   name: trg_sf_nightly
   identifier: trg_sf_nightly
-  # Off until the canary's prerequisites are in place (docs/workflow.md §14: Q1 assignment lines, Q8 the IT Mac's factory
-  # off, Q9 sf_drive_sa); then true and bin/infra.mjs --only harness.
-  enabled: false
+  # On from 10/12 (user: after the bulk night, back to 3 nights a week, 10 skills a run). Q1 assignment lines and Q9
+  # sf_drive_sa are in place; Q8 (the IT Mac's old factory off) is not verified from here.
+  enabled: true
   stagesToExecute: []
   description: "sf_nightly in mode publish, 3 nights a week at 01:00 Asia/Ho_Chi_Minh (user's choice Q2, 10/12)"
   tags: {}
