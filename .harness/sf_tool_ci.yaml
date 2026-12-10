@@ -132,6 +132,9 @@ pipeline:
                       SF_TARGET: <+pipeline.variables.target>
                       SF_PLATFORM: <+pipeline.variables.platform>
                       SF_MODE: <+pipeline.variables.mode>
+                      # Run 3 (10/12): without it Node's fetch skips the Cloud proxy and app-token.mjs fails
+                      # ("GET /orgs/DElements-Lab/installation: fetch failed"); sf_probe sets it the same way.
+                      NODE_OPTIONS: --use-env-proxy
                     # As in sf_revert: git below uses only the publishing App's token, limited to the one target repo and
                     # to read (dry) or contents:write (publish).
                     command: |-
