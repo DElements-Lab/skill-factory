@@ -12,7 +12,7 @@
     { "identifier": "sf_model_key_gemini", "type": "SecretText", "for": "sf_nightly and the review step of sf_tool_ci: Gemini API key (models.api gemini-chat), from a Google project with billing: gemini-4-neon has no free tier" },
     { "identifier": "sf_app_publish_key", "type": "SecretFile", "for": "sf_revert, sf_probe (kind ruleset) and the release step of sf_tool_ci (later sf_nightly --publish): private key (PKCS#8 PEM file) of the publishing GitHub App, G3" },
     { "identifier": "sf_app_read_key", "type": "SecretFile", "for": "sf_probe (kind ruleset) tokens step, sf_nightly, sf_graph_backfill and sf_evolve: private key (PKCS#8 PEM file) of the read GitHub App delements-sf-reader (infra/account.json github.readAppId), G3" },
-    { "identifier": "sf_drive_sa", "type": "SecretFile", "for": "sf_nightly (once its env carries it): key of the service account sf-cloud-drive@neat-nimbus-514204-p2, shared read-only on the Drive library file and the IT Knowledge folder; created by the user (Q9, 10/12)" }
+    { "identifier": "sf_drive_sa", "type": "SecretFile", "for": "sf_nightly (env SF_DRIVE_SA): key of the service account sf-cloud-drive@neat-nimbus-514204-p2, shared read-only on the Drive library file and the IT Knowledge folder; created by the user (Q9, 10/12)" }
   ],
   "connectors": [
     {
