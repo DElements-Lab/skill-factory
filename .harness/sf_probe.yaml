@@ -223,7 +223,9 @@ pipeline:
                   identifier: probe_host
                   spec:
                     shell: Sh
+                    # Harness runs the command under set -e; a probe that times out (curl exit 28) is a result, not a failure.
                     command: |-
+                      set +e
                       echo "== proxy env (names only) =="
                       awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
                       echo "== files naming a proxy =="
@@ -247,7 +249,9 @@ pipeline:
                     connectorRef: dockerhub_anon_sf
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
+                    # Harness runs the command under set -e; a probe that times out (curl exit 28) is a result, not a failure.
                     command: |-
+                      set +e
                       echo "== proxy env (names only) =="
                       awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
                       git config --show-origin --name-only --get-regexp 'proxy|^http\.' || true
