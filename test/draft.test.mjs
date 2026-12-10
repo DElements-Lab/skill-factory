@@ -322,7 +322,7 @@ function fakeOpenClaw(replies, toolVideos) {
 const get = (n) => args[args.indexOf(n) + 1];\n`;
   writeFileSync(join(dir, "agents"), `${head}process.stdout.write(JSON.stringify([{ id: "skill_drafter", workspace: __dirname }]));\n`);
   writeFileSync(join(dir, "agent"), `${head}const msg = fs.readFileSync(get("--message-file"), "utf8");
-const video = msg.match(/ (?:video|request)="([^"]+)">/)[1];
+const video = msg.match(/ (?:video|request|project)="([^"]+)">/)[1];
 fs.appendFileSync(path.join(__dirname, "calls.log"), JSON.stringify({ agent: get("--agent"), session: get("--session-key"), thinking: get("--thinking"), video }) + "\\n");
 const reply = JSON.parse(fs.readFileSync(path.join(__dirname, "replies.json"), "utf8"))[video];
 if (reply === undefined) { process.stderr.write("gateway timeout"); process.exit(1); }
@@ -565,4 +565,100 @@ test("draft-skills: a new factory request is drafted before videos, a change req
   const before = calls().length;
   await draftRun("run-3");
   assert.deepEqual([reportOf("run-3").videos.length, reportOf("run-3").intake.counts.inFlight, calls().length], [0, 1, before]);
+});
+
+test("draft-skills: Audit projects come first, layer 1 refusals are recorded, the drafter's department is the target", async (t) => {
+  const run = promisify(execFile);
+  const dir = tmp("sf-project-");
+  const SHA = "a".repeat(40);
+  const readme = ["# Calendar kit", "", "![badge](https://img.example/x.svg)", "",
+    "Plan a weekly content calendar for social channels by choosing one topic for each day.", "",
+    "```bash", "npm install calendar-kit", "```", "",
+    "Review every post draft against the brand voice guide before it is scheduled.", ""].join("\n");
+  const audit = { repos: [
+    { repo: "acme/no-licence", url: "https://github.com/acme/no-licence", tier: "adopt", rank: 1, details: { description: "A tool" } },
+    { repo: "acme/calendar-kit", url: "https://github.com/acme/calendar-kit", tier: "pilot", rank: 2, category: "creative_media_documents",
+      details: { description: "Templates for planning marketing posts across channels", application: "Content teams can plan posting weeks faster" } },
+    { repo: "acme/watch-only", url: "https://github.com/acme/watch-only", tier: "watch", rank: 1, details: {} },
+  ] };
+  const json = (res, code, body) => {
+    res.writeHead(code, { "content-type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
+  const server = createServer((req, res) => {
+    const u = req.url;
+    if (u.startsWith(`/repos/${factory.owner}/github-skill-audit/contents/data/audit.json?ref=`)) return json(res, 200, audit);
+    if (u === "/repos/acme/no-licence") return json(res, 200, { full_name: "acme/no-licence", license: null, pushed_at: new Date().toISOString(), default_branch: "main" });
+    if (u === "/repos/acme/calendar-kit") return json(res, 200, { full_name: "acme/calendar-kit", license: { spdx_id: "MIT" }, pushed_at: new Date().toISOString(), default_branch: "main" });
+    if (u === "/repos/acme/calendar-kit/branches/main") return json(res, 200, { commit: { sha: SHA } });
+    if (u === `/repos/acme/calendar-kit/readme?ref=${SHA}`) return json(res, 200, { content: Buffer.from(readme).toString("base64"), encoding: "base64" });
+    return json(res, 404, {});
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+
+  const library = join(dir, "library.md");
+  writeFileSync(library, ["Video record: 2000000001", "", "# Video", "", "• Duration: 00:00:30", "• Content language: vi", "", "## Full transcript", "",
+    ...TRANSCRIPT.map(([a, tx]) => `\\[${a}.000\\] ${tx}`), ""].join("\n"));
+  // Lines: 1 Audit description, 2 Audit application, 3 README title, 4 calendar line, 5 review line (badge and code dropped).
+  const card = {
+    kind: "skill", reason: "Content staff plan and check social posts every week",
+    skill: {
+      name: "weekly-post-calendar", description: "Plan a week of social posts with a chat assistant and check each draft against the brand voice.",
+      when_to_use: ["At the start of each week before posts are scheduled"],
+      steps: [
+        { do: "Ask the assistant to propose one post topic for each day of the coming week", check: "Seven topics are listed, one per day", at: "00:00:04", quote: "choosing one topic for each day" },
+        { do: "Paste each draft with the brand voice notes and ask where it drifts", check: "Every draft has a short list of fixes", at: "00:00:05", quote: "against the brand voice guide" },
+        { do: "Keep the plan in the team sheet so the week can be followed", check: "The sheet shows all seven planned posts", at: "00:00:02", quote: "plan posting weeks faster" },
+      ],
+      expected_result: "A checked plan of seven posts that follows the brand voice", limits: ["It does not publish anything"], department: "content",
+    },
+  };
+  const fake = fakeOpenClaw({ "acme/calendar-kit": JSON.stringify(card) }, []);
+  const configFile = join(dir, "factory.json");
+  writeFileSync(configFile, JSON.stringify({ ...factory, pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") }));
+  const stateFile = join(dir, "state", "sources.jsonl");
+  const sourcesFile = join(dir, "sources.json");
+  const local = join(dir, "local");
+  mkdirSync(local, { recursive: true });
+  writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
+    github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: undefined,
+    corpus: { targetRepos: false, localDirs: [local] }, stateFile,
+    draft: { ...sources.draft, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
+  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
+  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+
+  const { stdout } = await draftRun("run-1", "--record");
+  const first = reportOf("run-1");
+  assert.deepEqual(first.videos.map((v) => [v.project, v.status, v.target ?? null]),
+    [["acme/no-licence", "refused-project-layer1", null], ["acme/calendar-kit", "selected", "content"]]);
+  assert.deepEqual(first.projects, { counts: { listed: 3, tier: 2, closed: 0, inFlight: 0 }, checked: 2, error: null });
+  assert.match(stdout, /Audit projects: 3 listed, 2 in tiers adopt\/pilot/);
+  // Only the project was drafted (videos off).
+  assert.deepEqual(calls().map((c) => c.video), ["acme/calendar-kit"]);
+  const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
+  assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.project, r.dir.split("/")[0]]), [["weekly-post-calendar", "content", "acme/calendar-kit", "content"]]);
+  const provenance = readFileSync(join(dir, "run-1", staged[0].dir, "PROVENANCE.md"), "utf8");
+  assert.ok(provenance.includes(`from GitHub project \`acme/calendar-kit\` at commit \`${SHA}\`, licence \`MIT\`; Audit tier \`pilot\``), provenance);
+  assert.match(provenance, /Department `content`, chosen by the drafter for what that department does: `Content staff plan and check social posts every week`/);
+  // State: the refused project is closed, the drafted one is on its way; the next run drafts neither.
+  const lines = readFileSync(stateFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => [l.kind, l.status, l.project]).sort(),
+    [["candidate", "selected", "acme/calendar-kit"], ["outcome", "refused-project-layer1", "acme/no-licence"]]);
+  const before = calls().length;
+  await draftRun("run-2");
+  assert.deepEqual([reportOf("run-2").projects.counts, calls().length], [{ listed: 3, tier: 2, closed: 1, inFlight: 1 }, before]);
+});
+
+test("draft card from a project: the department is required and must be a department id; other sources never carry one", () => {
+  const card = goodSkill();
+  const opts = { ...OPTS, departments: Object.keys(factory.departments) };
+  assert.match(checkCard(card, LINES, opts).errors.join(" "), /skill: missing department/);
+  card.skill.department = "finance";
+  assert.match(checkCard(card, LINES, opts).errors.join(" "), /skill.department: not one of the department ids/);
+  card.skill.department = "tiktok";
+  assert.equal(checkCard(card, LINES, opts).card.skill.department, "tiktok");
+  assert.match(checkCard(card, LINES, OPTS).errors.join(" "), /skill: unknown keys/);
 });
