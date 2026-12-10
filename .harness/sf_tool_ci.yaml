@@ -73,6 +73,9 @@ pipeline:
                     # Same image as sf_ci (node:24-bookworm, pinned by digest); util-linux brings setpriv and unshare.
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
+                    # Run 1 (10/12) measured: unshare -n and unshare -rn are both refused in a plain Cloud container, so
+                    # nothing ran. This step holds no secret; the tool still runs as node, env -i, network cut.
+                    privileged: true
                     envVariables:
                       SF_PAUSE: <+variable.sf_pause>
                       SF_TOOL: <+pipeline.variables.tool>
