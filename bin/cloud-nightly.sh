@@ -60,9 +60,15 @@ git_as() { # git with one token file, never on the command line
     git -c credential.helper= "$@"
 }
 # The trusted validator is dept-it's, as on every Mac (deploy.sh copies it from there), not this repo's copy.
-git_as "$tok/github-token" clone -q --depth 1 --filter=blob:none --sparse "https://github.com/$owner/dept-it.git" "$W/dept-it" \
-  && git -C "$W/dept-it" sparse-checkout set tools && cp "$W/dept-it/tools/validate-skills.mjs" "$bin/validate-skills.mjs" \
-  || { echo "trusted validator: dept-it not readable" >&2; exit 1; }
+node -e '
+const [file, repo, out] = process.argv.slice(1);
+const t = require("fs").readFileSync(file, "utf8").trim();
+fetch(`https://api.github.com/repos/${repo}/contents/tools/validate-skills.mjs?ref=main`,
+  { headers: { Authorization: `Bearer ${t}`, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28" } })
+  .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); require("fs").writeFileSync(out, await r.text()); })
+  .catch((e) => { console.error(`trusted validator: ${repo} not readable: ${e.message}`); process.exit(1); });
+' "$tok/github-token" "$owner/dept-it" "$bin/validate-skills.mjs" || exit 1
+echo "validator: dept-it main, sha256 $(sha256sum "$bin/validate-skills.mjs" | cut -c1-16)"
 drive=no
 if [ -n "${SF_DRIVE_SA:-}" ]; then
   # A Harness file secret may arrive as base64 of the file.
