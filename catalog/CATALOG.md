@@ -1,6 +1,6 @@
 # Skill catalog
 
-Built by sf_catalog on 2026-12-10T17:48:03.208Z: 72 skills in 6 repos. One row each in catalog.jsonl (this folder);
+Built by sf_catalog on 2026-12-10T17:53:43.039Z: 72 skills in 6 repos. One row each in catalog.jsonl (this folder);
 this page is for reading. Status: released (a department or factory repo), legacy (an old skill repo, read only).
 
 Not read this run (the read App has no access): IT-skills, Common-Skills, Manager-Skills, MKT-Content-Skills, MKT-Shopee-Skills, MKT-Tiktok-Skills.

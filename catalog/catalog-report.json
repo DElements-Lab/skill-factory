@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T17:48:03.208Z",
+  "date": "2026-12-10T17:53:43.039Z",
   "total": 72,
   "read": [
     "dept-hr-admin",
@@ -53,7 +53,7 @@
       "status": "released",
       "read": true,
       "skills": 2,
-      "commit": "93f92466cbf2e5f97a9b064336d4b4f87cc413b3"
+      "commit": "0f4dea894b9500e79b6a62ac25997bf1dc133e10"
     },
     "IT-skills": {
       "status": "legacy",
@@ -104,15 +104,15 @@
   "withCard": 72,
   "cards": {
     "mode": "model",
-    "reused": 0,
-    "asked": 72,
-    "made": 72,
+    "reused": 72,
+    "asked": 0,
+    "made": 0,
     "failed": [],
-    "calls": 4,
-    "model": "gemini-4-hydrogen",
-    "usd": 0.1589,
+    "calls": 0,
+    "model": null,
+    "usd": 0,
     "budgetUsd": 1,
-    "monthUsdBefore": 3.139,
+    "monthUsdBefore": 3.2979,
     "stoppedBy": null
   },
   "duplicates": 1,
@@ -161,8 +161,8 @@
         "edges": 7
       }
     },
-    "rebuilt": 72,
-    "reused": 0,
+    "rebuilt": 0,
+    "reused": 72,
     "removed": 0,
     "kept": 0,
     "dropped": 0
