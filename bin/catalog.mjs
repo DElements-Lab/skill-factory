@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   CATALOG_CARD_PROMPT, CATALOG_FILES, cardFields, cardPrompt, catalogCard, departmentOf, duplicatePairs, loadCatalogConfig,
-  neighboursOf, parseCards, provenanceOf, publicRow, readRows, renderMarkdown, skillsOfRepo, slugOf, versionOf,
+  neighboursOf, parseCards, provenanceOf, publicRow, readRows, renderMarkdown, skillsOfRepo, slugOf, supersede, versionOf,
 } from "../lib/catalog.mjs";
 import { buildGraph, checkCard, graphCounts, loadVocab, readGraph, writeGraph } from "../lib/graph.mjs";
 import { modelRunner } from "../lib/model.mjs";
@@ -166,7 +166,8 @@ export async function main(argv, { runner, now = new Date() } = {}) {
   }
   // Rows of repos of the config not read this run (no access, a failed clone): the earlier run's, unchanged.
   const prevRows = readRows(values.prev);
-  const carriedRows = prevRows.filter((r) => byRepo.has(r.repo) && !given.has(r.repo)).map((r) => ({ ...r, text: "" }));
+  const carriedRows = prevRows.filter((r) => byRepo.has(r.repo) && !given.has(r.repo))
+    .map(({ supersededBy, ...r }) => ({ ...r, status: byRepo.get(r.repo).status, text: "" })); // superseded again below if still a copy
   // The BA/PM review (bin/bapm-review.mjs, sf_nightly) of a file that did not change stays until the next review.
   const prevById = new Map(prevRows.map((r) => [r.id, r]));
   for (const r of rows) if (prevById.get(r.id)?.blob === r.blob) r.review = prevById.get(r.id).review ?? null;
@@ -200,6 +201,7 @@ export async function main(argv, { runner, now = new Date() } = {}) {
   const near = neighboursOf(all, vocab, cfg.neighbours);
   for (const r of all) r.neighbours = near.get(r.id);
   const duplicates = duplicatePairs(all);
+  supersede(all, duplicates);
 
   writeGraph(values.out, graph);
   const date = now.toISOString();
@@ -215,13 +217,14 @@ export async function main(argv, { runner, now = new Date() } = {}) {
     cards: { mode: values.cards, reused: rows.length - todo.length, asked: todo.length, made: made.made, failed: made.failed, calls: made.calls,
       model: made.model, usd: made.usd, budgetUsd: round(budget), monthUsdBefore: round(monthUsd), stoppedBy: made.stoppedBy },
     duplicates: duplicates.length,
+    superseded: all.filter((r) => r.status === "superseded").length,
     graph: { counts: graphCounts(graph, [...given]), rebuilt: stats.extracted, reused: stats.reused, removed: stats.removed, kept: stats.kept, dropped: stats.dropped },
   };
   writeFileSync(join(values.out, CATALOG_FILES.report), `${JSON.stringify(report, null, 2)}\n`);
   if (values.record && made.usd > 0) appendFileSync(join(values.state, "spend.jsonl"), `${JSON.stringify({ date, usd: made.usd, source: "sf_catalog" })}\n`);
 
   console.log(`catalog: ${all.length} skills from ${given.size} repos read${carried.length ? ` + ${carried.join(",")} carried over` : ""}; ` +
-    `${report.withCard} with a card (reused ${report.cards.reused}, made ${made.made}, ${made.usd} USD, ${made.calls} calls); ${duplicates.length} same-file or same-name pairs`);
+    `${report.withCard} with a card (reused ${report.cards.reused}, made ${made.made}, ${made.usd} USD, ${made.calls} calls); ${duplicates.length} same-file or same-name pairs, ${report.superseded} old copies superseded`);
   for (const [repo, c] of Object.entries(perRepo)) console.log(`  ${repo}: ${c.skills} skills, ${c.status}${c.read ? "" : ", not read"}`);
   for (const [d, n] of Object.entries(perDepartment)) console.log(`  department ${d}: ${n}`);
   for (const m of missing) console.log(`WARNING ${m}: not readable this run`);

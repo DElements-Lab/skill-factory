@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The BA/PM review step of sf_nightly (docs/skill-review.md, M2): reviews every row of the company catalog by the rule
 // criteria of config/review-criteria.json (0 USD) and writes the verdicts into the catalog itself: the `review` field of
-// catalog/catalog.jsonl, a review column and section in CATALOG.md, and catalog/review-report.json.
+// catalog/catalog.jsonl, a review column and section in CATALOG.md, catalog/review-report.json, and the pairs of
+// released skills to merge in catalog/merge-queue.json (sf_evolve, M5).
 // The SKILL.md texts are read from GitHub by the blob each row names (the exact version the catalog describes), the open
 // issues of each repo once; with no token, the criteria that need them are `unknown`.
 // Usage: node bin/bapm-review.mjs --catalog <dir> [--token <file>] [--config <factory.json>] [--criteria <json>]
@@ -11,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CATALOG_FILES, duplicatePairs, readRows, renderMarkdown } from "../lib/catalog.mjs";
-import { loadCriteria, REVIEW_REPORT, reviewCatalog } from "../lib/bapm.mjs";
+import { loadCriteria, MERGE_QUEUE, REVIEW_REPORT, reviewCatalog } from "../lib/bapm.mjs";
 import { readGraph } from "../lib/graph.mjs";
 import { loadRules } from "../lib/checks.mjs";
 
@@ -81,7 +82,7 @@ export async function main(argv, { fetchImpl = fetch, now = new Date() } = {}) {
   }
 
   const duplicates = duplicatePairs(rows);
-  const { rows: reviewed, report, lines } = reviewCatalog(rows, { criteria, now: at, texts, calls, issues, rules, duplicates });
+  const { rows: reviewed, report, lines, merge } = reviewCatalog(rows, { criteria, now: at, texts, calls, issues, rules, duplicates });
   report.unread = failures;
   const catReportFile = join(values.catalog, CATALOG_FILES.report);
   const cat = existsSync(catReportFile) ? JSON.parse(readFileSync(catReportFile, "utf8")) : {};
@@ -89,9 +90,16 @@ export async function main(argv, { fetchImpl = fetch, now = new Date() } = {}) {
   writeFileSync(join(values.catalog, CATALOG_FILES.markdown), renderMarkdown(reviewed, { date: cat.date ?? report.date, owner: factory.owner,
     departments: factory.departments, missing: cat.missing ?? [], carried: cat.carried ?? [], duplicates, reviewLines: lines }));
   writeFileSync(join(values.catalog, REVIEW_REPORT), `${JSON.stringify(report, null, 2)}\n`);
+  // Pairs found before keep their first date, so sf_evolve sees how long one has waited.
+  const queueFile = join(values.catalog, MERGE_QUEUE);
+  const before = existsSync(queueFile) ? JSON.parse(readFileSync(queueFile, "utf8")).merge ?? [] : [];
+  const since = new Map(before.map((m) => [`${m.a}|${m.b}`, m.since]));
+  writeFileSync(queueFile, `${JSON.stringify({ about: "Pairs of released skills for sf_evolve merge (M5); written by bin/bapm-review.mjs, nothing is removed here.",
+    merge: merge.map((m) => ({ ...m, since: since.get(`${m.a}|${m.b}`) ?? m.since })) }, null, 2)}\n`);
 
   console.log(`review: ${report.rows} skills, ${report.textsRead} texts read; ${report.verdicts.pass} pass, ${report.verdicts.warn} warn, ${report.verdicts.fail} fail`);
   for (const [id, c] of Object.entries(report.perCriterion)) console.log(`  ${id} (${c.gate}): ${c.pass} pass, ${c.fail} fail, ${c.unknown} unknown`);
+  console.log(`  merge queue for sf_evolve: ${merge.length}`);
   for (const p of report.duplicates) console.log(`  duplicate ${p.a} ~ ${p.b} (${p.why}): ${p.proposal}`);
   for (const f of failures.slice(0, 10)) console.log(`WARNING not read: ${f}`);
   return 0;

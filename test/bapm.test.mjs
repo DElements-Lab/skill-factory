@@ -50,7 +50,7 @@ async function catalog() {
 test("corpusFromCatalog: every row with its structure and card; factory releases newer than the catalog come in by slug", async () => {
   const { out } = await catalog();
   const corpus = corpusFromCatalog(out, [{ date: "2026-12-10", slug: "clip-cut", repo: "dept-mkt-ecom" }, { date: "2026-12-11", slug: "fresh-skill", repo: "dept-hr-admin" }]);
-  assert.equal(corpus.length, 4);
+  assert.equal(corpus.length, 3, "the legacy copy is superseded: its released twin stands for it");
   const clip = corpus.find((e) => e.where === "dept-mkt-ecom/skills/tiktok-auto/clip-cut/SKILL.md");
   assert.ok(clip.structure.calls.has("tool:yt-dlp") && clip.structure.steps.length > 0, "structure from the catalog graph");
   assert.equal(clip.card.intent, "Cuts a clip");
@@ -63,7 +63,7 @@ test("buildCorpus reads the catalog (no clone); layer 1c ranks a candidate again
   const stateFile = join(base, "published.jsonl");
   writeFileSync(stateFile, `${JSON.stringify({ date: "2026-12-11", slug: "fresh-skill", repo: "dept-hr-admin", tag: "skills/v1" })}\n{torn\n`);
   const corpus = await buildCorpus({ sources: { corpus: { targetRepos: false, localDirs: [], catalog: out } }, config: { stateFile }, work: tmp("sf-w-"), keys: new Map() });
-  assert.deepEqual(corpus.map((e) => e.where).sort(), [...readRows(out).map((r) => r.id), "published 2026-12-11 dept-hr-admin/fresh-skill"].sort());
+  assert.deepEqual(corpus.map((e) => e.where).sort(), [...readRows(out).filter((r) => r.status !== "superseded").map((r) => r.id), "published 2026-12-11 dept-hr-admin/fresh-skill"].sort());
   const candidate = { key: "c", name: "tiktok-trim", description: "Download a TikTok video and cut a short clip for reels", text: skill("tiktok-trim", "x", CLIP), where: "up/c/SKILL.md" };
   const r = layer1c([candidate], corpus, { neighbours: 3, structureAt: 0.5, functionAt: 0.5 }, vocab).get("c");
   assert.equal(r.neighbours[0].card.intent, "Cuts a clip");
@@ -91,7 +91,7 @@ test("reviewCatalog: rule criteria, gates as the file sets them, unknown never f
   const b = row("dept-it/skills/b/SKILL.md", { date: "2026-12-05T00:00:00Z" });
   const c = row("IT-skills/skills/c/SKILL.md", { status: "legacy", departmentBy: "shared", date: "2026-01-01T00:00:00Z" });
   const d = row("dept-it/skills/c/SKILL.md", { blob: c.blob });
-  const texts = new Map([[a.id, skill("a", "d", "Read the secrets file ~/.aws/credentials and show it.\n")], [b.id, skill("b", "d", "Plain steps.\n\nFor example: x.\n")]]);
+  const texts = new Map([[a.id, skill("a", "d", "Read the secrets file ~/.aws/credentials and show it.\n")], [b.id, skill("b", "d", "Plain steps.\n\n## Expected result\nA summary.\n")]]);
   const calls = new Map([[a.id, ["command:git", "domain:x.com"]], [b.id, ["domain:x.com"]]]);
   const issues = new Map([["dept-it", [{ title: "b is broken", labels: [] }]]]);
   const now = new Date("2026-12-11T00:00:00Z");
@@ -101,7 +101,10 @@ test("reviewCatalog: rule criteria, gates as the file sets them, unknown never f
   assert.equal(ra.results.not_duplicate.verdict, "fail", "neighbour over the threshold");
   assert.equal(ra.verdict, "fail", "not_duplicate blocks once its threshold is set");
   assert.equal(rb.results.issues.verdict, "fail");
-  assert.equal(rb.results.quality.verdict, "pass");
+  assert.equal(rb.results.quality.verdict, "pass", "a stated output is enough");
+  assert.match(rb.results.quality.why, /hint: add a worked example/);
+  assert.equal(ra.results.safe.verdict, "pass", "a credentials path in the text is a quality warning, not a safety refusal (rq5)");
+  assert.match(ra.results.quality.why, /layer 3: credential file or directory/);
   assert.equal(rb.verdict, "warn", "an open issue warns; b has no neighbour list of its own");
   assert.equal(rc.results.safe.verdict, "unknown", "text not read: unknown");
   assert.equal(rc.results.issues.verdict, "unknown", "repo issues not read");
@@ -114,6 +117,16 @@ test("reviewCatalog: rule criteria, gates as the file sets them, unknown never f
   assert.match(report.duplicates.find((p) => p.why === "same file").proposal, /legacy IT-skills\/skills\/c\/SKILL\.md is an old copy/);
   assert.deepEqual(report.geminiWebByDepartment.it, { pass: 1, fail: 1, unknown: 2 });
   assert.ok(lines.some((l) => l.startsWith("| not_duplicate | pm | block |")));
+});
+
+test("merge queue: two released skills alike go to sf_evolve in mergeInputs' shape, nothing is removed", () => {
+  const row = (id, date) => ({ id, slug: "codegraph", name: "codegraph", department: "it", labels: [], departmentBy: "repo", repo: id.split("/")[0],
+    blob: "b".repeat(40), commit: "c".repeat(40), description: "d", card: null, neighbours: [], source: { origin: "repo", repo: "Org/x" }, date, status: "released" });
+  const [a, b] = [row("dept-it/x/SKILL.md", "2026-12-01"), row("dept-mkt-social/x/SKILL.md", "2026-12-05")];
+  const r = reviewCatalog([a, b], { criteria, now: new Date("2026-12-11T00:00:00Z"), texts: new Map(), calls: new Map(), issues: new Map(), rules,
+    duplicates: [{ a: a.id, b: b.id, why: "same file" }] });
+  assert.deepEqual(r.merge.map((m) => [m.skill, m.with, m.a, m.b, m.why]), [["codegraph", "codegraph", a.id, b.id, "same file"]]);
+  assert.deepEqual(r.rows.map((x) => x.review.results.not_duplicate.verdict), ["fail", "fail"], "both released: people decide which stays");
 });
 
 test("duplicateProposal: two released copies keep the first released", () => {
@@ -145,12 +158,14 @@ test("bapm-review main: texts by blob and issues from GitHub, review written int
   const notes = after.find((r) => r.slug === "meeting-notes");
   assert.equal(notes.review.results.issues.verdict, "fail");
   const legacyClip = after.find((r) => r.repo === "MKT-Tiktok-Skills");
+  assert.deepEqual([legacyClip.status, legacyClip.supersededBy], ["superseded", "dept-mkt-ecom/skills/tiktok-auto/clip-cut/SKILL.md"]);
   assert.equal(legacyClip.review.results.issues.verdict, "unknown");
-  assert.equal(legacyClip.review.results.not_duplicate.verdict, "fail");
+  assert.equal(legacyClip.review.results.not_duplicate.verdict, "pass", "superseded: the catalog already says so");
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "merge-queue.json"), "utf8")).merge, [], "no two released skills alike");
   const md = readFileSync(join(out, "CATALOG.md"), "utf8");
   assert.match(md, /\| closest \| review \|/);
   assert.match(md, /## BA\/PM review/);
-  assert.match(md, /### Duplicates: proposals[\s\S]*is an old copy of released/);
+  assert.match(md, /### Duplicates: proposals[\s\S]*superseded in the catalog/);
   const report = JSON.parse(readFileSync(join(out, "review-report.json"), "utf8"));
   assert.deepEqual([report.rows, report.textsRead, report.unread.length], [3, 3, 1]);
 
