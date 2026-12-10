@@ -90,7 +90,7 @@ test("a member can inspect the pinned base and approve an append-only personal u
   const [base] = zipEntries(Buffer.from(await response.arrayBuffer()), { match: /.*/, maxBytes: 64 * 1024 });
   const skillText = base.data.toString("utf8");
   const baseSha256 = sha256(base.data);
-  const catalog = [{ id: "studio-glb", name: one.name, revision: "v1", trigger: one.trigger, outcome: one.outcome,
+  const catalog = [{ id: " studio-glb ", name: one.name, revision: "v1", trigger: one.trigger, outcome: one.outcome,
     capabilities: one.requiredCapabilities, rules: one.requiredRules, base: { skillText, sha256: baseSha256 } }];
   const { post } = await portal(t, { catalog });
   const { handle, plan, updateBases } = await (await post("/api/plan", fixture)).json();

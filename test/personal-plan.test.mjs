@@ -228,3 +228,14 @@ test("normalized source digests must be exact lowercase SHA-256 strings", () => 
   input.sources[0].sourceDigest = valid;
   assert.equal(planPersonalSkills(input).counts.Create, 1);
 });
+
+test("a matching catalog skill with an extra action or capability cannot be reused as scoped", () => {
+  for (const field of ["rules", "capabilities"]) {
+    const input = fixture();
+    input.catalog[0][field].push("unrequested-extra");
+    input.request.capabilities.push("unrequested-extra");
+    const plan = planPersonalSkills(input);
+    assert.equal(candidate(plan, preview).disposition, "Blocked");
+    assert.equal(plan.counts.Reuse, 0);
+  }
+});

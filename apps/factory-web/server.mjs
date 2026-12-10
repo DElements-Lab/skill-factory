@@ -103,7 +103,7 @@ export function createLocalPortal({ catalog = [] } = {}) {
         const updateBases = {};
         for (const row of plan.candidates) {
           if (row.disposition !== "Update" || !row.catalogTarget?.baseSha256) continue;
-          const entry = catalog.find((item) => item.id === row.catalogTarget.id);
+          const entry = catalog.find((item) => item.id.trim() === row.catalogTarget.id);
           if (entry?.base?.sha256 === row.catalogTarget.baseSha256) updateBases[row.id] = entry.base.skillText;
         }
         sendJson(res, 200, { handle, plan, updateBases });
