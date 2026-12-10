@@ -3,7 +3,9 @@
 // infra/ (every value tied to one account is in infra/account.json), this script reads what the account has and makes
 // it match. Running it again changes nothing. --dry-run prints the plan and writes nothing.
 // Secrets: only their names are checked. Values are typed by the user in Harness; this script never reads or prints one.
-// Usage: node bin/infra.mjs [--dry-run] [--only harness|github] [--account infra/account.json]
+// Usage: node bin/infra.mjs [--dry-run] [--only harness|github|targets] [--account infra/account.json]
+//   targets (only with --only): rulesets of the target repositories, from infra/rulesets.json; not part of a plain run,
+//   so a run without --only never writes to another repository.
 //   Harness API key: $HARNESS_API_KEY, else the file named by $HARNESS_API_KEY_FILE, else harness.apiKeyFile of the
 //   account file; a key file inside the repository is refused. GitHub: gh, logged in with admin rights on the repo.
 // Exit: 0 in sync or applied · 1 error · 2 missing key or bad config · 3 done, but steps only the user can do remain.
@@ -359,9 +361,14 @@ export async function syncGithub(ctx, spec, account) {
     }
   }
 
-  const list = call("GET", `${base}/rulesets`, undefined, "rulesets");
-  for (const rs of spec.rulesets) {
-    const what = `ruleset ${rs.name}`;
+  syncRulesets(ctx, base, spec.rulesets, call);
+}
+
+/** Rulesets of one repository, matched by name; rulesets with other names are left alone. */
+function syncRulesets(ctx, base, rulesets, call, label = "") {
+  const list = call("GET", `${base}/rulesets`, undefined, `${label}rulesets`);
+  for (const rs of rulesets) {
+    const what = `${label}ruleset ${rs.name}`;
     const found = list.find((x) => x.name === rs.name && (x.source_type ?? "Repository") === "Repository");
     if (!found) {
       ctx.change("+", what);
@@ -377,13 +384,42 @@ export async function syncGithub(ctx, spec, account) {
   }
 }
 
+/** infra/rulesets.json for one repository: its pathSet in place of "@block", the shared exceptions in place of "@allow". */
+export function targetRulesets(spec, repo) {
+  const set = spec.pathSets?.[spec.repos?.[repo]];
+  if (!Array.isArray(set) || !set.length) throw new ConfigError(`rulesets: ${repo} names no pathSet`);
+  const fill = (v) => (v === "@block" ? [...set] : v === "@allow" ? [...(spec.allowPaths ?? [])]
+    : Array.isArray(v) ? v.map(fill) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);
+  return spec.rulesets.map(fill);
+}
+
+/** Rulesets of the factory's target repositories (SKILL-FACTORY.md §7). A repository gh cannot see is the user's step. */
+export async function syncTargets(ctx, spec, account) {
+  for (const repo of Object.keys(spec.repos ?? {})) {
+    if (!GH_NAME_RE.test(repo) || /^\.\.?$/.test(repo)) throw new ConfigError(`rulesets: bad repository name ${repo}`);
+    const base = `repos/${account.github.owner}/${repo}`;
+    const r = ctx.gh("GET", base);
+    if (r.status === 404) {
+      ctx.user(`create ${account.github.owner}/${repo} (or give gh admin rights on it)`);
+      continue;
+    }
+    if (r.status !== 200) throw failed(`${repo}: read`, r);
+    const call = (method, path, body, what) => {
+      const res = ctx.gh(method, path, body);
+      if (res.status !== 200) throw failed(`${what}: ${method}`, res);
+      return res.json;
+    };
+    syncRulesets(ctx, base, targetRulesets(spec, repo), call, `${repo} `);
+  }
+}
+
 /** The whole run; returns the exit code. */
 export async function run({ argv = process.argv.slice(2), env = process.env, fetch: f = fetch, gh = ghClient(), log = console.log, root = ROOT } = {}) {
   const { values } = parseArgs({ args: argv, options: { "dry-run": { type: "boolean", default: false },
     only: { type: "string" }, account: { type: "string", default: "infra/account.json" } } });
   const readJson = (p) => JSON.parse(readFileSync(resolve(root, p), "utf8"));
   try {
-    if (values.only && !["harness", "github"].includes(values.only)) throw new ConfigError("--only: harness or github");
+    if (values.only && !["harness", "github", "targets"].includes(values.only)) throw new ConfigError("--only: harness, github or targets");
     const account = readJson(values.account);
     checkAccount(account);
     const parts = values.only ? [values.only] : ["harness", "github"];
@@ -398,6 +434,10 @@ export async function run({ argv = process.argv.slice(2), env = process.env, fet
     if (parts.includes("github")) {
       log(`github ${account.github.owner}/${account.github.repo}`);
       await syncGithub(ctx, render(readJson("infra/github.json"), account), account);
+    }
+    if (parts.includes("targets")) {
+      log(`targets ${account.github.owner}: rulesets of the target repositories`);
+      await syncTargets(ctx, render(readJson("infra/rulesets.json"), account), account);
     }
     log(`${ctx.dry ? "dry run: " : ""}${ctx.changes} change(s)${ctx.dry ? " planned" : " made"}, ${ctx.userSteps} user step(s)`);
     return ctx.userSteps ? 3 : 0;

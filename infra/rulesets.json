@@ -1,0 +1,59 @@
+{
+  "_about": "Rulesets of the factory's target repositories (SKILL-FACTORY.md §7), applied by node bin/infra.mjs --only targets. Each repo names a pathSet: the paths its push ruleset blocks (fnmatch: * stops at /, so a tree is <dir>/**/*). \"@block\" and \"@allow\" in the templates become that repo's lists. Rulesets are matched by name: others on the repo are left alone. ${a.b} comes from infra/account.json. Repository admins bypass every ruleset here except tags-immutable and default-branch-protect; the publishing App bypasses only skills-tag-create.",
+  "pathSets": {
+    "it": ["programs/**/*", "tools/**/*", ".harness/**/*", ".github/**/*", "assignments.conf"],
+    "dept": ["tools/**/*", ".harness/**/*", ".github/**/*", "agents/**/*", "*/programs/**/*", "assignments.conf"]
+  },
+  "allowPaths": ["*/programs/auto-*/**/*"],
+  "repos": {
+    "dept-it": "it",
+    "dept-mkt-ecom": "dept",
+    "dept-mkt-social": "dept",
+    "dept-hr-admin": "dept",
+    "dept-production": "dept"
+  },
+  "rulesets": [
+    {
+      "name": "sf-push-paths",
+      "target": "push",
+      "enforcement": "active",
+      "bypass_actors": [{ "actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always" }],
+      "rules": [{ "type": "file_path_restriction", "parameters": { "restricted_file_paths": "@block", "ignored_file_paths": "@allow" } }]
+    },
+    {
+      "name": "skills-tag-create",
+      "target": "tag",
+      "enforcement": "active",
+      "conditions": { "ref_name": { "include": ["refs/tags/skills/v*"], "exclude": [] } },
+      "bypass_actors": [
+        { "actor_type": "Integration", "actor_id": "${github.publishAppId|num}", "bypass_mode": "always" },
+        { "actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always" }
+      ],
+      "rules": [{ "type": "creation" }]
+    },
+    {
+      "name": "tags-immutable",
+      "target": "tag",
+      "enforcement": "active",
+      "conditions": { "ref_name": { "include": ["~ALL"], "exclude": [] } },
+      "bypass_actors": [],
+      "rules": [{ "type": "update", "parameters": { "update_allows_fetch_and_merge": false } }, { "type": "deletion" }]
+    },
+    {
+      "name": "tags-other-create",
+      "target": "tag",
+      "enforcement": "active",
+      "conditions": { "ref_name": { "include": ["~ALL"], "exclude": ["refs/tags/skills/v*"] } },
+      "bypass_actors": [{ "actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always" }],
+      "rules": [{ "type": "creation" }]
+    },
+    {
+      "name": "default-branch-protect",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+      "bypass_actors": [],
+      "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }]
+    }
+  ]
+}
