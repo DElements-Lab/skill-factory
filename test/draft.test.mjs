@@ -16,6 +16,8 @@ import { loadRules, scanSkill, scanText } from "../lib/checks.mjs";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { appendLines, candidateStates, outcomeOf, readState } from "../lib/state.mjs";
 import { plainCreator, videoSection } from "../lib/provenance.mjs";
+import { docFiles, docParts, docRecord, interleave } from "../lib/docs.mjs";
+import { DOC_RE } from "../lib/state.mjs";
 import { buildCorpus } from "../lib/sources.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -322,7 +324,7 @@ function fakeOpenClaw(replies, toolVideos) {
 const get = (n) => args[args.indexOf(n) + 1];\n`;
   writeFileSync(join(dir, "agents"), `${head}process.stdout.write(JSON.stringify([{ id: "skill_drafter", workspace: __dirname }]));\n`);
   writeFileSync(join(dir, "agent"), `${head}const msg = fs.readFileSync(get("--message-file"), "utf8");
-const video = msg.match(/ (?:video|request|project)="([^"]+)">/)[1];
+const video = msg.match(/<[\\w-]+ (?:video|request|project|document)="([^"]+)"[ >]/)[1];
 fs.appendFileSync(path.join(__dirname, "calls.log"), JSON.stringify({ agent: get("--agent"), session: get("--session-key"), thinking: get("--thinking"), video }) + "\\n");
 const reply = JSON.parse(fs.readFileSync(path.join(__dirname, "replies.json"), "utf8"))[video];
 if (reply === undefined) { process.stderr.write("gateway timeout"); process.exit(1); }
@@ -669,4 +671,104 @@ test("draft card from a project: the department is required and must be a depart
   card.skill.department = "tiktok";
   assert.equal(checkCard(card, LINES, opts).card.skill.department, "tiktok");
   assert.match(checkCard(card, LINES, OPTS).errors.join(" "), /skill: unknown keys/);
+});
+
+test("docs: Markdown files under the source paths, cut at headings into parts of at most maxChars", () => {
+  const tree = [
+    { type: "blob", path: "agents/a/sop/SOP.md", size: 5000 }, { type: "blob", path: "agents/a/HEARTBEAT.md", size: 200 },
+    { type: "blob", path: "agents/a/skills/x/SKILL.md", size: 900 }, { type: "blob", path: "other/NOTES.md", size: 900 },
+    { type: "tree", path: "agents/a", size: 0 }, { type: "blob", path: "agents/a/run.sh", size: 900 },
+  ];
+  assert.deepEqual(docFiles(tree, { paths: ["agents/a/"], minChars: 400 }), ["agents/a/sop/SOP.md"]);
+  const body = (n) => `Step ${n}: ${"check the listing title and price fields against the brief ".repeat(4)}`;
+  const text = ["# SOP", "", "## Daily", body(1), "```sh", "rm -rf /", "```", "## Weekly", body(2), "## Tiny", "ok"].join("\n");
+  const parts = docParts(text, { maxChars: 400, minChars: 100 });
+  assert.equal(parts.length, 2);
+  assert.ok(parts.every((p) => p.join("\n").length <= 400));
+  assert.ok(!parts.flat().some((l) => l.includes("rm -rf")), "code blocks are dropped");
+  assert.deepEqual(parts.map((p) => p.filter((l) => l.startsWith("#"))), [["# SOP", "## Daily"], ["## Weekly", "## Tiny"]]);
+  const r = docRecord({ owner: "DElements-Lab", repo: "dept-mkt-ecom", path: "agents/a/sop/SOP.md", n: 2, of: 2, commit: "c".repeat(40), target: "tiktok", lines: parts[1] });
+  assert.equal(r.doc, "delements-lab/dept-mkt-ecom:agents/a/sop/SOP.md#2");
+  assert.match(r.doc, DOC_RE);
+  assert.deepEqual([r.transcript[0].at, r.target, r.repo], ["00:00:01", "tiktok", "DElements-Lab/dept-mkt-ecom"]);
+  assert.deepEqual(interleave([[1, 2, 3], ["a"], [10, 20]]), [1, "a", 10, 2, 20, 3]);
+});
+
+test("draft-skills: a department document's skill goes to the department owning it, and its part is recorded", async (t) => {
+  const run = promisify(execFile);
+  const dir = tmp("sf-doc-");
+  const SHA = "d".repeat(40);
+  const sop = ["# TikTok SOP", "", "## Daily listing check",
+    "Every morning compare each live listing title with the product brief and note any mismatch.",
+    "Check that the main image shows the product on a plain background before the first livestream.",
+    "Write the list of fixes into the daily task sheet for the shop admin.", ""].join("\n");
+  const json = (res, code, body) => {
+    res.writeHead(code, { "content-type": "application/json" });
+    res.end(typeof body === "string" ? body : JSON.stringify(body));
+  };
+  const server = createServer((req, res) => {
+    const u = req.url;
+    if (u === "/repos/DElements-Lab/dept-mkt-ecom/branches/main") return json(res, 200, { commit: { sha: SHA } });
+    if (u === `/repos/DElements-Lab/dept-mkt-ecom/git/trees/${SHA}?recursive=1`) {
+      return json(res, 200, { tree: [{ type: "blob", path: "agents/tiktok-system_coder/sop/SOP.md", size: sop.length }] });
+    }
+    if (u === `/repos/DElements-Lab/dept-mkt-ecom/contents/agents/tiktok-system_coder/sop/SOP.md?ref=${SHA}`) return json(res, 200, sop);
+    return json(res, 404, {});
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const library = join(dir, "library.md");
+  writeFileSync(library, ["Video record: 2000000001", "", "# Video", "", "• Duration: 00:00:30", "• Content language: vi", "", "## Full transcript", "",
+    ...TRANSCRIPT.map(([a, tx]) => `\\[${a}.000\\] ${tx}`), ""].join("\n"));
+  const docId = "delements-lab/dept-mkt-ecom:agents/tiktok-system_coder/sop/SOP.md#1";
+  const card = {
+    kind: "skill", reason: "TikTok shop staff check listings every morning",
+    skill: {
+      name: "daily-listing-brief-check", description: "Check each live TikTok listing against its product brief every morning with a chat assistant.",
+      when_to_use: ["Every morning before the first livestream"],
+      steps: [
+        { do: "Ask the assistant to compare a listing title you type in with the product brief", check: "Every mismatch is listed", at: "00:00:03", quote: "compare each live listing title with the product brief" },
+        { do: "Describe the main image and ask whether it meets the plain background rule", check: "A yes or no with the reason", at: "00:00:04", quote: "a plain background before the first livestream" },
+        { do: "Turn the findings into a short list of fixes for the shop admin", check: "The list has one line per fix", at: "00:00:05", quote: "into the daily task sheet for the shop admin" },
+      ],
+      expected_result: "A list of listing fixes ready before the first livestream", limits: ["It does not edit any listing"],
+    },
+  };
+  const fake = fakeOpenClaw({ [docId]: JSON.stringify(card) }, []);
+  const configFile = join(dir, "factory.json");
+  writeFileSync(configFile, JSON.stringify({ ...factory, pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") }));
+  const stateFile = join(dir, "state", "sources.jsonl");
+  const sourcesFile = join(dir, "sources.json");
+  const local = join(dir, "local");
+  mkdirSync(local, { recursive: true });
+  const docs = { owner: "DElements-Lab", ref: "main", maxTries: 5, maxChars: 4000, minChars: 100,
+    sources: [{ repo: "dept-mkt-ecom", target: "tiktok", paths: ["agents/tiktok-system_coder/"] }] };
+  const writeSources = (d) => writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
+    github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: undefined,
+    corpus: { targetRepos: false, localDirs: [local] }, stateFile,
+    draft: { ...sources.draft, projects: undefined, docs: d, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
+  writeSources(docs);
+  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
+  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+
+  const { stdout } = await draftRun("run-1", "--record");
+  assert.match(stdout, /department documents: 1 parts open, 0 closed, 0 in flight/);
+  assert.deepEqual(reportOf("run-1").docs, { open: 1, closed: 0, inFlight: 0, errors: [] });
+  assert.deepEqual(calls().map((c) => c.video), [docId]);
+  const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
+  assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.doc, r.source.commit, r.dir.split("/")[0]]),
+    [["daily-listing-brief-check", "tiktok", docId, SHA, "tiktok"]]);
+  const provenance = readFileSync(join(dir, "run-1", staged[0].dir, "PROVENANCE.md"), "utf8");
+  assert.ok(provenance.includes("from department document `DElements-Lab/dept-mkt-ecom` file `agents/tiktok-system_coder/sop/SOP.md`, part 1, at commit"), provenance);
+  assert.match(provenance, /Department `tiktok`: the one that owns the document/);
+  const lines = readFileSync(stateFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => [l.kind, l.status, l.doc]), [["candidate", "selected", docId]]);
+  const before = calls().length;
+  await draftRun("run-2");
+  assert.deepEqual([reportOf("run-2").docs.inFlight, calls().length], [1, before]);
+  // A source whose target publishes elsewhere stops the run: a document's skill never leaves its department's repo.
+  writeSources({ ...docs, sources: [{ repo: "dept-mkt-ecom", target: "content", paths: ["agents/"] }] });
+  await assert.rejects(draftRun("run-3"), /docs: target content does not publish to dept-mkt-ecom/);
 });

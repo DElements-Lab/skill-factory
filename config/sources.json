@@ -36,6 +36,14 @@
     "thinking": "off",
     "prompt": "prompts/drafter.md",
     "maxPerRun": 5,
+    "docs": { "owner": "DElements-Lab", "ref": "main", "maxTries": 40, "maxChars": 12000, "minChars": 400,
+      "sources": [
+        { "repo": "dept-mkt-ecom", "target": "tiktok", "paths": ["agents/tiktok-system_coder/", "tiktok/"] },
+        { "repo": "dept-mkt-ecom", "target": "shopee", "paths": ["agents/shopee-shopee/", "shopee/"] },
+        { "repo": "dept-mkt-social", "target": "content", "paths": ["agents/content-system_coder/", "programs/fashion-mags/", "meta/", "tiktok/", "youtube/"] },
+        { "repo": "dept-hr-admin", "target": "hr", "paths": ["sow/", "teams/", "knowledge/"] },
+        { "repo": "dept-production", "target": "production", "paths": ["sow/", "teams/", "knowledge/"] }
+      ] },
     "projects": { "github": "DElements-Lab/github-skill-audit", "path": "data/audit.json", "ref": "codex/github-skill-audit",
       "tiers": ["adopt", "pilot"], "maxTries": 3, "maxReadmeChars": 16000, "maxAgeDays": 10 },
     "maxTranscriptChars": 24000,
