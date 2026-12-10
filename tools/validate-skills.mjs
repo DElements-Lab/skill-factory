@@ -132,6 +132,7 @@ for (const s of skills) {
   else bySlug.set(s.slug, s);
 }
 const groups = new Set(skills.map((s) => s.group).filter(Boolean));
+const AUTO_GROUP_RE = /^[a-z0-9][a-z0-9-]{0,58}-auto$/;
 
 for (const { slug, path } of skills) {
   const dir = join(root, path);
@@ -219,6 +220,9 @@ else {
     if (target === "*") picked = skills;
     else if (bySlug.has(target)) picked = [bySlug.get(target)];
     else if (groups.has(target)) picked = skills.filter((s) => s.group === target);
+    // A skill factory's "<name>-auto" group is assigned before its first skill lands (the publishing App may not write
+    // this file), so an empty one installs nothing instead of failing; any other unknown target is still a typo.
+    else if (AUTO_GROUP_RE.test(target)) picked = [];
     else return fail(where, `unknown skill or group "${target}"`);
     for (const s of picked) plan.set(`${agent} ${s.slug}`, s.path);
   });
