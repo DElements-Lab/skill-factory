@@ -1,0 +1,26 @@
+{
+  "name": "auto-tiktok-caption-stats",
+  "version": "0.1.0",
+  "entry": "bin/stats.mjs",
+  "runtime": "node",
+  "files": {
+    "bin/stats.mjs": "592fbd8c287ab01a18f4942af6fdc31cd20888ebdb3678df09eb099e0d4b711f",
+    "bin/caption.mjs": "d1d2baeb391aab7a7b55b1c4b97f8f5c1a7a2f2ca11e6d97f2e3124156436e3c",
+    "test/caption.test.mjs": "e01dda3b01e75a9ea4aa1ca2aa268f32f423d7707ee6b8c9a54bc6e0b80c467d",
+    "sample/caption.txt": "e751946997bfed7841d6cf7e8e6d6ac34a03e91c64c9af7006909bab93f166f7",
+    "sample/expected.txt": "a9f189e389c95eb29c09aa33f2aafe2cf99db8a9f24021c973fa09e3b6feffd5"
+  },
+  "licence": "MIT",
+  "derived_from": null,
+  "issue": 55,
+  "skill": "auto-tiktok-caption-stats",
+  "tests": [
+    "test/caption.test.mjs"
+  ],
+  "sample": {
+    "args": [
+      "sample/caption.txt"
+    ],
+    "expect": "sample/expected.txt"
+  }
+}

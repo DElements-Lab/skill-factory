@@ -1,0 +1,4 @@
+characters 52
+hashtags 3: #aothun #thoitrang #AoThun
+mentions 1: @delements
+repeated hashtags #aothun
