@@ -11,7 +11,9 @@
     "repo": "skill-factory",
     "appId": "6092486",
     "installationId": "189901352",
-    "publishAppId": ""
+    "publishAppId": "6144985",
+    "readAppId": "6145033",
+    "readExtraRepos": ["github-skill-audit"]
   },
   "connectors": {
     "github": "gh_skill_factory",
