@@ -126,7 +126,7 @@ function main(argv) {
       pauseFile: join(home, ".config/skill-factory/PAUSE") };
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
       select: { ...sources.select, maxPerRun: nightly.candidatesPerRun },
-      draft: { ...sources.draft, maxPerRun: nightly.draftsPerRun },
+      draft: { ...sources.draft, maxPerRun: nightly.draftsPerRun, ...(nightly.draftVideos === false ? { videos: false } : {}) },
       corpus: { ...sources.corpus, localDirs: [] } };
     writeFileSync(join(v.out, "factory.json"), `${JSON.stringify(runConfig, null, 2)}\n`);
     writeFileSync(join(v.out, "sources.json"), `${JSON.stringify(runSources, null, 2)}\n`);
