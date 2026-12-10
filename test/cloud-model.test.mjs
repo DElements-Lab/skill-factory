@@ -51,9 +51,12 @@ const message = (text) => {
 
 test("config models: the shipped block loads; a plain-http endpoint, a bad model name or a wild limit stops the run", () => {
   const c = loadModelConfig(MODELS);
-  // The user's choice of 09/12 (OpenAI out of credit): Gemini API, gemini-4-neon for every role.
+  // Gemini API (user's choice of 09/12); one model per role as in docs/agent-models.md: the drafter is a different
+  // model from the reviewer, and every role has an effort so the sandbox does not think at the API default.
   assert.deepEqual([c.api, new URL(c.endpoint).host], ["gemini-chat", "generativelanguage.googleapis.com"]);
-  assert.deepEqual(c.roles, { drafter: "gemini-4-neon", reviewer: "gemini-4-neon", sandbox: "gemini-4-neon" });
+  assert.deepEqual(c.roles, { drafter: "gemini-4-hydrogen", reviewer: "gemini-4-neon", sandbox: "gemini-4-hydrogen" });
+  assert.deepEqual(c.efforts, { drafter: "medium", reviewer: "medium", sandbox: "low" });
+  assert.notEqual(c.roles.drafter, c.roles.reviewer, "the reviewer is a different model from the drafter (plan §12 Q16b)");
   assert.equal(loadModelConfig({ ...MODELS, api: "openai-responses", endpoint: "https://api.openai.com/v1/responses" }).api, "openai-responses");
   assert.equal(c.keyEnv, "SF_MODEL_KEY");
   assert.equal(loadModelConfig(DASHSCOPE).api, "openai-chat");
@@ -387,7 +390,7 @@ test("probe-model: the sandbox reads the note in its skill folder and its tool c
   const signed = await run([(req) => gReply({ content: null, tool_calls: [read(req, { extra_content: { google: { thought_signature: "sig-c1" } } })] }), answer]);
   assert.equal(signed.code, 0, signed.lines.join("\n"));
   assert.equal(signed.lines[2], 'ok    sandbox  reply "LANTERN", 1 tool call(s), 2 request(s); thought signature on 1 of 1 tool call(s) sent back');
-  assert.equal(signed.lines.at(-1), "  sandbox  gemini-4-neon served gemini-4-neon; stop tool_calls, stop; 2 request(s), tokens in 24, out 10");
+  assert.equal(signed.lines.at(-1), `  sandbox  ${MODELS.sandbox} served gemini-4-neon; stop tool_calls, stop; 2 request(s), tokens in 24, out 10`);
   assert.deepEqual(signed.requests.map((r) => Boolean(r.body.tools)), [false, false, true, true]);
   assert.ok(signed.lines.every((l) => !l.includes("sig-c1") && !l.includes(KEY)));
 
