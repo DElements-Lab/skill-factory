@@ -51,7 +51,7 @@ function github(grant = {}) {
     if (url.endsWith("/installation")) return grant.installation ?? json(200, { id: 42 });
     if (init.method === "DELETE") return grant.revoke ? grant.revoke() : { ok: true, status: 204, text: async () => "" };
     const asked = JSON.parse(init.body);
-    return json(201, { token: TOKEN, expires_at: "2027-01-15T03:00:00Z", repository_selection: Object.hasOwn(grant, "repository_selection") ? grant.repository_selection : "selected",
+    return json(201, { token: grant.token ?? TOKEN, expires_at: "2027-01-15T03:00:00Z", repository_selection: Object.hasOwn(grant, "repository_selection") ? grant.repository_selection : "selected",
       permissions: grant.permissions ?? { ...asked.permissions, metadata: "read" },
       repositories: (grant.repositories ?? asked.repositories).map((name) => ({ name })) });
   };
@@ -89,8 +89,18 @@ test("installation token: more than asked is refused, not passed on; a missing i
   await assert.rejects(exchange(github({ repository_selection: "all" }).fetch), /repository_selection: asked selected, granted all/);
   await assert.rejects(exchange(github({ repository_selection: undefined }).fetch), /repository_selection: asked selected, granted none/);
   await assert.rejects(exchange(github({ installation: json(404, { message: "Not Found" }) }).fetch), /installation: HTTP 404 Not Found/);
-  const noToken = async (url) => (url.endsWith("/installation") ? json(200, { id: 42 }) : json(201, { token: "not-a-token" }));
-  await assert.rejects(exchange(noToken), /no installation token/);
+  const reply = (token) => async (url, init) => (url.endsWith("/installation") ? json(200, { id: 42 })
+    : init.method === "DELETE" ? json(204, {}) : json(201, { token, repository_selection: "selected" }));
+  await assert.rejects(exchange(reply(undefined)), /no installation token: no token \(absent\)/);
+  // An odd token is refused and revoked; the error tells its shape, never its characters.
+  const odd = `xyz_${"Q".repeat(30)}-.`;
+  const seen = [];
+  await assert.rejects(exchange(async (u, i) => { seen.push(i.method); return reply(odd)(u, i); }),
+    (err) => /unexpected installation token: token of 36 characters, prefix other, other characters: - \./.test(err.message) && !err.message.includes("QQQQ"));
+  assert.deepEqual(seen, ["GET", "POST", "DELETE"]);
+  // A longer token in the ghs_ form, with characters beyond [A-Za-z0-9_], is a token.
+  const long = github({ token: `ghs_${"a1-B.".repeat(100)}` });
+  assert.equal((await exchange(long.fetch)).token.length, 504);
   const { fetch, requests } = github();
   await assert.rejects(exchange(fetch, { repositories: ["owner/repo"] }), /without the owner/);
   await assert.rejects(exchange(fetch, { repositories: [".."] }), /without the owner/);
