@@ -69,6 +69,13 @@ test("plan writes the run's configs on the state files; account appends spend an
   const sc = JSON.parse(readFileSync(join(w, "cfg/sources.json"), "utf8"));
   assert.deepEqual([fc.stateFile, fc.maxNewSkillsPerDay, sc.stateFile, sc.select.maxPerRun, sc.draft.maxPerRun, sc.corpus.localDirs],
     [join(state, "published.jsonl"), limit, join(state, "sources.jsonl"), S.candidatesPerRun, S.draftsPerRun, []]);
+  assert.equal(sc.corpus.catalog, undefined, "no catalog on the state branch: the corpus is the clones");
+  // With sf_catalog's catalog on the state branch the corpus reads it and clones nothing (M2).
+  mkdirSync(join(state, "catalog"));
+  writeFileSync(join(state, "catalog/catalog.jsonl"), "{}\n");
+  assert.equal(run("plan", "--state", state, "--out", join(w, "cfg2"), "--mode", "dry", "--home", w, "--now", NOW.toISOString()).status, 0);
+  const sc2 = JSON.parse(readFileSync(join(w, "cfg2/sources.json"), "utf8"));
+  assert.deepEqual([sc2.corpus.catalog, sc2.corpus.targetRepos, sc2.corpus.localDirs], [join(state, "catalog"), false, []]);
   mkdirSync(join(w, "rep/staged"), { recursive: true });
   writeFileSync(join(w, "rep/staged/factory-report-x.json"), JSON.stringify({ models: { agents: { r: { model: "gemini-4-neon", usage: { input: 1e6, output: 0 } } } } }));
   const a = run("account", "--state", state, "--reports", join(w, "rep"), "--mode", "publish", "--ok", "false", "--now", NOW.toISOString());

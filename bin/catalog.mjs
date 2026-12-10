@@ -167,6 +167,9 @@ export async function main(argv, { runner, now = new Date() } = {}) {
   // Rows of repos of the config not read this run (no access, a failed clone): the earlier run's, unchanged.
   const prevRows = readRows(values.prev);
   const carriedRows = prevRows.filter((r) => byRepo.has(r.repo) && !given.has(r.repo)).map((r) => ({ ...r, text: "" }));
+  // The BA/PM review (bin/bapm-review.mjs, sf_nightly) of a file that did not change stays until the next review.
+  const prevById = new Map(prevRows.map((r) => [r.id, r]));
+  for (const r of rows) if (prevById.get(r.id)?.blob === r.blob) r.review = prevById.get(r.id).review ?? null;
   const carried = [...new Set(carriedRows.map((r) => r.repo))].sort();
   const all = [...rows, ...carriedRows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 

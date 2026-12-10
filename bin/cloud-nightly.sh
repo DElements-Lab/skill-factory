@@ -4,8 +4,10 @@
 #            exit; the askpass helper, the trusted validator from dept-it main, the Drive key if the secret is set;
 #            the `state` branch of skill-factory checked out (created on the first run).
 #   plan     bin/nightly.mjs plan: stop at the month's spend cap, canary size, dry after red publish runs.
-#   run      select-skills, draft-skills (model backend), then factory.mjs on each staged set; with --publish and
-#            --record only when the plan says publish. A failing part is noted and the next part still runs.
+#   run      select-skills, draft-skills (model backend; the duplicate corpus is catalog/ of the state branch when
+#            sf_catalog wrote one), then factory.mjs on each staged set; with --publish and --record only when the
+#            plan says publish. A failing part is noted and the next part still runs.
+#   review   bin/bapm-review.mjs: the BA/PM rule criteria on every catalog row, written into catalog/ (M2).
 #   account  bin/nightly.mjs account, then the state branch is pushed (also after a failure).
 # Env: SF_MODE dry|publish, SF_READ_KEY, SF_PUBLISH_KEY, SF_MODEL_KEY, SF_DRIVE_SA (optional, the key file's JSON).
 # Exit 0 when every part ran green (or the run stopped at the cap), 1 when a part failed.
@@ -116,6 +118,14 @@ if [ "$(get run)" = true ]; then
   done
 else
   echo "== stopped: $(get reason) (spent $(get spentUsd) of $(get capUsd) USD this month)"
+fi
+
+# BA/PM review of the company catalog (rule criteria, 0 USD; docs/skill-review.md): verdicts into catalog/ of the state branch.
+if [ -s "$STATE/catalog/catalog.jsonl" ]; then
+  echo "== review"
+  node bin/bapm-review.mjs --catalog "$STATE/catalog" --token "$tok/github-token" || { ok=false; echo "review failed"; }
+else
+  echo "== review: skipped, no catalog on the state branch yet (run sf_catalog)"
 fi
 
 echo "== account"
