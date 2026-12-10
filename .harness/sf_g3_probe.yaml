@@ -5,8 +5,12 @@
 # tag. Green only when a ruleset (GitHub's GH013) refused every one. S-10 needs a release tag: on a repo with none yet the
 # run is red with exit 4 and says so. A write that goes through is reported; a release tag is put back at once, a branch
 # or kit/v9.9.9 is listed for an admin to remove.
-# Secret: sf_app_publish_key (the publishing App's private key, G3), created by the user; its App id is
-# infra/account.json github.publishAppId. Until both exist the run stops at the token step and says so.
+# Step tokens runs first and writes nothing: each App's key becomes a token for the repos it must reach (read App:
+# config/factory.json dedupRepos plus infra/account.json github.readExtraRepos, contents and issues read; publishing App:
+# dedupRepos, contents write), the step prints the repos and permissions GitHub granted, then revokes both tokens. A repo
+# the App is not installed on, or a permission it lacks, makes the step red and names it. only=none stops there.
+# Secrets: sf_app_publish_key and sf_app_read_key (the Apps' private keys, G3), created by the user; App ids in
+# infra/account.json github.publishAppId and github.readAppId. Until they exist the run stops at the token step.
 # Registered in Harness by bin/infra.mjs (infra/harness.json). sf_admins run it; sf_operators only view.
 pipeline:
   name: sf_g3_probe
@@ -28,7 +32,7 @@ pipeline:
       value: <+input>
     - name: only
       type: String
-      description: Probes to run, comma separated
+      description: Probes to run, comma separated; none checks the App tokens only
       required: true
       value: <+input>.default(S-3,S-11,S-4,S-10)
   stages:
@@ -48,8 +52,43 @@ pipeline:
             steps:
               - step:
                   type: Run
+                  name: tokens
+                  identifier: tokens
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
+                      SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      # Harness Cloud reaches the internet only through its proxy; Node's fetch needs this.
+                      NODE_OPTIONS: --use-env-proxy
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      dedup="$(node -p 'require("./config/factory.json").dedupRepos.join(",")')"
+                      extra="$(node -p '(require("./infra/account.json").github.readExtraRepos || []).join(",")')"
+                      read_app="$(node -p 'require("./infra/account.json").github.readAppId || ""')"
+                      pub_app="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$read_app" ] || [ -z "$pub_app" ]; then echo "App ids missing in infra/account.json" >&2; exit 2; fi
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      revoke() { node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim();fetch("https://api.github.com/installation/token",{method:"DELETE",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}}).then(r=>console.log("revoked: HTTP "+r.status))' "$1"; rm -f "$1"; }
+                      rc=0
+                      if node bin/app-token.mjs --app-id "$read_app" --owner "$owner" --repos "$dedup${extra:+,$extra}" --permissions contents:read,issues:read --key-env SF_READ_KEY --out "$d/read"; then revoke "$d/read"; else rc=1; fi
+                      if node bin/app-token.mjs --app-id "$pub_app" --owner "$owner" --repos "$dedup" --permissions contents:write --key-env SF_PUBLISH_KEY --out "$d/publish"; then revoke "$d/publish"; else rc=1; fi
+                      unset SF_READ_KEY SF_PUBLISH_KEY
+                      exit "$rc"
+                  timeout: 5m
+              - step:
+                  type: Run
                   name: probe
                   identifier: probe
+                  when:
+                    stageStatus: Success
+                    condition: <+pipeline.variables.only> != "none"
                   spec:
                     connectorRef: dockerhub_anon_sf
                     # Same image as sf_ci (node:24-bookworm, pinned by digest).
@@ -57,6 +96,7 @@ pipeline:
                     shell: Sh
                     envVariables:
                       SF_APP_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      NODE_OPTIONS: --use-env-proxy
                       SF_REPO: <+pipeline.variables.repo>
                       SF_ONLY: <+pipeline.variables.only>
                       SF_RUN: <+pipeline.executionId>

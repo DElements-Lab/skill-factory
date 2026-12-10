@@ -186,7 +186,8 @@ test("empty account: dry run plans and writes nothing; the real run builds it; a
   assert.match(first.out, /USER: create secret sf_model_key_openai \(SecretText\)/);
   assert.match(first.out, /USER: create secret sf_model_key_gemini \(SecretText\)/);
   assert.match(first.out, /USER: add members to user group sf_admins/);
-  assert.match(first.out, /USER: create secret sf_app_publish_key \(SecretText\)/);
+  assert.match(first.out, /USER: create secret sf_app_publish_key \(SecretFile\)/);
+  assert.match(first.out, /USER: create secret sf_app_read_key \(SecretFile\)/);
   assert.deepEqual(Object.keys(h.db.resourceGroup ?? {}), []); // none: the Free plan has no custom resource groups
 
   const before = h.writes().length;
