@@ -20,7 +20,7 @@ import { layer1c, loadVocab } from "../lib/graph.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { appendLines, candidateStates, isFileKey, readState, stateKey } from "../lib/state.mjs";
 import { duplicateSection, plainCode } from "../lib/provenance.mjs";
-import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadRepoSources, loadSources } from "../lib/sources.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadRepoSources, loadSources } from "../lib/sources.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const die = (msg, code = 1) => {
@@ -116,7 +116,9 @@ mkdirSync(out, { recursive: true });
 
 try {
   // 1. The library, live.
-  const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
+  // A library Drive cannot give (unreadable, in the trash) leaves the run to the repo sources, with a warning.
+  const { records, duplicateIds, buckets, drive, missing } = await loadLibraryOrNone(sources, libraryFile);
+  if (missing) console.log(`WARNING library not used: ${missing}; repo sources only`);
   const videosOf = reposByVideo(records);
   // The read-only token, before the other sources: the Audit is a file of a private repository.
   const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
@@ -314,7 +316,7 @@ try {
   const funnel = {};
   for (const c of candidates) funnel[c.status] = (funnel[c.status] ?? 0) + 1;
   writeFileSync(join(out, "select-report.json"), `${JSON.stringify({
-    date, record, drive, library: { records: records.length, buckets, duplicateIds }, repoSources,
+    date, record, drive, library: { records: records.length, buckets, duplicateIds, missing }, repoSources,
     // candidates and closed: GitHub files only; inFlight: both sources, since that is what uses up the day's room.
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, candidates: ownKeys.length,
       closed: ownKeys.filter((s) => s.closed).length, inFlight, retried: candidates.filter((c) => c.retry).length },
@@ -331,7 +333,7 @@ try {
   }
 
   console.log(`library: ${records.length} records (repo ${buckets.repo}, long ${buckets.long}, short ${buckets.short})`
-    + `${drive ? ` from Drive "${drive.name}" modified ${drive.modifiedTime}` : ` from ${libraryFile}`}`);
+    + `${drive ? ` from Drive "${drive.name}" modified ${drive.modifiedTime}` : missing ? " (not used)" : ` from ${libraryFile}`}`);
   const printable = (name) => String(name).replace(/[\u0000-\u001f\u007f-\u009f]/g, "?").slice(0, 200); // Drive names are anyone's text
   for (const s of repoSources) {
     const failed = s.files.filter((f) => f.error);

@@ -24,7 +24,7 @@ import { modelRunner } from "../lib/model.mjs";
 import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
 import { duplicateSection, issueSection, plainCreator, videoSection } from "../lib/provenance.mjs";
 import { expandHome } from "../lib/publish.mjs";
-import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibrary, loadReadToken, loadSources, preflightImport } from "../lib/sources.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadSources, preflightImport } from "../lib/sources.mjs";
 import { appendLines, candidateStates, issueKey, outcomeLines, readState, videoKey } from "../lib/state.mjs";
 import { githubClient } from "../lib/upstream.mjs";
 
@@ -71,7 +71,9 @@ mkdirSync(work, { recursive: true });
 
 try {
   // 1. The library, live, and what earlier runs of either source decided.
-  const { records, duplicateIds, buckets, drive } = await loadLibrary(sources, libraryFile);
+  // Without the library (unreadable, in the trash) only the factory issues are drafted, with a warning.
+  const { records, duplicateIds, buckets, drive, missing } = await loadLibraryOrNone(sources, libraryFile);
+  if (missing) console.log(`WARNING library not used: ${missing}; factory issues only`);
   const stateFile = expandHome(sources.stateFile);
   const state = readState(stateFile);
   const known = candidateStates(state.lines, { ...sources.select, today: date });

@@ -69,4 +69,12 @@ test("plan writes the run's configs on the state files; account appends spend an
   assert.deepEqual(JSON.parse(readFileSync(join(state, "spend.jsonl"), "utf8")), { date: NOW.toISOString(), usd: 3, source: "sf_nightly" });
   assert.deepEqual(JSON.parse(readFileSync(join(state, "runs.jsonl"), "utf8")), { date: NOW.toISOString(), mode: "publish", ok: false, usd: 3 });
   assert.equal(run("plan", "--state", state, "--mode", "publish").status, 2);
+  // A library select-skills could not use is a warning on the run, not a cost.
+  mkdirSync(join(w, "rep2/select"), { recursive: true });
+  writeFileSync(join(w, "rep2/select/select-report.json"), JSON.stringify({ library: { records: 0, missing: "drive: the file is in the trash" } }));
+  const b = run("account", "--state", state, "--reports", join(w, "rep2"), "--mode", "dry", "--ok", "true", "--now", NOW.toISOString());
+  assert.equal(b.status, 0, b.stderr);
+  const last = readFileSync(join(state, "runs.jsonl"), "utf8").trim().split("\n").pop();
+  assert.deepEqual(JSON.parse(last), { date: NOW.toISOString(), mode: "dry", ok: true, usd: 0,
+    warnings: ["library not used: drive: the file is in the trash"] });
 });
