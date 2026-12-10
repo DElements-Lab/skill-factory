@@ -1,0 +1,35 @@
+trigger:
+  name: trg_sf_nightly
+  identifier: trg_sf_nightly
+  # Off until the canary's prerequisites are in place (docs/workflow.md §14: Q1 assignment lines, Q8 the IT Mac's factory
+  # off, Q9 sf_drive_sa); then true and bin/infra.mjs --only harness.
+  enabled: false
+  stagesToExecute: []
+  description: "sf_nightly in mode publish, 3 nights a week at 01:00 Asia/Ho_Chi_Minh (user's choice Q2, 10/12)"
+  tags: {}
+  orgIdentifier: ${harness.org}
+  projectIdentifier: ${harness.project}
+  pipelineIdentifier: sf_nightly
+  pipelineBranchName: main
+  source:
+    type: Scheduled
+    spec:
+      type: Cron
+      spec:
+        type: UNIX
+        # 18:00 UTC Sunday, Tuesday, Thursday = 01:00 Monday, Wednesday, Friday in Vietnam (UTC+7).
+        expression: 0 18 * * 0,2,4
+  inputYaml: |
+    pipeline:
+      identifier: sf_nightly
+      properties:
+        ci:
+          codebase:
+            build:
+              type: branch
+              spec:
+                branch: main
+      variables:
+        - name: mode
+          type: String
+          value: publish

@@ -11,7 +11,8 @@
     { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "OpenAI API key of the factory's own OpenAI project; kept for the openai-responses path, no pipeline reads it since 09/12" },
     { "identifier": "sf_model_key_gemini", "type": "SecretText", "for": "sf_nightly and the review step of sf_tool_ci: Gemini API key (models.api gemini-chat), from a Google project with billing: gemini-4-neon has no free tier" },
     { "identifier": "sf_app_publish_key", "type": "SecretFile", "for": "sf_revert, sf_g3_probe and the release step of sf_tool_ci (later sf_nightly --publish): private key (PKCS#8 PEM file) of the publishing GitHub App, G3" },
-    { "identifier": "sf_app_read_key", "type": "SecretFile", "for": "sf_g3_probe tokens step, later prepare of sf_nightly, sf_graph_backfill and sf_evolve: private key (PKCS#8 PEM file) of the read GitHub App delements-sf-reader (infra/account.json github.readAppId), G3" }
+    { "identifier": "sf_app_read_key", "type": "SecretFile", "for": "sf_g3_probe tokens step, later prepare of sf_nightly, sf_graph_backfill and sf_evolve: private key (PKCS#8 PEM file) of the read GitHub App delements-sf-reader (infra/account.json github.readAppId), G3" },
+    { "identifier": "sf_drive_sa", "type": "SecretFile", "for": "sf_nightly (once its env carries it): key of the service account sf-cloud-drive@neat-nimbus-514204-p2, shared read-only on the Drive library file and the IT Knowledge folder; created by the user (Q9, 10/12)" }
   ],
   "connectors": [
     {
@@ -63,7 +64,7 @@
   ],
   "pipelines": [
     { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
-    { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run: probe the models, then the layers (dry until G5)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run (bin/cloud-nightly.sh): spend cap, canary, select, draft, layers 1-6, state branch; input mode dry or publish", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_k0", "filePath": ".harness/sf_k0.yaml", "description": "By hand, K0: CodeGraph (the Macs' version) on two samples; minutes, db size, schema, export", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
@@ -81,6 +82,7 @@
     { "userGroup": "sf_operators", "role": "_project_viewer", "resourceGroup": "_all_project_level_resources" }
   ],
   "triggers": [
-    { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] }
+    { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] },
+    { "identifier": "trg_sf_nightly", "pipeline": "sf_nightly", "file": "infra/triggers/trg_sf_nightly.yaml", "_requires": ["pipeline:sf_nightly"] }
   ]
 }
