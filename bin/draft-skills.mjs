@@ -22,13 +22,14 @@ import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSk
 import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
-import { duplicateSection, issueSection, plainCreator, plainReason, projectSection, videoSection } from "../lib/provenance.mjs";
+import { docFiles, docParts, docRecord, interleave } from "../lib/docs.mjs";
+import { docSection, duplicateSection, issueSection, plainCreator, plainReason, projectSection, videoSection } from "../lib/provenance.mjs";
 import { auditProjects, projectRecord } from "../lib/projects.mjs";
 import { loadRejected } from "../lib/checks.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadSources, preflightImport,
   readGithubFile } from "../lib/sources.mjs";
-import { appendLines, candidateStates, issueKey, outcomeLines, projectKey, readState, videoKey } from "../lib/state.mjs";
+import { appendLines, candidateStates, docKey, issueKey, outcomeLines, projectKey, readState, videoKey } from "../lib/state.mjs";
 import { githubClient, licenceGate, repoInfo } from "../lib/upstream.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,7 +49,8 @@ const option = (name) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
-const keyOf = (record) => (record.issue ? issueKey(record.issue) : record.project ? projectKey(record.project) : videoKey(record.videoId));
+const keyOf = (record) => (record.issue ? issueKey(record.issue) : record.project ? projectKey(record.project)
+  : record.doc ? docKey(record.doc) : videoKey(record.videoId));
 
 const out = option("--out");
 if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>] [--backend openclaw|model]", 2);
@@ -131,6 +133,43 @@ try {
     const text = readme?.content ? Buffer.from(readme.content, readme.encoding === "base64" ? "base64" : "utf8").toString("utf8") : "";
     return { record: projectRecord({ slug, row, info, commit, readme: text.slice(0, draft.projects.maxReadmeChars) }) };
   };
+  // Then the departments' own documents (10/12): each part a turn, its skill for the department owning the repo. A
+  // source whose target is not that repo's in factory.json is a config error; an unreadable repo is a warning.
+  let docs = null;
+  if (draft.docs && draft.docs.maxTries > 0 && !paused && limit > requests.length) {
+    docs = { parts: [], open: 0, closed: 0, inFlight: 0, errors: [] };
+    const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
+    gh ??= githubClient({ ...sources.github, token });
+    const byTarget = new Map();
+    for (const s of draft.docs.sources) {
+      if (config.targets[s.target] !== s.repo) throw new Error(`docs: target ${s.target} does not publish to ${s.repo}`);
+      try {
+        const ref = draft.docs.ref ?? "main";
+        const branch = await gh.api(`/repos/${draft.docs.owner}/${s.repo}/branches/${encodeURIComponent(ref)}`);
+        const commit = branch?.commit?.sha;
+        if (typeof commit !== "string") throw new Error("branch not readable");
+        const tree = await gh.api(`/repos/${draft.docs.owner}/${s.repo}/git/trees/${commit}?recursive=1`);
+        for (const path of docFiles(tree?.tree ?? [], { paths: s.paths, minChars: draft.docs.minChars })) {
+          const { body } = await readGithubFile({ ...sources.github, token, maxBytes: sources.drive.maxBytes }, `${draft.docs.owner}/${s.repo}`, path, commit);
+          const parts = docParts(body.toString("utf8"), draft.docs);
+          parts.forEach((lines, i) => {
+            const record = docRecord({ owner: draft.docs.owner, repo: s.repo, path, n: i + 1, of: parts.length, commit, target: s.target, lines });
+            const st = known.keys.get(docKey(record.doc));
+            if (st?.closed) docs.closed++;
+            else if (st?.inFlight) docs.inFlight++;
+            else {
+              docs.open++;
+              if (!byTarget.has(s.target)) byTarget.set(s.target, []);
+              byTarget.get(s.target).push({ record, retry: Boolean(st?.lastSelected) });
+            }
+          });
+        }
+      } catch (err) {
+        docs.errors.push(`${s.repo}: ${message(err, 200)}`);
+      }
+    }
+    docs.parts = interleave([...byTarget.values()].map((g) => g.sort((a, b) => Number(b.retry) - Number(a.retry))));
+  }
   const { picked: videos, counts } = draft.videos === false ? { picked: [], counts: { open: 0, closed: 0, inFlight: 0, noTranscript: 0 } }
     : pickRecords(records, known.keys, { maxPerRun: Math.max(0, limit - requests.length) });
 
@@ -140,7 +179,7 @@ try {
   let outage = null;
   let runner = null;
   const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
-  if (requests.length || projects?.rows.length || videos.length) {
+  if (requests.length || projects?.rows.length || docs?.parts.length || videos.length) {
     // Before any AI turn, so a wrong token, corpus folder, import-manual config (routing, rules, rejected list) or agent
     // stops the run while nothing is spent or recorded.
     if (sources.corpus.targetRepos) loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "");
@@ -194,7 +233,17 @@ try {
         if (results.at(-1).status === DRAFTED) projectSkills++;
       }
     }
-    const videoRoom = Math.max(0, limit - requests.length - projectSkills);
+    let docSkills = 0;
+    if (going && docs?.parts.length) {
+      let tries = 0;
+      for (const d of docs.parts) {
+        if (projectSkills + docSkills >= limit - requests.length || tries >= draft.docs.maxTries) break;
+        tries++;
+        if (!(going = await turnOf(d))) break;
+        if (results.at(-1).status === DRAFTED) docSkills++;
+      }
+    }
+    const videoRoom = Math.max(0, limit - requests.length - projectSkills - docSkills);
     if (going) for (const v of videos.slice(0, videoRoom)) if (!(going = await turnOf(v))) break;
   }
 
@@ -212,6 +261,11 @@ try {
     for (const x of drafted.filter((y) => y.record.project && y.status === "staged")) {
       x.tableTarget = x.target ?? null;
       x.target = x.card.skill.department;
+    }
+    // A document's skill goes to the department owning the document, whatever the routing table says.
+    for (const x of drafted.filter((y) => y.record.doc && y.status === "staged")) {
+      x.tableTarget = x.target ?? null;
+      x.target = x.record.target;
     }
 
     // 4. Layer 1b: duplicates of the department repos, the skills on this Mac, earlier selections and each other.
@@ -243,12 +297,13 @@ try {
       // The drafter's reason for the department is model text written into an installed file: plain characters, layer 3.
       const why = x.record.project ? plainReason(x.card.reason) : "";
       const whyOk = why && !scanText(why, scanOpts).fails.length;
-      const section = x.record.issue ? issueSection : x.record.project ? projectSection : videoSection;
+      const section = x.record.issue ? issueSection : x.record.project ? projectSection : x.record.doc ? docSection : videoSection;
       appendFileSync(join(dir, "PROVENANCE.md"), section(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null,
         why: whyOk ? why : null }) + duplicateSection(x.similar, sources.dedup.duplicateAt));
       x.status = "selected";
       report.push({ ...x.layer3, target: x.target ?? null, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
-        source: { ...sourceOf(x.record), ...(x.record.project ? { commit: x.record.commit, licence: x.record.licence } : {}), selectRun: runTag }, similar: x.similar, neighbours: x.neighbours ?? [] });
+        source: { ...sourceOf(x.record), ...(x.record.project ? { commit: x.record.commit, licence: x.record.licence } : {}),
+          ...(x.record.doc ? { commit: x.record.commit } : {}), selectRun: runTag }, similar: x.similar, neighbours: x.neighbours ?? [] });
     }
   } catch (err) {
     stageError = message(err, 600);
@@ -266,6 +321,7 @@ try {
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
     projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error, published: projects.published, stale: projects.stale },
+    docs: docs && { open: docs.open, closed: docs.closed, inFlight: docs.inFlight, errors: docs.errors },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
       tools: intake.tools.map((x) => ({ issue: x.issue, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
@@ -309,6 +365,10 @@ try {
     for (const r of intake.tools) console.log(`${"tool-request".padEnd(24)} ${r.issue}: left for sf_tool_ci (T1)`);
     for (const r of intake.skipped) console.log(`${"skipped-request".padEnd(24)} ${r.issue}: ${r.reason}`);
   }
+  if (docs) {
+    console.log(`department documents: ${docs.open} parts open, ${docs.closed} closed, ${docs.inFlight} in flight`);
+    for (const e of docs.errors) console.log(`WARNING document source not read: ${e}`);
+  }
   if (projects) {
     const c = projects.counts;
     console.log(projects.error ? `WARNING Audit projects not used: ${projects.error}`
@@ -320,7 +380,7 @@ try {
     + `${badLines ? `; ${badLines} state lines unreadable or unknown` : ""}`);
   for (const x of results) {
     const detail = x.reason ?? (x.errors.join("; ") || (x.tools.length ? `tools called: ${x.tools.join(", ")}` : ""));
-    console.log(`${x.status.padEnd(24)} ${x.record.issue ?? x.record.project ?? x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
+    console.log(`${x.status.padEnd(24)} ${x.record.issue ?? x.record.project ?? x.record.doc ?? x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
   }
   const recorded = results.filter((x) => !x.notRecorded).length;
   console.log(recordState ? `recorded ${recorded} videos in ${sources.stateFile}${evaluations.length ? `, ${evaluations.length} evaluations in ${draft.evaluationsFile}` : ""}`
