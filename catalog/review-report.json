@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-10T18:08:13.135Z",
+  "criteria": "review-criteria/1",
+  "rows": 72,
+  "textsRead": 72,
+  "verdicts": {
+    "pass": 39,
+    "warn": 16,
+    "fail": 17
+  },
+  "perCriterion": {
+    "correct": {
+      "gate": "info",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 72
+    },
+    "complete": {
+      "gate": "info",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 72
+    },
+    "quality": {
+      "gate": "info",
+      "pass": 3,
+      "fail": 69,
+      "unknown": 0
+    },
+    "gaps": {
+      "gate": "info",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 72
+    },
+    "issues": {
+      "gate": "warn",
+      "pass": 72,
+      "fail": 0,
+      "unknown": 0
+    },
+    "needed": {
+      "gate": "info",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 72
+    },
+    "gemini_web": {
+      "gate": "warn",
+      "pass": 40,
+      "fail": 32,
+      "unknown": 0
+    },
+    "department": {
+      "gate": "info",
+      "pass": 70,
+      "fail": 2,
+      "unknown": 0
+    },
+    "not_duplicate": {
+      "gate": "block",
+      "pass": 70,
+      "fail": 2,
+      "unknown": 0
+    },
+    "licence": {
+      "gate": "info",
+      "pass": 72,
+      "fail": 0,
+      "unknown": 0
+    },
+    "fresh": {
+      "gate": "info",
+      "pass": 72,
+      "fail": 0,
+      "unknown": 0
+    },
+    "used": {
+      "gate": "info",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 72
+    },
+    "safe": {
+      "gate": "block",
+      "pass": 57,
+      "fail": 15,
+      "unknown": 0
+    },
+    "traceable": {
+      "gate": "info",
+      "pass": 72,
+      "fail": 0,
+      "unknown": 0
+    }
+  },
+  "geminiWebByDepartment": {
+    "hr": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+    },
+    "it": {
+      "pass": 23,
+      "fail": 29,
+      "unknown": 0
+    },
+    "common": {
+      "pass": 3,
+      "fail": 1,
+      "unknown": 0
+    },
+    "manager": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+    },
+    "shopee": {
+      "pass": 6,
+      "fail": 0,
+      "unknown": 0
+    },
+    "content": {
+      "pass": 1,
+      "fail": 1,
+      "unknown": 0
+    },
+    "production": {
+      "pass": 5,
+      "fail": 1,
+      "unknown": 0
+    }
+  },
+  "duplicates": [
+    {
+      "a": "dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md",
+      "b": "dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md",
+      "why": "same file",
+      "proposal": "same file in two released repos: keep dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md (it, first released); remove dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md from dept-mkt-social or move it to common with a label (sf_evolve merge, M5)"
+    }
+  ],
+  "unread": []
+}
