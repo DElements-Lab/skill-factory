@@ -1,0 +1,26 @@
+{
+  "name": "auto-word-count",
+  "version": "0.1.0",
+  "entry": "bin/count.mjs",
+  "runtime": "node",
+  "files": {
+    "bin/count.mjs": "e9d9b23c700c62133dfa4ba0bfbf929c3c24cd82b750171b3d71f9ae770ff7b4",
+    "bin/words.mjs": "29111007fd67a1e1c252c839303aa4a17817e31a12320d5a85c795939be5b7a5",
+    "test/words.test.mjs": "e8ebf29f7e8e1cb6b8b46556e21f73532568239d915ea14549a51879f19f32dd",
+    "sample/in.txt": "3b3d7cfed0cdfa82a1018c0078d4e576c7f70d42832c65daea9c23a17c0ab12f",
+    "sample/expected.txt": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d"
+  },
+  "licence": "MIT",
+  "derived_from": null,
+  "issue": 55,
+  "skill": "auto-word-count",
+  "tests": [
+    "test/words.test.mjs"
+  ],
+  "sample": {
+    "args": [
+      "sample/in.txt"
+    ],
+    "expect": "sample/expected.txt"
+  }
+}
