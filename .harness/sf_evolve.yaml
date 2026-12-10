@@ -1,0 +1,73 @@
+# sf_evolve, V1 of SKILL-FACTORY.md (§3.4, §5.2), dry only: lists the refresh jobs (a published factory skill whose
+# upstream SKILL.md blob changed), applies the weekly cap (config/factory.json evolve.maxChangesPerWeek) and prints
+# evolve-report.json. No model is called; nothing is drafted, published, pushed or recorded (bin/evolve.mjs refuses
+# --mode publish).
+# 0. pause: project variable sf_pause "true" skips the later step; the run ends green.
+# 1. evolve: published.jsonl and the sources state live in the repo skill-factory-state, which does not exist yet: until
+#    then both files are absent, the list is empty and the report says so. GitHub is read anonymously (no secret here).
+# Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand, no trigger (the weekly cron comes after V1).
+pipeline:
+  name: sf_evolve
+  identifier: sf_evolve
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  stages:
+    - stage:
+        name: dry
+        identifier: dry
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: pause
+                  identifier: pause
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_PAUSE: <+variable.sf_pause>
+                    command: |-
+                      if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true, later steps skipped"; else echo "sf_pause: $SF_PAUSE"; fi
+                  timeout: 2m
+              - step:
+                  type: Run
+                  name: evolve dry run
+                  identifier: evolve_dry
+                  when:
+                    stageStatus: Success
+                    condition: <+variable.sf_pause> != "true"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs this.
+                    envVariables:
+                      NODE_OPTIONS: --use-env-proxy
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below reaches GitHub
+                    # with its installation token.
+                    command: |-
+                      set -e
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      w="$(mktemp -d)"
+                      node bin/evolve.mjs --published "$w/state/published.jsonl" --state "$w/state/sources.jsonl" --out "$w/out" --mode dry
+                      cat "$w/out/evolve-report.json"
+                  timeout: 15m
