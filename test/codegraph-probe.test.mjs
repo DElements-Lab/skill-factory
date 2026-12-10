@@ -38,8 +38,10 @@ test("describeDb: tables with schema and rows; nodes and edges exported as JSON 
   assert.deepEqual(readFileSync(file), before, "opened read-only");
 });
 
-test("sf_k0.yaml: the Macs' pinned version, integrity checked first, no secret, no token left, telemetry off", () => {
-  const yaml = readFileSync(join(ROOT, ".harness", "sf_k0.yaml"), "utf8");
+test("sf_probe.yaml, stage codegraph (was sf_k0): the Macs' pinned version, integrity checked first, no secret, no token left, telemetry off", () => {
+  const all = readFileSync(join(ROOT, ".harness", "sf_probe.yaml"), "utf8");
+  const yaml = all.slice(all.indexOf("        identifier: codegraph"), all.indexOf("        identifier: net"));
+  assert.ok(yaml.length > 500, "stage codegraph found");
   assert.doesNotMatch(yaml, /<\+secrets|<\+trigger/);
   assert.match(yaml, /^\s+CG_VERSION: 1\.6\.2$/m);
   assert.match(yaml, /^\s+CG_INTEGRITY: sha512-\S{80,}$/m);

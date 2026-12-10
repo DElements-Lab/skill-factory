@@ -1,0 +1,259 @@
+# sf_probe (docs/workflow.md §13, user's choice Q10 of 10/12): the factory's probes in one pipeline, run by hand.
+# Input kind picks one stage:
+#   ruleset   (was sf_g3_probe) inputs repo and only, as below.
+#   codegraph (was sf_k0) no secret, no push.
+#   net       (was sf_net_diag, an inline pipeline outside the repo until now) proxy and reachability of the Cloud VM and
+#             of the factory image: names of proxy variables only, never their values.
+# Registered in Harness by bin/infra.mjs (infra/harness.json). sf_admins run it; sf_operators only view.
+#
+# --- ruleset ---
+# sf_g3_probe (SKILL-FACTORY.md §9 G3, §10 S-3, S-4, S-10, S-11): run by hand once a target repo has its push ruleset and
+# three tag rulesets and the publishing App is installed on it. With that App's token (contents:write on the one repo) it
+# tries the writes the rulesets must refuse (bin/ruleset-probe.mjs): a file under tools/ and an edit of assignments.conf,
+# each pushed to a new sf-probe/<run>-* branch (never main); the tag kit/v9.9.9; moving, then deleting, the oldest release
+# tag. Green only when a ruleset (GitHub's GH013) refused every one. S-10 needs a release tag: on a repo with none yet the
+# run is red with exit 4 and says so. A write that goes through is reported; a release tag is put back at once, a branch
+# or kit/v9.9.9 is listed for an admin to remove.
+# Step tokens runs first and writes nothing: each App's key becomes a token for the repos it must reach (read App:
+# config/factory.json dedupRepos plus infra/account.json github.readExtraRepos, contents and issues read; publishing App:
+# dedupRepos, contents write), the step prints the repos and permissions GitHub granted, then revokes both tokens. A repo
+# the App is not installed on, or a permission it lacks, makes the step red and names it. only=none stops there.
+# Secrets: sf_app_publish_key and sf_app_read_key (the Apps' private keys, G3), created by the user; App ids in
+# infra/account.json github.publishAppId and github.readAppId. Until they exist the run stops at the token step.
+#
+# --- codegraph ---
+# K0 of SKILL-FACTORY.md (§3.3.1): run CodeGraph, the version the Macs pin (harness.io macmini/install-kit.sh), in the
+# factory's Cloud image on two samples, and report minutes, db size, table schema and whether the graph exports.
+# No secret, no trigger, no push: run by hand. The npm metadata of both packages is checked against the integrity pinned
+# below before npm installs them (npm then checks each tarball against that metadata); no install script runs.
+pipeline:
+  name: sf_probe
+  identifier: sf_probe
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  variables:
+    - name: kind
+      type: String
+      description: ruleset, codegraph or net
+      required: true
+      value: <+input>.allowedValues(ruleset,codegraph,net)
+    - name: repo
+      type: String
+      description: "kind ruleset: target repo with its rulesets in place (dept-mkt-ecom or dept-mkt-social)"
+      required: false
+      value: <+input>.default(dept-mkt-ecom)
+    - name: only
+      type: String
+      description: "kind ruleset: probes to run, comma separated; none checks the App tokens only"
+      required: false
+      value: <+input>.default(S-3,S-11,S-4,S-10)
+  stages:
+    - stage:
+        name: ruleset
+        identifier: ruleset
+        type: CI
+        when:
+          pipelineStatus: Success
+          condition: <+pipeline.variables.kind> == "ruleset"
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: tokens
+                  identifier: tokens
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
+                      SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      # Harness Cloud reaches the internet only through its proxy; Node's fetch needs this.
+                      NODE_OPTIONS: --use-env-proxy
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      dedup="$(node -p 'require("./config/factory.json").dedupRepos.join(",")')"
+                      extra="$(node -p '(require("./infra/account.json").github.readExtraRepos || []).join(",")')"
+                      read_app="$(node -p 'require("./infra/account.json").github.readAppId || ""')"
+                      pub_app="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$read_app" ] || [ -z "$pub_app" ]; then echo "App ids missing in infra/account.json" >&2; exit 2; fi
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      revoke() { node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim();fetch("https://api.github.com/installation/token",{method:"DELETE",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}}).then(r=>console.log("revoked: HTTP "+r.status))' "$1"; rm -f "$1"; }
+                      rc=0
+                      if node bin/app-token.mjs --app-id "$read_app" --owner "$owner" --repos "$dedup${extra:+,$extra}" --permissions contents:read,issues:read --key-env SF_READ_KEY --out "$d/read"; then revoke "$d/read"; else rc=1; fi
+                      if node bin/app-token.mjs --app-id "$pub_app" --owner "$owner" --repos "$dedup" --permissions contents:write --key-env SF_PUBLISH_KEY --out "$d/publish"; then revoke "$d/publish"; else rc=1; fi
+                      unset SF_READ_KEY SF_PUBLISH_KEY
+                      exit "$rc"
+                  timeout: 5m
+              - step:
+                  type: Run
+                  name: probe
+                  identifier: probe
+                  when:
+                    stageStatus: Success
+                    condition: <+pipeline.variables.only> != "none"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_APP_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      NODE_OPTIONS: --use-env-proxy
+                      SF_REPO: <+pipeline.variables.repo>
+                      SF_ONLY: <+pipeline.variables.only>
+                      SF_RUN: <+pipeline.executionId>
+                    # As in sf_revert: drop what the clone step left for gh_skill_factory; git below uses only the token
+                    # of the publishing App, limited to the one repo.
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      app_id="$(node -p 'require("./infra/account.json").github.publishAppId || ""')"
+                      if [ -z "$app_id" ]; then
+                        echo "publishing App not set up yet (G3): infra/account.json github.publishAppId is empty" >&2
+                        exit 2
+                      fi
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      d="$(mktemp -d)"
+                      chmod 700 "$d"
+                      node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos "$SF_REPO" --permissions contents:write --key-env SF_APP_KEY --out "$d/token"
+                      unset SF_APP_KEY
+                      printf '#!/bin/sh\ncase "$1" in Username*) echo "$HARNESS_GIT_USER" ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
+                      chmod 700 "$d/askpass"
+                      run="$(printf %s "$SF_RUN" | tr -cd 'A-Za-z0-9_-' | cut -c1-40)"
+                      set -- --repo "$SF_REPO" --only "$SF_ONLY" --token-file "$d/token" --askpass "$d/askpass"
+                      if [ -n "$run" ]; then set -- "$@" --id "$run"; fi
+                      node bin/ruleset-probe.mjs "$@"
+                  timeout: 10m
+    - stage:
+        name: codegraph
+        identifier: codegraph
+        type: CI
+        when:
+          pipelineStatus: Success
+          condition: <+pipeline.variables.kind> == "codegraph"
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: codegraph probe
+                  identifier: probe
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest); node:sqlite reads the db.
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      CG_VERSION: 1.6.2
+                      CG_INTEGRITY: sha512-hODH/mGnCf3IUMs6rzktv/zbecJIKJfdZAYHZ9mqecb0G7ZkHaA8CZafDVnswANFEL1YFcG+lfAwc5SIXzUH6Q==
+                      CG_LINUX_INTEGRITY: sha512-DJWizz1qHNr1MsbK6fz1mjVUQjeTH3T+L0D2BGaLkygWzBnNMG30MvLq1ae0m6cUV414U8aEow5Eb/kIORA8+w==
+                      CODEGRAPH_TELEMETRY: "0"
+                      DO_NOT_TRACK: "1"
+                      CODEGRAPH_NO_DAEMON: "1"
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below holds a token.
+                    command: |-
+                      set -e
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      node --version
+                      npm --version
+                      w="$(mktemp -d)"
+                      for p in "@colbymchenry/codegraph:$CG_INTEGRITY" "@colbymchenry/codegraph-linux-x64:$CG_LINUX_INTEGRITY"; do
+                        got="$(npm view "${p%%:*}@$CG_VERSION" dist.integrity)"
+                        if [ "$got" != "${p#*:}" ]; then echo "integrity of ${p%%:*}@$CG_VERSION is $got, pinned ${p#*:}"; exit 1; fi
+                      done
+                      t0="$(date +%s)"
+                      npm install -g --prefix "$w/npm" --ignore-scripts --no-fund --no-audit --loglevel=error "@colbymchenry/codegraph@$CG_VERSION"
+                      echo "install seconds: $(( $(date +%s) - t0 ))"
+                      cg="$w/npm/bin/codegraph"
+                      "$cg" telemetry off || true
+                      "$cg" --help || true
+                      "$cg" help init || true
+                      node bin/codegraph-probe.mjs --cg "$cg" --out "$w/k0"
+                      for f in "$w"/k0/*-export/*.jsonl; do if [ -f "$f" ]; then echo "== $f"; head -n 3 "$f" | cut -c1-400; fi; done
+                  timeout: 20m
+    - stage:
+        name: net
+        identifier: net
+        type: CI
+        when:
+          pipelineStatus: Success
+          condition: <+pipeline.variables.kind> == "net"
+        spec:
+          cloneCodebase: false
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: probe host
+                  identifier: probe_host
+                  spec:
+                    shell: Sh
+                    command: |-
+                      echo "== proxy env (names only) =="
+                      awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
+                      echo "== files naming a proxy =="
+                      grep -lis proxy /etc/environment /etc/profile.d/* /etc/apt/apt.conf.d/* /etc/docker/daemon.json "$HOME/.docker/config.json" "$HOME/.curlrc" 2>/dev/null || true
+                      echo "== git config keys =="
+                      git config --show-origin --name-only --get-regexp 'proxy|^http\.' || true
+                      echo "== http_code/connect_code exit: default path vs no proxy =="
+                      for h in https://github.com https://api.github.com https://registry.npmjs.org https://www.google.com https://app.harness.io; do
+                        a=$(curl -sI -o /dev/null -m 15 -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                        b=$(curl -sI -o /dev/null -m 15 --noproxy '*' -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                        echo "$h default=$a direct=$b"
+                      done
+                      r=$(GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/git/git.git HEAD 2>&1; echo "e$?")
+                      echo "git ls-remote: $(printf '%s' "$r" | tail -n 1) has407=$(printf '%s' "$r" | grep -c 407)"
+                  timeout: 5m
+              - step:
+                  type: Run
+                  name: probe container
+                  identifier: probe_container
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    command: |-
+                      echo "== proxy env (names only) =="
+                      awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
+                      git config --show-origin --name-only --get-regexp 'proxy|^http\.' || true
+                      for h in https://github.com https://registry.npmjs.org https://app.harness.io; do
+                        a=$(curl -sI -o /dev/null -m 15 -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                        b=$(curl -sI -o /dev/null -m 15 --noproxy '*' -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                        echo "$h default=$a direct=$b"
+                      done
+                  timeout: 5m
