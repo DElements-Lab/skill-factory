@@ -13,6 +13,33 @@ Plan and decisions: Google Chat space IT DEPT, task "Build automated skill facto
 
 Rule: a step a script or tool can do is never given to an AI.
 
+## Personal skill planner (local pilot)
+
+Run the plan-only command with Node 24 from the repository root:
+
+```sh
+node bin/plan-personal-skills.mjs test/fixtures/personal-plan/blender.json
+```
+
+The command reads one JSON file and prints a proposal. The example requests one new Blender GLB delivery skill and reuses a matching preview skill. The KYC section contributes no skill. Each candidate includes its disposition, reason, cases and supporting passages. Treat the output as private wherever the input contains private text.
+
+The [request schema](config/personal/request.schema.json) and [plan schema](config/personal/plan.schema.json) define the local interface. The request supplies the owner's goal, host capabilities, selected and authorized source IDs, and requested jobs. A job declares its proposed name, trigger, outcome, required rules, capabilities and acceptance cases. Provide every selected source. The catalog is an already authorized snapshot. For the local pilot the caller supplies those job and rule identifiers. Automated discovery from free-form briefs and the authenticated member portal are later stages.
+
+Use the example for the normalized source format. To supply Markdown directly, replace a source's `sections` with `markdown` and `bindings`. For example:
+
+```json
+{
+  "id": "mixed-handbook",
+  "revision": "handbook-pilot-v1",
+  "markdown": "## GLB export\nExport only the delivery collection as catalog.glb.\n## KYC\nRequest proof of identity.",
+  "bindings": [
+    {"id": "catalog-export", "heading": "GLB export", "rules": ["blender.export"]}
+  ]
+}
+```
+
+Use simple top-level ATX sections for inline Markdown. For documents with Setext headings, HTML blocks, nested lists or block quotes, pass reviewed atomic sections. Bind every rule the job requires to an authorized passage. A missing rule or missing host capability blocks the candidate. The CLI reads inline data only. It does not call a model, run the drafter, or create a skill package.
+
 ## Layers
 
 | Layer | What | Status |
