@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkPipelineFile, diff, merge, readKey, render, run } from "../bin/infra.mjs";
+import { checkPipelineFile, diff, merge, readKey, render, run, targetRulesets } from "../bin/infra.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ACCOUNT = JSON.parse(readFileSync(join(ROOT, "infra/account.json"), "utf8"));
@@ -235,4 +235,69 @@ test("GitHub only: no Harness key needed; a missing repository is the user's ste
   const { code, out } = await go(["--only", "github"], { g, env: {} });
   assert.equal(code, 3);
   assert.match(out, /USER: create the private repository DElements-Lab\/skill-factory/);
+});
+
+/** In-memory gh api over several repositories: rulesets only. */
+function fakeTargets(missing = []) {
+  const repos = {};
+  const calls = [];
+  let next = 100;
+  const gh = (method, path, body) => {
+    calls.push({ method, path, body });
+    const m = /^repos\/[^/]+\/([^/]+)(\/rulesets(?:\/(\d+))?)?$/.exec(path);
+    if (!m || missing.includes(m[1])) return { status: 404, json: null, err: "gh: Not Found (HTTP 404)" };
+    const list = (repos[m[1]] ??= [{ id: 1, name: "someone-else", source_type: "Repository", target: "branch", rules: [] }]);
+    if (!m[2]) return { status: 200, json: { private: true } };
+    if (!m[3] && method === "GET") return { status: 200, json: list.map(({ id, name }) => ({ id, name, source_type: "Repository" })) };
+    if (!m[3] && method === "POST") { list.push({ id: next++, source_type: "Repository", ...structuredClone(body) }); return { status: 200, json: list.at(-1) }; }
+    const i = list.findIndex((r) => r.id === Number(m[3]));
+    if (method === "GET") return { status: 200, json: list[i] };
+    if (method === "PUT") { list[i] = { id: list[i].id, source_type: "Repository", ...structuredClone(body) }; return { status: 200, json: list[i] }; }
+    return { status: 404, json: null, err: `gh: ${method} ${path}` };
+  };
+  return { repos, calls, gh };
+}
+
+test("target rulesets: per-repo path lists, the publishing App only on skills-tag-create, admins never on tags-immutable", () => {
+  const spec = render(JSON.parse(readFileSync(join(ROOT, "infra/rulesets.json"), "utf8")), ACCOUNT);
+  const it = targetRulesets(spec, "dept-it");
+  const ecom = targetRulesets(spec, "dept-mkt-ecom");
+  const push = (rs) => rs.find((r) => r.name === "sf-push-paths").rules[0].parameters;
+  assert.ok(push(it).restricted_file_paths.includes("programs/**/*"));
+  assert.ok(push(ecom).restricted_file_paths.includes("*/programs/**/*") && push(ecom).restricted_file_paths.includes("agents/**/*"));
+  for (const rs of [it, ecom]) {
+    assert.ok(push(rs).restricted_file_paths.includes("assignments.conf"));
+    assert.deepEqual(push(rs).ignored_file_paths, ["*/programs/auto-*/**/*"]);
+    const app = rs.filter((r) => r.bypass_actors.some((b) => b.actor_type === "Integration"));
+    assert.deepEqual(app.map((r) => r.name), ["skills-tag-create"]);
+    assert.equal(app[0].bypass_actors.find((b) => b.actor_type === "Integration").actor_id, Number(ACCOUNT.github.publishAppId));
+    assert.deepEqual(rs.find((r) => r.name === "tags-immutable").bypass_actors, []);
+    assert.deepEqual(rs.find((r) => r.name === "tags-other-create").conditions.ref_name.exclude, ["refs/tags/skills/v*"]);
+  }
+  assert.throws(() => targetRulesets({ ...spec, repos: { x: "nope" } }, "x"), /names no pathSet/);
+});
+
+test("targets: only with --only; dry run writes nothing, the real run creates, a second run changes nothing, other rulesets stay", async () => {
+  const g = fakeTargets();
+  const plain = await go(["--only", "github"], { g: fakeGh(), env: {} });
+  assert.doesNotMatch(plain.out, /targets/);
+  const dry = await go(["--dry-run", "--only", "targets"], { g, env: {} });
+  assert.equal(dry.code, 0);
+  assert.equal(g.calls.filter((c) => c.method !== "GET").length, 0);
+  assert.match(dry.out, /\+ dept-mkt-social ruleset tags-immutable: would create/);
+  const real = await go(["--only", "targets"], { g, env: {} });
+  assert.equal(real.code, 0);
+  assert.match(real.out, /25 change\(s\) made/);
+  assert.deepEqual(g.repos["dept-it"].map((r) => r.name).sort(),
+    ["default-branch-protect", "sf-push-paths", "skills-tag-create", "someone-else", "tags-immutable", "tags-other-create"]);
+  const again = await go(["--only", "targets"], { g, env: {} });
+  assert.match(again.out, /0 change\(s\) made/);
+  // A ruleset changed by hand is put back with PUT; "someone-else" is never written.
+  g.repos["dept-hr-admin"].find((r) => r.name === "tags-immutable").bypass_actors = [{ actor_type: "RepositoryRole", actor_id: 5, bypass_mode: "always" }];
+  const fix = await go(["--only", "targets"], { g, env: {} });
+  assert.match(fix.out, /~ dept-hr-admin ruleset tags-immutable/);
+  assert.ok(g.calls.every((c) => c.method === "GET" || !/\/rulesets\/1$/.test(c.path)));
+  const gone = await go(["--dry-run", "--only", "targets"], { g: fakeTargets(["dept-production"]), env: {} });
+  assert.equal(gone.code, 3);
+  assert.match(gone.out, /USER: create DElements-Lab\/dept-production/);
 });
