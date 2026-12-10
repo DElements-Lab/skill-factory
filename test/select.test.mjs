@@ -11,6 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { readDriveFile } from "../lib/drive.mjs";
+import { loadLibraryOrNone } from "../lib/sources.mjs";
 import { parseLibrary, reposByVideo, seconds, unescapeMarkdown } from "../lib/links.mjs";
 import { gitBlobSha, licenceGate, mapLimit, readBlob, skillFiles } from "../lib/upstream.mjs";
 import { findDuplicates, normName, skillsInDir } from "../lib/dedup.mjs";
@@ -24,7 +25,7 @@ const skill = (name, description, body = "# Steps\n\nRead the brief, then write 
 
 // ---------- Drive ----------
 
-function driveFixture({ content = "library text", md5 = undefined, size = undefined, status = 200 } = {}) {
+function driveFixture({ content = "library text", md5 = undefined, size = undefined, status = 200, trashed = undefined } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const dir = tmp("sf-drive-");
   const keyFile = join(dir, "sa.json");
@@ -45,7 +46,7 @@ function driveFixture({ content = "library text", md5 = undefined, size = undefi
     if (status !== 200) return Response.json({ error: { message: "The caller does not have permission" } }, { status });
     if (url.includes("alt=media")) return new Response(content);
     return Response.json({ id: "file-id-0001", name: "lib.md", size: String(size ?? Buffer.byteLength(content)), modifiedTime: "2026-11-10T00:00:00Z",
-      md5Checksum: md5 ?? createHash("md5").update(content).digest("hex") });
+      md5Checksum: md5 ?? createHash("md5").update(content).digest("hex"), ...(trashed === undefined ? {} : { trashed }) });
   };
   return { keyFile, fetchFn, calls, opts: { fileId: "file-id-0001", keyFile, scope: "scope-x", maxBytes: 1000, timeoutMs: 5000, fetchFn } };
 }
@@ -67,6 +68,24 @@ test("drive: refuses a changed file, an oversized file, and never puts the token
   const f = driveFixture();
   writeFileSync(f.keyFile, JSON.stringify({ ...JSON.parse(readFileSync(f.keyFile, "utf8")), token_uri: "https://evil.example/token" }));
   await assert.rejects(readDriveFile(f.opts), /unexpected token_uri/);
+});
+
+test("drive: a file in the trash is not read", async () => {
+  const f = driveFixture({ trashed: true });
+  await assert.rejects(readDriveFile(f.opts), /in the trash/);
+  assert.ok(!f.calls.some((c) => c.url.includes("alt=media")), "content not downloaded");
+  assert.equal((await readDriveFile(driveFixture({ trashed: false }).opts)).text, "library text");
+});
+
+test("library: Drive unable to give it leaves the run to the other sources; a local file or a changed format still fail", async () => {
+  const sources = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
+  const none = await loadLibraryOrNone({ ...sources, drive: { ...sources.drive, keyFile: join(tmp("sf-nokey-"), "absent.json") } });
+  assert.deepEqual([none.records, none.drive, none.buckets], [[], null, { repo: 0, long: 0, short: 0 }]);
+  assert.match(none.missing, /absent\.json/);
+  await assert.rejects(loadLibraryOrNone(sources, join(tmp("sf-nolib-"), "absent.md")), /ENOENT/);
+  const few = join(tmp("sf-fewlib-"), "lib.md");
+  writeFileSync(few, "# nothing here\n");
+  await assert.rejects(loadLibraryOrNone(sources, few), (e) => e.code === "LIBRARY_FORMAT");
 });
 
 // ---------- Library ----------

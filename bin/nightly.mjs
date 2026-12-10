@@ -82,13 +82,25 @@ export function priceReport(report, prices) {
 
 const round = (n) => Math.round(n * 10000) / 10000;
 
+/** Warnings the run should carry in runs.jsonl and the grouped message: a library select-skills could not use. */
+export function runWarnings(files) {
+  const out = [];
+  for (const f of files.filter((p) => p.endsWith("select-report.json"))) {
+    try {
+      const missing = JSON.parse(readFileSync(f, "utf8"))?.library?.missing;
+      if (missing) out.push(`library not used: ${String(missing).slice(0, 200)}`);
+    } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
+  }
+  return out;
+}
+
 function reportFiles(dir) {
   const out = [];
   if (!existsSync(dir)) return out;
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) out.push(...reportFiles(p));
-    else if (/^(factory-report-.*|report)\.json$/.test(n)) out.push(p);
+    else if (/^(factory-report-.*|report|select-report)\.json$/.test(n)) out.push(p);
   }
   return out;
 }
@@ -122,14 +134,17 @@ function main(argv) {
     return;
   }
   if (!v.reports || !["true", "false"].includes(v.ok)) throw Object.assign(new Error("usage"), { code: 2 });
-  const usd = reportFiles(v.reports).reduce((s, f) => {
+  const files = reportFiles(v.reports);
+  const warnings = runWarnings(files);
+  const usd = files.filter((f) => !f.endsWith("select-report.json")).reduce((s, f) => {
     try { return s + priceReport(JSON.parse(readFileSync(f, "utf8")), nightly.prices); } catch { return s; }
   }, 0);
   const date = now.toISOString();
   mkdirSync(v.state, { recursive: true });
   if (usd > 0) appendFileSync(st("spend.jsonl"), `${JSON.stringify({ date, usd: round(usd), source: "sf_nightly" })}\n`);
-  appendFileSync(st("runs.jsonl"), `${JSON.stringify({ date, mode: v.mode, ok: v.ok === "true", usd: round(usd) })}\n`);
-  console.log(JSON.stringify({ usd: round(usd), ok: v.ok === "true" }));
+  const run = { date, mode: v.mode, ok: v.ok === "true", usd: round(usd), ...(warnings.length ? { warnings } : {}) };
+  appendFileSync(st("runs.jsonl"), `${JSON.stringify(run)}\n`);
+  console.log(JSON.stringify({ usd: run.usd, ok: run.ok, ...(warnings.length ? { warnings } : {}) }));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
