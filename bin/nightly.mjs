@@ -138,7 +138,10 @@ function main(argv) {
     const draft = { ...sources.draft, maxPerRun: stage.draftsPerRun, ...(stage.draftVideos === false ? { videos: false } : {}) };
     // projectTries 0: no Audit projects this run (night of 10/12: IT is full, the other departments need videos).
     if (stage.projectTries === 0) delete draft.projects;
-    else if (draft.projects && stage.projectTries) draft.projects = { ...draft.projects, maxTries: stage.projectTries };
+    else if (draft.projects && stage.projectTries) {
+      draft.projects = { ...draft.projects, maxTries: stage.projectTries,
+        ...(stage.projectCategories ? { categories: stage.projectCategories } : {}), ...(stage.projectDepartments ? { departments: stage.projectDepartments } : {}) };
+    }
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
       select: { ...sources.select, maxPerRun: stage.candidatesPerRun },
       draft,

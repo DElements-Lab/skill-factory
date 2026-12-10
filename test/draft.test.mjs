@@ -660,6 +660,22 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   const old = await draftRun("run-3");
   assert.match(reportOf("run-3").projects.stale ?? "", /^Audit is \d+ days old \(published 2026-01-01\), older than 10$/);
   assert.match(old.stdout, /WARNING Audit is \d+ days old/);
+  // A run for some departments only: categories filter the Audit before any turn, and a skill for another department
+  // is deferred (open again later) instead of staged; the next restricted run leaves the deferred project alone.
+  const restricted = join(dir, "restricted");
+  mkdirSync(join(restricted, "state"), { recursive: true });
+  const st2 = join(restricted, "state", "sources.jsonl");
+  const s2 = JSON.parse(readFileSync(sourcesFile, "utf8"));
+  s2.stateFile = st2;
+  s2.draft.projects = { ...s2.draft.projects, categories: ["creative_media_documents"], departments: ["tiktok", "hr"] };
+  writeFileSync(sourcesFile, JSON.stringify(s2));
+  const r4 = await draftRun("run-4", "--record");
+  assert.deepEqual(reportOf("run-4").videos.map((v) => [v.project, v.status]), [["acme/calendar-kit", "deferred-department-full"]]);
+  assert.equal(reportOf("run-4").projects.skipped, 1, "acme/no-licence has no category in the list");
+  assert.match(r4.stdout, /1 outside this run's categories or deferred/);
+  const n4 = calls().length;
+  await draftRun("run-5");
+  assert.deepEqual([reportOf("run-5").videos.length, reportOf("run-5").projects.skipped, calls().length], [0, 2, n4]);
 });
 
 test("draft card from a project: the department is required and must be a department id; other sources never carry one", () => {
