@@ -12,8 +12,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { skillsInDir } from "../lib/dedup.mjs";
-import { buildGraph, extractStructure, loadVocab, rankByStructure, readGraph, structureIndex, subgraphOf, subgraphsOf, toolsInDir,
+import { artefactsIn, buildGraph, extractStructure, loadVocab, rankByStructure, readGraph, structureIndex, subgraphOf, subgraphsOf,
   writeGraph } from "../lib/graph.mjs";
 
 const USAGE = "usage: graph.mjs build --out <dir> <label>=<dir>... | graph.mjs near --graph <dir> [--top <n>] <SKILL.md>...";
@@ -32,13 +31,7 @@ function main(argv) {
     if (!values.out || !roots.length || roots.some((m) => !m)) return usage();
     const labels = roots.map((m) => m[1]);
     if (new Set(labels).size !== labels.length) return usage("a label is given twice");
-    const skills = [];
-    const tools = [];
-    for (const [, label, dir] of roots) {
-      const here = skillsInDir(resolve(dir), label);
-      skills.push(...here);
-      for (const t of toolsInDir(resolve(dir), label)) tools.push({ ...t, description: here.find((s) => s.name === t.manifest.name)?.description });
-    }
+    const { skills, tools } = artefactsIn(roots.map(([, label, dir]) => ({ label, dir: resolve(dir) })));
     const { graph, stats } = buildGraph(readGraph(values.out), skills, labels, vocab, tools);
     writeGraph(values.out, graph);
     const artefacts = graph.nodes.filter((n) => n.kind === "artefact");

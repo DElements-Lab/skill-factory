@@ -46,7 +46,14 @@ node bin/revert-skill.mjs ... --restore <s>@<X.Y.Z> --publish   # put back its c
 node bin/ruleset-probe.mjs --repo <r> --token-file <f> --askpass <f>  # sf_g3_probe: the writes a repo's rulesets must refuse
 node bin/graph.mjs build --out <graph-dir> <label>=<dir>...     # structure graph: nodes/edges/cards.jsonl, extractors.json
 node bin/graph.mjs near --graph <graph-dir> <SKILL.md>...       # layer 1c by hand: closest skills by structure, with why
+node bin/graph-backfill.mjs --out <dir> [--graph <earlier>] <label>=<dir>...  # sf_graph_backfill: graph of released skills, blob check
 ```
+
+`graph-backfill.mjs` (Harness pipeline `sf_graph_backfill`, run by hand, K4 structure part) builds the graph of
+checkouts of released skills (for now only this repo's `skills/`), no model, nothing pushed, and writes
+`backfill-report.json` next to it: counts per label, artefacts rebuilt and reused, and a `WARNING` for every artefact of
+`--graph` whose blob changed or whose file is gone (K3's blob check). The department repos wait for the read App
+(`sf_app_read_key`); the cards part is not done yet.
 
 `graph.mjs build` keeps what an earlier run wrote for other labels and re-reads only skills whose blob changed; a new
 extractor or vocabulary version (`version` in `config/graph-vocab.json`) drops the other labels until they are built
