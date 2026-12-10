@@ -9,7 +9,7 @@ Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`, phía Goog
 Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admin console, không tạo skill, Gem hay agent thật.
 
 Quy ước:
-- **BIẾT**: đã đọc ở trang Google chính chủ ngày 10/12/2026 (nguồn ở §10), hoặc đã đọc trong code của repo này.
+- **BIẾT**: đã đọc ở trang Google chính chủ ngày 10/12/2026 (nguồn ở §11), hoặc đã đọc trong code của repo này.
 - **ĐOÁN**: chưa có trang chính chủ nói, chưa đo. Mỗi ĐOÁN quan trọng có một phép đo ở §7.
 - **KHÔNG THẤY**: đã tìm trong docs chính chủ mà không có. Không có nghĩa là chắc chắn không tồn tại.
 
@@ -36,6 +36,9 @@ nên tài liệu này không dùng câu trả lời của nó. Mọi điểm l�
 6. **Cài trên từng máy (Windows, macOS)**: skill nằm trong tài khoản, không trên máy. Trên máy chỉ có thể dùng
    extension Chrome (chèn chữ, không phải skill thật) hoặc chương trình bấm giao diện Gemini (không chính thức, dễ hỏng).
    Đề xuất không cài gì trên máy; extension chèn chữ (M1) chỉ là đường dự phòng (§8).
+7. **Extension tự cài skill thật từ GitHub private (R2)**: khả thi có điều kiện, chỉ bằng cách lái giao diện trang Skills
+   (đã đo, không có API công khai). Nên đọc gói skill từ Drive thay cho GitHub, rủi ro điều khoản chưa loại trừ, dễ gãy
+   khi giao diện đổi. Đề xuất làm sau pilot P1, chỉ khi skill thư viện chọn sai mục (§9).
 
 ---
 
@@ -50,7 +53,7 @@ nên tài liệu này không dùng câu trả lời của nó. Mọi điểm l�
 | Cập nhật nội dung skill đã có | **Có, gián tiếp**: file Drive hay Gemini Notebook gắn vào skill cập nhật thời gian thực | Workspace Updates 16/11/2026: "Drive files and Notebooks update in real time" |
 | Chia sẻ skill | **Không** bằng máy: chỉ trên web, chọn người nhận, quyền Viewer hoặc Editor | Help "Create & manage skills"; Workspace Updates 16/11/2026 |
 | Gem knowledge trỏ tới thư mục Drive | Gem không nhận thư mục (KHÔNG THẤY). Gems lại đang bị khai tử | Admin Help "About the transition to skills" |
-| Gemini Enterprise | Có API Skill Registry (Preview): tạo, sửa, bản sửa đổi bất biến. Nhưng đó là app khác, license riêng, phục vụ agent | Cloud docs Skill Registry (§10) |
+| Gemini Enterprise | Có API Skill Registry (Preview): tạo, sửa, bản sửa đổi bất biến. Nhưng đó là app khác, license riêng, phục vụ agent | Cloud docs Skill Registry (§11) |
 
 Ghi chú (BIẾT): admin Help ghi skill đã chia sẻ được lưu trong Drive dưới dạng file ZIP. Ghi đè file ZIP đó bằng Drive
 API thì người nhận có thấy bản mới không: **ĐOÁN**, không docs nào nói. Không dựa vào cách này, chỉ đo thử (§7, H5).
@@ -196,7 +199,7 @@ Chi tiết:
   5. Chấm bằng `judge` (`gemini-4-neon` low, như Q2), ngưỡng như §4.1 workflow.
 - Kiểm trên Gemini web thật: chỉ ở pilot (§7) và người thử canary. Không chạy tự động bằng trình duyệt.
 
-## 7. Giả thuyết phải đo ở pilot (R2, cần user cho phép tạo skill thật)
+## 7. Giả thuyết phải đo ở pilot (cần user cho phép tạo skill thật)
 
 | # | Giả thuyết (ĐOÁN) | Cách đo | Nếu sai |
 |---|---|---|---|
@@ -266,7 +269,97 @@ Ràng buộc chung (BIẾT):
   cùng file thư viện, ép cài qua Admin console theo OU, không cần quyền admin máy nếu người dùng đăng nhập Chrome. Không
   làm M1b, M2, M3.
 
-## 9. Câu cần user chốt (mỗi câu một đề xuất)
+## 9. R2: extension tự kéo skill từ GitHub private và cài skill thật vào Gemini web
+
+User 10/12, nguyên văn: "kiểm tra xem có thể tạo extension để tự động kéo skill từ github private về cài cho gemini web
+ko". Khác M1 (§8): extension phải tạo skill thật trong tài khoản, không chỉ chèn chữ.
+
+### 9.1 Đo giao diện Skills (10/12/2026, Chrome profile Claude AI, tài khoản Workspace, chỉ đọc)
+
+Không tạo, sửa, xoá skill nào. Mọi hộp thoại đều đóng bằng Cancel. Tất cả dưới đây là BIẾT (đo).
+
+| Việc | Màn hình đo được |
+|---|---|
+| Vào | Thanh bên "Customize" → tab "Skills" (`/u/<N>/customize/skills`). Tab cạnh: "Discover", "Connectors". Trang có mục "Installed" (skill đã cài), mục "All" (mẫu của Google, nút "+" để thêm), ô Search, nút "Create". Tài khoản Workspace có Skills |
+| Tạo | "Create" mở menu 3 mục: "Create with Gemini", "Create manually", "Upload" |
+| Tạo bằng form | "Create manually": 3 ô Name, Description, Instructions; nút "Add files"; nút "Create" (aria-label "Save skill"). "Add files" mở hộp "Upload files": kéo thả hoặc chọn file (PDF, CSV, PY, TXT, MD), hoặc lấy từ "Google Drive", "Notebooks" |
+| Tạo bằng upload | "Upload" mở hộp "Upload skill" 2 bước: chọn "files" hoặc "a folder"; ghi "Use kebab-case for the skill name in SKILL.md" và "Include a SKILL.md file in the main folder"; nút "Continue" khoá tới khi có file. Hộp có một `input[type=file]` nhận nhiều file, không giới hạn đuôi trên thẻ |
+| Cập nhật, gỡ | Menu "⋯" của skill đã cài: Use now, Edit with Gemini, Edit manually, Share skill, Download, **Replace skill**, Uninstall, Delete. "Replace skill" là đường cập nhật bằng file mới |
+| Chia sẻ lần đầu | "Share skill" hỏi "Connect to Google Drive?": file của skill chia sẻ sẽ lưu trong thư mục "Gemini Skills" trong Drive của người chia sẻ (đã Cancel) |
+| Mạng | Trang gọi `POST /u/<N>/_/BardChatUi/data/batchexecute?rpcids=<mã>`: khung RPC nội bộ của Google, không phải API công khai. Mở trang Skills gọi 6 mã (`ESY5D`, `YR47f`, `zkZXrc`, `cCSu7`, `z11P6b`, `SFvMZb`). Mỗi URL mang nhãn bản build `bl=boq_gemini-web-uiserver_20261209.12_p0` (bản ngày 09/12). Request lúc upload và lưu: chưa đo, vì không lưu |
+
+Vậy extension chỉ có hai cách cài skill thật:
+- **(a) Lái giao diện.** Content script mở `/customize/skills`, bấm Create → Upload, gán file vào `input[type=file]` bằng
+  `DataTransfer`, rồi Continue → Create. Cập nhật bằng "⋯" → Replace skill. Gán file bằng `DataTransfer` có qua được
+  kiểm của trang không: ĐOÁN, chưa thử (thử là tạo skill thật).
+- **(b) Gọi thẳng `batchexecute`.** Mã RPC không công khai, dữ liệu gửi không có tài liệu, cần token phiên lấy từ trang,
+  nhãn bản build đổi theo ngày. **Loại**: gãy nhanh nhất, và gần với "bypassing our systems" trong điều khoản (§9.4).
+
+### 9.2 Lấy skill từ GitHub private trong extension
+
+| Cách | Bí mật nằm đâu | Ai cấp | Rủi ro, kết luận |
+|---|---|---|---|
+| Token GitHub nhúng trong extension | Trong gói extension | User tạo | Ai có extension cũng giải nén đọc được, lộ là đọc được repo. **Loại** |
+| GitHub App + backend nhỏ | Khoá riêng của App ở backend (secret Harness hay Secret Manager); extension chỉ gửi ID token Google của người dùng | User tạo App và khoá (repo đã có mẫu tạo token 1 giờ: `bin/app-token.mjs`) | Backend kiểm domain và nhóm phòng, tạo installation token chỉ cho repo của phòng, sống 1 giờ (BIẾT, GitHub docs), tự tải skill rồi trả gói, không trả token. Nhưng đó là một endpoint công khai mới phải giữ: xác thực, log, uptime. Việc lớn về bảo mật |
+| Device flow (token của từng người) | Token trong trình duyệt của người dùng, 8 giờ, refresh 6 tháng (BIẾT) | Từng người đăng nhập GitHub | Người dùng phải có tài khoản GitHub có quyền repo (BIẾT). Nhân viên chỉ dùng Gemini, nên ĐOÁN là không có. **Loại** |
+| **Đổi nguồn sang Drive (đề xuất)** | Không có bí mật mới trong extension | Pipeline (đã có quyền GitHub) ghi gói skill vào file Drive như P1; nhóm phòng có quyền Viewer | Extension đọc bằng quyền Google của chính người dùng. GitHub vẫn là nguồn sự thật. Cần quyền OAuth Drive cho extension (`chrome.identity`), admin có thể phải cho phép app OAuth (ĐOÁN) |
+
+### 9.3 Cài ép extension, cập nhật skill (tóm §8)
+
+- Cài: Chrome Web Store chế độ Private cho domain, Admin console ép cài theo OU. Người dùng phải đăng nhập Chrome bằng tài
+  khoản công ty, hoặc máy enroll Chrome Enterprise Core (Windows: token trong registry HKLM; Mac: file token hay MDM).
+- Bản code extension mới: Chrome kiểm "every few hours". Mỗi bản qua review, phần lớn "within a few days", có thể "up to
+  a few weeks" (BIẾT).
+- Skill mới hay sửa: không cần bản extension mới. Extension so danh mục (tên, tag, SHA) với trạng thái đã cài lưu trong
+  `chrome.storage`, rồi Upload skill mới hoặc Replace skill đã đổi.
+- Gỡ: chỉ qua Delete hay Uninstall trên giao diện. Đề xuất extension không tự xoá, chỉ báo skill nào đã bị gỡ khỏi repo.
+
+### 9.4 Rủi ro
+
+- **Điều khoản Google** (ToS hiệu lực 30/07/2026, BIẾT): cấm "using automated means to access content" khi vi phạm chỉ
+  dẫn máy đọc được của trang, và cấm "bypassing our systems or protective measures". Extension tự bấm để tạo skill là tự
+  động hoá giao diện. Không docs nào cho phép hay cấm đích danh việc này: rủi ro ĐOÁN, không loại trừ được.
+- **Review Chrome Web Store** (BIẾT): host `gemini.google.com` là host cụ thể, không thuộc nhóm "broad host permissions"
+  làm review lâu. Thêm quyền `identity` và Drive, cùng lượng code, thì review lâu hơn. Chính sách Limited Use chỉ cho thu
+  dữ liệu cần cho mục đích duy nhất; "Collection and use of web browsing activity is prohibited", trừ tính năng người dùng
+  thấy. Extension không được đọc hay gửi nội dung chat, và phải công bố cam kết này.
+- **Độ bền**: một lần cài là chuỗi 6 bước bấm (Customize → Skills → Create → Upload → chọn file → Continue → Create), mỗi
+  bước dựa vào một nhãn. Nhãn Gemini đổi trong vài tuần: mode "Detailed research" mất sau 3 tuần (skill
+  `gemini-research`); hôm nay bộ chọn chế độ cũng đã khác bảng đo ngày 04/12. Gãy thì không báo, tới khi có kiểm.
+- **Extension đọc được chat**: content script trên `gemini.google.com` thấy toàn bộ trang, gồm mọi chat. Gemini là app
+  một trang (đổi đường dẫn không tải lại trang), nên content script phải khớp cả host chứ không riêng trang Skills (ĐOÁN).
+  Quyền thực tế là cả Gemini của người dùng.
+- **Mỗi người một bản**: skill cài theo cách này là bản riêng trong tài khoản từng người, không phải skill chia sẻ.
+  N người × M skill bản sao; người dùng tự sửa skill thì Replace lần sau đè mất.
+
+### 9.5 Kết luận
+
+**Khả thi có điều kiện** về kỹ thuật. Không nên làm trước P1.
+- Điều kiện:
+  1. Nguồn đổi sang Drive, hoặc thêm backend GitHub App.
+  2. User chấp nhận rủi ro điều khoản của việc tự động hoá giao diện.
+  3. Có người giữ extension mỗi khi Gemini đổi giao diện.
+  4. Người dùng đăng nhập Chrome bằng tài khoản công ty, hoặc máy đã enroll.
+- **Prototype tối thiểu** (thời lượng là ĐOÁN): extension MV3 đọc gói skill từ file Drive của P1. Trên trang Skills hiện
+  nút "Đồng bộ skill phòng ban" do người bấm, không chạy ngầm: Upload skill mới, Replace skill đã đổi, không xoá, ghi
+  kết quả vào `chrome.storage`. Khoảng 4–6 ngày làm, cộng thời gian chờ review Chrome Web Store (vài ngày tới vài tuần),
+  cộng 1–2 ngày nếu cần backend GitHub App. Nút do người bấm giảm rủi ro điều khoản so với chạy ngầm (ĐOÁN), nhưng vẫn
+  còn một cú bấm mỗi lần đồng bộ.
+- **So với P1** (skill thư viện + file Drive sống):
+
+  | | P1 | Extension R2 |
+  |---|---|---|
+  | Dựng (ĐOÁN) | 2–3 ngày: bước render và ghi Drive | 4–6 ngày + review + backend nếu đọc GitHub thẳng |
+  | Tay mỗi skill mới | 0 | 0 nếu chạy ngầm; 1 cú bấm mỗi lần đồng bộ nếu dùng nút |
+  | Gemini chọn skill | Một skill thư viện, chọn mục bên trong (H3) | Nhiều skill riêng, Gemini tự chọn chính xác hơn (ĐOÁN) |
+  | Điều khoản | Tính năng chính chủ | Tự động hoá giao diện: rủi ro chưa loại trừ |
+  | Gãy khi Gemini đổi giao diện | Không | Có |
+  | Quyền đọc chat | Không | Có (cả host Gemini) |
+
+- **Đề xuất**: chạy pilot P1 trước. Chỉ làm prototype R2 nếu pilot cho thấy H3 sai rõ (một skill thư viện chọn sai mục),
+  vì đó là điểm duy nhất R2 hơn P1.
+
+## 10. Câu cần user chốt (mỗi câu một đề xuất)
 
 | # | Câu | Đề xuất |
 |---|---|---|
@@ -280,8 +373,10 @@ Ràng buộc chung (BIẾT):
 | Q8 | Gemini Enterprise: có mua không? | Không mua giai đoạn này: không phải Gemini web, tốn license, Registry còn Preview |
 | Q9 | Pilot phòng nào trước? | `dept-it` (IT tự kiểm được), 2–3 tuần, đo H1–H4 và H7, rồi tới các phòng MKT |
 | Q10 | Chỉ khi cần M1: trên máy Win và Mac, người dùng có đăng nhập Chrome bằng tài khoản công ty không, Mac có MDM không? | Chưa cần trả lời; hỏi lại nếu H1 sai |
+| Q11 | Làm prototype extension tự cài skill (R2, §9) ngay, hay sau pilot P1? | Sau pilot P1; chỉ làm nếu H3 sai rõ |
+| Q12 | Nếu làm R2: extension đọc gói skill từ Drive, hay đọc thẳng GitHub private qua backend GitHub App? | Đọc từ Drive: không bí mật mới, không endpoint công khai mới |
 
-## 10. Nguồn (đọc ngày 10/12/2026)
+## 11. Nguồn (đọc ngày 10/12/2026)
 
 - Gemini Apps Help, Create & manage skills: https://support.google.com/gemini/answer/17094296
 - Gemini Apps Help, Transfer skills from other platforms (nhận skill từ GitHub, Claude; `.skill` đổi đuôi `.zip`):
@@ -318,3 +413,9 @@ Ràng buộc chung (BIẾT):
   https://policies.google.com/terms/generative-ai/use-policy
 - Gemini Apps Help, Instructions for Gemini và Saved info: https://support.google.com/gemini/answer/16598625 ; app Mac:
   https://support.google.com/gemini/answer/17011627 ; app Windows: https://support.google.com/gemini/answer/18263854
+- GitHub, installation access token (1 giờ):
+  https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app ;
+  user access token, device flow:
+  https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
+- Chrome Web Store, review: https://developer.chrome.com/docs/webstore/review-process ; Limited Use:
+  https://developer.chrome.com/docs/webstore/program-policies/limited-use
