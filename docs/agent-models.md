@@ -74,7 +74,7 @@ through layers 4 and 5, 4 tool reviews; 26,300 VND per USD as in the plan's "250
 |---|---|---|---|---|
 | Now, all Neon, 20 candidates + 5 drafts | 4.13 USD | 54.1 USD | ~1,420,000 | 5.7× over |
 | Proposed, 20 + 5 | 2.60 USD | 34.3 USD | ~900,000 | 3.6× over |
-| **Proposed, `select.maxPerRun` 4, `draft.maxPerRun` 2** | 0.56 USD | **7.7 USD** | **~203,000** | under |
+| **Proposed, 4 candidates + 2 drafts per Cloud run** | 0.56 USD | **7.7 USD** | **~203,000** | under |
 | Cheaper: reviewer Neon low, sandbox `gemini-3.5-flash-lite` low, drafter Hydrogen low; 8 + 3 | 0.62 USD | 8.5 USD | ~224,000 | under, more candidates, weaker gate |
 | Proposed + Flex tier (code change), 10 + 3 | 0.66 USD | 8.8 USD | ~231,000 | under; Flex latency and capacity not measured |
 
@@ -83,6 +83,25 @@ through layers 4 and 5, 4 tool reviews; 26,300 VND per USD as in the plan's "250
 - `sf_evolve` (V2: 4 runs × 30 judge calls and 30 sandbox runs) would add about 11 USD a month at the
   proposed models (GUESS), more than the whole cap: shrink the eval set or raise the cap before V2 runs.
 - Replace the GUESS sizes with G2's measured tokens per role; the factory report already counts them.
+
+## 4. Check of 2026-12-10 (after the user asked to verify the model)
+
+- Where each agent calls a model, and the config it reads: `docs/system-map.md` §3. Role, model and effort come only
+  from `config/factory.json` `models` (`lib/model.mjs` `loadModelConfig`, `modelRunner`); the Mac path (OpenClaw)
+  reads none of it.
+- **Fixed in PR #26:** the per-run caps are no longer lowered in `config/sources.json`. `select.maxPerRun` and
+  `draft.maxPerRun` also drive the IT Mac's nightly dry run (launchd 01:00, OpenClaw models, not the Gemini key), so
+  lowering them throttled the Mac for no saving. The Cloud cap of 4 + 2 per run belongs to the Cloud pipeline input
+  (`max_new`, plan G2) when `sf_nightly` starts running select and draft; until then a Cloud run reviews one sample.
+- **Fixed in PR #26:** on 429, Gemini answers `status: RESOURCE_EXHAUSTED` (G1 run #3). The code stopped the run only
+  on OpenAI's spend-limit codes, so after a Gemini spend cap every later candidate still sent one failing request.
+  It now stops the run (`lib/model.mjs` `SPENT`), with no retry and no other provider, as plan §12 Q3 asks.
+  Per-minute limits share that status: a run also stops on those (fail closed).
+- Rule "reviewer and judge are a different model from the drafter" (plan §12 Q16b, loosened by the user 09/12):
+  holds with drafter Hydrogen, reviewer Neon. The sandbox is not in the rule; drafter and sandbox both on Hydrogen
+  is allowed. The code does not enforce the rule (no `family` check in `lib/`); the test of the shipped config does.
+- Run counts behind the estimate: no Cloud cron exists; 13 runs a month is plan §11's proposed rhythm (3 nights a
+  week), not a measured count. Cloud runs so far: 7 manual `sf_nightly` runs (G1), a few hundred tokens each.
 
 Not proposed: `gemini-4-carbon` (dearer than Neon and lower on AA; no xhigh); `gemini-4-argon` (deprecated);
 `gemini-3.8-flash` (price doubles on 01/01/2027 to Hydrogen's, AA 31 vs Hydrogen's 41–54);
