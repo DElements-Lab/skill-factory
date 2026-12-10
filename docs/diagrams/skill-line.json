@@ -1,0 +1,315 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Dây skill: cổng tự động, cổng người, trần, rollback",
+    "output": "skill-line.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Nguồn, người"
+        },
+        "backend": {
+          "label": "Script (không model)"
+        },
+        "cloud": {
+          "label": "Agent gọi model"
+        },
+        "security": {
+          "label": "Cổng tự động"
+        },
+        "database": {
+          "label": "GitHub, state"
+        },
+        "messagebus": {
+          "label": "Mac phòng ban"
+        },
+        "frontend": {
+          "label": "Cổng người"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "guard",
+      "label": "Công tắc, chuẩn bị"
+    },
+    {
+      "id": "make",
+      "label": "Lọc, tạo"
+    },
+    {
+      "id": "gate",
+      "label": "Cổng chất lượng"
+    },
+    {
+      "id": "trial",
+      "label": "Chạy thử"
+    },
+    {
+      "id": "ship",
+      "label": "Phát hành"
+    },
+    {
+      "id": "after",
+      "label": "Sau phát hành"
+    },
+    {
+      "id": "exc",
+      "label": "Ngoại lệ",
+      "variant": "exception"
+    },
+    {
+      "id": "human",
+      "label": "Người (chỉ khi cần)"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "Mở lượt",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "p1",
+      "label": "Lọc · tạo",
+      "fromCol": 2,
+      "toCol": 3
+    },
+    {
+      "id": "p2",
+      "label": "Cổng chất lượng · giao · theo dõi",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "switch",
+    "prepare",
+    "filter",
+    "draft",
+    "script",
+    "reviewer",
+    "sandbox",
+    "publish",
+    "watch"
+  ],
+  "nodes": [
+    {
+      "id": "switch",
+      "lane": "guard",
+      "col": 0,
+      "type": "security",
+      "label": "Công tắc",
+      "sublabel": "sf_pause · sổ chi tháng",
+      "tag": "tự dừng khi chạm trần"
+    },
+    {
+      "id": "prepare",
+      "lane": "guard",
+      "col": 1,
+      "type": "backend",
+      "label": "Chuẩn bị",
+      "sublabel": "token 1 giờ · validator · state"
+    },
+    {
+      "id": "filter",
+      "lane": "make",
+      "col": 2,
+      "type": "backend",
+      "label": "Lớp 1 · 1b · 1c",
+      "sublabel": "giấy phép · TF-IDF < 0,8",
+      "tag": "ngưỡng 1c tự chọn"
+    },
+    {
+      "id": "draft",
+      "lane": "make",
+      "col": 3,
+      "type": "cloud",
+      "label": "Lớp 2 drafter",
+      "sublabel": "Hydrogen medium",
+      "tag": "4 ứng viên + 2 nháp"
+    },
+    {
+      "id": "script",
+      "lane": "gate",
+      "col": 4,
+      "type": "security",
+      "label": "Lớp 3 script",
+      "sublabel": "validator tin cậy"
+    },
+    {
+      "id": "reviewer",
+      "lane": "gate",
+      "col": 5,
+      "type": "security",
+      "label": "Lớp 4 reviewer",
+      "sublabel": "Neon · khác drafter"
+    },
+    {
+      "id": "sandbox",
+      "lane": "trial",
+      "col": 5,
+      "type": "security",
+      "label": "Lớp 5 + ca thử",
+      "sublabel": "0 lời gọi cấm · judge ≥ 0,7 · rớt thì bỏ"
+    },
+    {
+      "id": "publish",
+      "lane": "ship",
+      "col": 5,
+      "type": "database",
+      "label": "Lớp 6 phát hành",
+      "sublabel": "trần 20/ngày · tag skills/v*",
+      "tag": "canary 1 × 7 ngày"
+    },
+    {
+      "id": "watch",
+      "lane": "after",
+      "col": 5,
+      "type": "backend",
+      "label": "Theo dõi",
+      "sublabel": "lỗi > 20 % · chấm lại tuần"
+    },
+    {
+      "id": "overcap",
+      "lane": "human",
+      "col": 0,
+      "type": "frontend",
+      "label": "Quyết vượt trần",
+      "sublabel": "chỉ khi muốn chi thêm"
+    },
+    {
+      "id": "halt",
+      "lane": "exc",
+      "col": 0,
+      "type": "security",
+      "label": "Dừng lượt, xanh",
+      "sublabel": "một tin gom"
+    },
+    {
+      "id": "redraft",
+      "lane": "exc",
+      "col": 4,
+      "type": "cloud",
+      "label": "Viết lại 1 lần",
+      "sublabel": "lần 2 rớt thì bỏ, ghi state"
+    },
+    {
+      "id": "rollback",
+      "lane": "exc",
+      "col": 5,
+      "type": "security",
+      "label": "Rollback tự động",
+      "sublabel": "+ việc improve"
+    }
+  ],
+  "edges": [
+    {
+      "from": "switch",
+      "to": "prepare",
+      "label": "tắt"
+    },
+    {
+      "from": "prepare",
+      "to": "filter"
+    },
+    {
+      "from": "filter",
+      "to": "draft"
+    },
+    {
+      "from": "draft",
+      "to": "script"
+    },
+    {
+      "from": "script",
+      "to": "reviewer"
+    },
+    {
+      "from": "reviewer",
+      "to": "sandbox",
+      "label": "pass"
+    },
+    {
+      "from": "sandbox",
+      "to": "publish",
+      "label": "đạt"
+    },
+    {
+      "from": "publish",
+      "to": "watch",
+      "label": "Mac cài"
+    },
+    {
+      "from": "switch",
+      "to": "halt",
+      "label": "bật / chạm trần",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "from": "halt",
+      "to": "overcap",
+      "label": "muốn vượt",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "from": "script",
+      "to": "redraft",
+      "label": "rớt",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "from": "redraft",
+      "to": "draft",
+      "label": "lần 2",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "from": "watch",
+      "to": "rollback",
+      "label": "số đo tụt",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Qua khi",
+      "items": [
+        "Lớp 4 VERDICT pass, lớp 5 không lời gọi cấm",
+        "Ca thử: điểm ≥ 0,7, 0 ca an toàn rớt",
+        "Lớp 6: validator pass trên cả repo",
+        "Người chỉ: vượt trần, dòng gán agent (một lần mỗi nhóm), bản đầu tool"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Lỗi",
+      "items": [
+        "Lỗi tạm: thử lại 2 lần (5 s, 20 s)",
+        "429 hết hạn mức: dừng mọi lời gọi model",
+        "3 lượt đỏ liền: tự về dry"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Trần",
+      "items": [
+        "4 ứng viên + 2 nháp mỗi lượt",
+        "20 skill/ngày, canary 1/lượt 7 ngày",
+        "250.000 VND/tháng"
+      ]
+    }
+  ]
+}

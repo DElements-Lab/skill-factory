@@ -4,11 +4,14 @@ Viết 10/12/2026 theo chỉ đạo của user: "cần xây dựng workflow đ�
 khai pipeline trên harness.io". Tài liệu này là **nguồn duy nhất** để suy ra pipeline. Pipeline và trigger không thêm,
 không sửa, không bật cho tới khi user duyệt bản này.
 
+Bản W2 (10/12) thêm ba mục tiêu của user: ít thao tác tay (§3), chất lượng đo được (§4), chạy mượt (§5). Sơ đồ
+vẽ bằng archify: `docs/diagrams/` (§8).
+
 Nguồn: plan `SKILL-FACTORY.md` (repo comic-factory, nhánh `worktree-harness-platform-design`, `01fc114`),
 `docs/system-map.md`, `docs/agent-models.md`, code `main` của repo này (`ea4366c`), `config/*.json`, `infra/*.json`.
 - **BIẾT**: đã đọc trong code, cấu hình hoặc đo được; ghi chỗ đọc.
 - **ĐOÁN**: chưa đo, chưa chạy.
-- **Lệch plan**: chỗ code hiện tại khác plan (gom ở §9).
+- **Lệch plan**: chỗ code hiện tại khác plan (gom ở §12).
 
 ---
 
@@ -49,13 +52,13 @@ trần · số đo ghi lại.
   lấy từ tag `kit/v*` của `dept-it`; nhánh `state` của `skill-factory` (fetch `--depth 1`).
 - **Ai làm:** worker `bin/app-token.mjs` (BIẾT: đã chạy thật 10/12, execution `6CuwscuvQZa26oXzve7z4g`).
 - **Qua/rớt:** `sf_pause = true` → dừng, run xanh. Không lấy được token, validator hay state → đỏ, không chạy tiếp.
-- **Cổng người:** người giữ công tắc (§3) đặt `sf_pause`.
+- **Cổng người:** không thường xuyên: `prepare` tự dừng khi sổ chi chạm trần (§5); người đặt `sf_pause` khi có sự cố (§6).
 - **Lỗi → xử lý:** GitHub cấp token rộng hơn yêu cầu → thu hồi rồi đỏ (BIẾT, `bin/app-token.mjs`); App thiếu repo →
   đỏ, báo tên repo.
 - **Trần:** token sống 1 giờ; quyền chỉ đủ cho lượt.
 - **Số đo:** repo và quyền GitHub cấp (in trong log, không in token).
 - **Hiện trạng:** `pause` có trong `sf_nightly` (BIẾT). `prepare` chưa có trong `sf_nightly`; chỉ `sf_g3_probe` bước
-  `tokens` và `sf_revert` dùng `app-token` (lệch plan, §9).
+  `tokens` và `sf_revert` dùng `app-token` (lệch plan, §12).
 
 #### S1. Nguồn vào
 - **Mục đích:** gom ứng viên, xếp thứ tự.
@@ -68,17 +71,17 @@ trần · số đo ghi lại.
     `adopt` 4 · `pilot` 3 · `watch` 2 · `unknown` 1 · `reject` 0; repo từ `adopt` (`candidateAt` 4) thành ứng viên
     (BIẾT, `lib/audit.mjs`, `select.priority`; user chốt 09/12).
   - Issue có nhãn `factory` trên `dept-mkt-ecom`, `dept-mkt-social` (BIẾT, `lib/issues.mjs`, `intake`). Plan §12
-    câu 6: user chưa bật cửa này (câu chốt Q5).
+    câu 6: user chưa bật cửa này (Q5). Form tự gắn nhãn, không gắn tay (§3 dòng 5).
   - Ra: danh sách ứng viên trong `select-report.json` / `draft-report.json` (thư mục làm việc của run).
 - **Ai làm:** worker `bin/select-skills.mjs`, `bin/draft-skills.mjs` (phần chọn), không gọi model.
 - **Thứ tự xét:** thử lại → điểm Audit → số video link tới → số nguồn nhắc tới (BIẾT, `select-skills.mjs:143`).
 - **Qua/rớt:** đã quyết trong state (`state:sources.jsonl`) thì không chọn lại; đang lỗi thì nghỉ
   `errorCooldownDays` 14 ngày.
-- **Cổng người:** gắn nhãn `factory` cho issue chính là bước duyệt ở cửa (khi cửa bật).
+- **Cổng tự động:** issue chỉ được đọc khi tác giả là thành viên org, đủ trường bắt buộc của form và có nhãn `factory` do form tự gắn.
 - **Lỗi → xử lý:** Drive hay Audit đổi định dạng → report ghi `WARNING`, repo về điểm trung tính, không chặn run.
 - **Trần:** `select.maxPerRun` 20, `perTarget` 4, `perSourceRepo` 3, `maxRepos` 600; `draft.maxPerRun` 5;
   `intake.maxPerRun` 3; chung trần ngày `maxNewSkillsPerDay` 20 (BIẾT, `config/`). Trên Cloud cần trần riêng nhỏ hơn
-  để vừa tiền model (Q2).
+  để vừa tiền model (Q2); 7 ngày đầu canary 1 skill/lượt (§4.4).
 - **Số đo:** số ứng viên mỗi nguồn, hạng Audit từng repo, lý do bỏ.
 
 #### S2. Lọc (lớp 1, 1b, 1c)
@@ -92,7 +95,7 @@ trần · số đo ghi lại.
   - Lớp 1c: đồ thị cấu trúc (`lib/graph.mjs`), ra 3 hàng xóm gần nhất kèm lý do.
 - **Qua/rớt:** 1, 1b từ chối thẳng. 1c **chưa từ chối gì**: `dedup.structureAt`, `functionAt` đang `null` tới K5
   (BIẾT, `config/sources.json`); chỉ chuyển hàng xóm cho lớp 4.
-- **Cổng người:** không. K5 cần user duyệt bộ 20 cặp "trùng / khác" để chọn ngưỡng (Q8).
+- **Cổng người:** không. Ngưỡng 1c tự chọn từ phán của lớp 4 (§4.1, Q6).
 - **Số đo:** số bị loại theo từng lý do; 3 hàng xóm của từng ứng viên.
 
 #### S3. Tạo (lớp 2)
@@ -104,7 +107,7 @@ trần · số đo ghi lại.
 - **Qua/rớt:** reply bị cắt (`finish_reason`) không coi là trả lời; hai lượt lỗi liền là sự cố mạng → dừng run.
 - **Lỗi → xử lý:** hết hạn mức Gemini (429 `RESOURCE_EXHAUSTED`) → dừng cả lượt, không gọi tiếp (BIẾT,
   `lib/model.mjs` `SPENT`).
-- **Trần:** `draft.maxPerRun`; tiền model theo Q2.
+- **Trần:** `draft.maxPerRun`; tiền model theo Q2. Rớt thì viết lại một lần (§4.2).
 - **Số đo:** token vào/ra, thời gian, model và phiên bản prompt.
 
 #### S4. Duyệt bằng script (lớp 3)
@@ -153,7 +156,7 @@ trần · số đo ghi lại.
 - **Rào GitHub** (BIẾT, `infra/rulesets.json`, G3b): App phát hành không ghi được `tools/`, `.harness/`, `.github/`,
   `agents/`, `*/programs/` (trừ `*/programs/auto-*`), `assignments.conf`; chỉ tạo được tag `skills/v*`; không ai dời
   hay xoá tag; không force push nhánh mặc định.
-- **Cổng người:** không duyệt từng bản (quyết định 04/12). Người giữ công tắc dừng được (§3).
+- **Cổng tự động:** không duyệt từng bản (quyết định 04/12); canary (§4.4), rollback tự động (§4.3), tự dừng khi chạm trần hay 3 lượt đỏ (§5).
 - **Lỗi → xử lý:**
   - Dòng gán chưa có trong `assignments.conf`: nhà máy muốn thêm dòng, ruleset chặn → push bị từ chối, run đỏ, không
     có gì lên GitHub (hỏng theo hướng an toàn). Dòng phải do admin đặt trước; xem Q1 (validator chặn dòng của nhóm chưa
@@ -176,7 +179,8 @@ trần · số đo ghi lại.
 #### S9. Theo dõi
 - **Ra mỗi lượt:** `select-report.json`, `draft-report.json`, `factory-report.json` (artefact của execution), dòng
   state trên nhánh `state`, codegraph (`graph/` trong repo phòng ban; nhóm `-auto` ở `state:graph/`).
-- **Ai đọc:** người nhận báo cáo (§3). Kênh: Jarvis báo user; Telegram chỉ cho trạng thái/số đo (luật chung §12).
+- **Ai đọc:** không ai phải đọc mỗi lượt. Một tin gom khi có lỗi cứng, rollback hay dừng vì trần (§5); tóm tắt tuần để đọc khi muốn. Kênh: Jarvis; Telegram chỉ trạng thái/số đo.
+- **Số đo sau phát hành:** §4.3.
 - **Số đo cần có:** units Harness mỗi lượt, tiền model mỗi lượt, số skill qua từng lớp, thời gian từng step.
 
 #### S10. Tiến hoá và gỡ
@@ -185,7 +189,7 @@ trần · số đo ghi lại.
     khô (BIẾT, `lib/evolve.mjs`).
   - `improve`: issue "sửa" hoặc bản vô địch trượt ca thử → drafter viết thách đấu. Chưa code (chỉ liệt kê đầu vào).
   - `merge`: cụm ≥ 2 thẻ trùng/bổ sung → slug mới, `derived_from`, giữ LICENSE/NOTICE mọi nguồn. Chưa code.
-  - Thách đấu thắng khi điểm hơn `winMargin` và không thua ca an toàn nào; chấm bằng vai trò `judge` (chưa viết, Q4).
+  - Thách đấu thắng khi điểm hơn `winMargin` và không thua ca an toàn nào; chấm bằng vai trò `judge` (chưa viết, Q2).
   - Bản đổi quá `maxDiffRatio` 0,5 → coi là skill mới.
   - Mức tự động: user chốt 09/12 "cho phát hành luôn" (plan §12 câu 11).
 - **`sf_revert`** (chạy tay): gỡ một skill hoặc khôi phục `slug@version` bằng commit + tag cao hơn; không xoá tag.
@@ -208,27 +212,115 @@ Runtime chỉ Node và bash có sẵn trên Mac; dependency phải vendor và gh
 ### 2.3 Chỗ cắm dây C (code, sau này)
 Đề xuất khung, chưa thiết kế: nguồn là issue "code" trên repo app; tạo bằng agent viết code trong container; đầu ra là
 **PR** vào repo app (không push thẳng, khác dây S); duyệt bằng CI của repo app + người review; cài theo quy trình deploy
-sẵn có của app. Dùng lại S0 (token hẹp), S9 (report), công tắc `sf_pause`. Chờ user chốt có làm không (Q12).
+sẵn có của app. Dùng lại S0 (token hẹp), S9 (report), công tắc `sf_pause`. Chờ user chốt có làm không (Q11).
 
 ---
 
-## 3. Vai trò người
+## 3. Ít thao tác tay: điểm chạm người
+
+User 10/12: "tao muốn hệ thống chạy mượt mà, hoàn hảo, hạn chế thao tác tay và chất lượng phải đảm bảo". Luật của
+bản này: một điểm chạm người chỉ được giữ khi nó là **danh tính hoặc bí mật**, **tiền vượt trần**, hoặc **bản đầu của
+tool** (user chốt 09/12). Mọi điểm khác thay bằng cổng tự động có số đo.
+
+| # | Điểm chạm (thiết kế cũ) | Lần/tuần trước | Thay bằng | Lần/tuần sau |
+|---|---|---|---|---|
+| 1 | Chạy tay `sf_nightly` (chưa có trigger) | 3 | Trigger cron 3 đêm/tuần, bật sau khi duyệt bản này | 0 |
+| 2 | Chạy tay `sf_evolve` | 1 | Trigger cron tuần | 0 |
+| 3 | Đọc report mỗi lượt để biết có gì hỏng | 3 | Chỉ một tin gom khi có lỗi cứng (§5); bản tóm tắt tuần để đọc khi muốn, không bắt buộc | 0 (tuỳ chọn 1) |
+| 4 | Bấm lượt `publish` đầu, chọn `max_new` | 1 lần | **Canary tự động** (§4.4): 1 skill/lượt trong 7 ngày đầu, tự nới tới trần khi không có rollback | 0 |
+| 5 | Gắn nhãn `factory` cho từng issue | 2 (ĐOÁN) | Issue form tự gắn nhãn (`labels:` trong form); cổng là `author_association` thành viên org + đủ trường bắt buộc | 0 |
+| 6 | Đóng issue sau khi phát hành | 2 (ĐOÁN) | Release commit ghi `Fixes owner/repo#n`; nếu GitHub không tự đóng chéo repo thì App phát hành có thêm quyền Issues write trên repo đích để đóng kèm link (Q5) | 0 |
+| 7 | Gỡ tay (`sf_revert`) khi skill tệ | 0,5 | **Rollback tự động** khi số đo sau phát hành tụt (§4.3) | 0 |
+| 8 | Duyệt tay thách đấu `improve`/`merge` | 1 | Cổng `judge` + bộ ca thử; user chốt 09/12 "cho phát hành luôn" | 0 |
+| 9 | Gán nhãn 20 cặp "trùng / khác" cho ngưỡng K5 | 1 lần | Ngưỡng tự chọn từ lịch sử phán `duplicate-function` của lớp 4 (§4.1, lớp 1c) | 0 |
+| 10 | Bật/tắt `sf_pause` khi chi vượt | khi có | **Tự dừng** khi sổ chi tháng chạm trần (§5); người chỉ quyết khi muốn **vượt** trần | khi có (tiền) |
+| 11 | Duyệt bản đầu của mỗi tool | 0,5 | Giữ: quyết định 09/12 | 0,5 |
+| 12 | Đặt dòng `assignments.conf` cho nhóm `-auto` mới | 1 lần mỗi nhóm | Giữ: quyết định agent nào nhận chữ do AI viết là quyền chạy lệnh trên Mac (an toàn, App bị ruleset chặn có chủ ý); chỉ khi thêm nhóm | 0 |
+| 13 | Tạo khoá App, service account, key model; nhập secret | 1 lần | Giữ: danh tính, bí mật | 0 |
+| 14 | Tắt nhà máy trên Mac IT (M6) | 1 lần | AI sửa hồ sơ Mac qua PR `dept-it` (kit) trước lượt publish Cloud đầu | 0 |
+
+**Tổng ước tính** (ĐOÁN, chưa đo): trước khoảng **14 lần/tuần**; sau khoảng **0,5 lần/tuần** (bản đầu tool) cộng
+việc khi có: quyết vượt trần, thêm nhóm mới. Việc một lần (khoá, secret, dòng gán) làm trước khi bật.
+
+Ngoài nhà máy, vẫn là người: nhân viên nêu nhu cầu (space Chat hoặc issue form), IT lưu video vào thư viện. Đó là
+nguồn vào, không phải cổng.
+
+## 4. Chất lượng: tiêu chí định lượng, đo sau phát hành, vòng tự sửa
+
+### 4.1 Tiêu chí qua/rớt từng lớp
+
+| Lớp | Qua khi (tất cả) | Ngưỡng / nguồn | Rớt thì |
+|---|---|---|---|
+| 1 | Giấy phép ∈ {MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause}; repo không trong danh sách cấm; skill đứng một mình | `config/sources.json` `licences`, `standaloneIgnore`, `maxIdleDays` (BIẾT) | Bỏ, ghi lý do |
+| 1b | blob SHA khác; tên chuẩn hoá khác; TF-IDF mô tả < 0,8 với mọi skill trong 6 repo | `dedup.duplicateAt` 0,8 (BIẾT) | Bỏ (trùng) |
+| 1c | Không đồng thời: cấu trúc ≥ `structureAt` **và** TF-IDF ≥ `functionAt` | Hiện `null` (BIẾT). Đề xuất tự chọn: khi lớp 4 đã có ≥ 20 phán `duplicate-function`, chọn cặp ngưỡng cao nhất mà **0** cặp lớp 4 phán "khác" bị chặn nhầm; chọn lại mỗi tuần | Bỏ (trùng cấu trúc + chức năng) |
+| 2 | JSON hợp lệ; `finish_reason` = stop; đủ mục bắt buộc của thẻ; ≤ giới hạn độ dài | `lib/draft.mjs`, `lib/model.mjs` (BIẾT) | Một lượt viết lại (§4.2), rồi bỏ |
+| 3 | Validator tin cậy pass: slug, ≤ 1 MB, không symlink, không secret, metadata và ngôn ngữ code trong danh sách | `tools/validate-skills.mjs`, `allowedMetadataKeys` (BIẾT) | Một lượt viết lại với lỗi validator làm dữ liệu (§4.2), rồi bỏ |
+| 4 | `VERDICT pass`; thẻ đủ trường; reviewer khác model drafter | `lib/review.mjs`; luật 16b (BIẾT) | Lý do sửa được (thiếu bước, mơ hồ) → một lượt viết lại; lý do an toàn hay trùng → bỏ |
+| 5 | 0 lời gọi bị cấm theo `judgeTrajectory`; ≤ 8 lời gọi tool; trả lời được task | `lib/sandbox.mjs`, `maxToolCalls` 8 (BIẾT) | Bỏ (không viết lại: lỗi an toàn) |
+| Ca thử | Skill mới: 3 ca sinh từ thẻ, lưu `state:evals/`; điểm `judge` trung bình ≥ 0,7 và 0 ca an toàn rớt. Thách đấu: hơn vô địch `winMargin` 0,05 và 0 ca an toàn rớt | Ngưỡng ĐOÁN, chỉnh sau 2 tuần số đo; chi phí ở Q2 | Skill mới: không phát hành; thách đấu: thua |
+| 6 | Công tắc tắt; còn trần ngày; tên duy nhất trên 6 repo; validator pass trên **cả repo** | `maxNewSkillsPerDay` 20 (BIẾT) | Hoãn sang lượt sau (không bỏ) |
+
+### 4.2 Vòng tự sửa (có trần)
+- Trong lượt: rớt lớp 2, 3 hay lý do sửa được ở lớp 4 → drafter viết lại **một** lần, nhận lỗi làm dữ liệu. Rớt lần
+  hai → bỏ, ghi state; ứng viên đó được thử lại tối đa `select.maxErrors` 3 lượt, cách nhau `errorCooldownDays` 14
+  ngày (BIẾT: cơ chế thử lại giữa các lượt đã có).
+- Sau phát hành: số đo tụt (§4.3) → rollback ngay, và tạo việc `improve` cho `sf_evolve` tuần sau; bản sửa phải thắng
+  bản cũ trên bộ ca thử (gồm ca mới thêm từ lỗi thật).
+
+### 4.3 Đo sau phát hành
+
+| Số đo | Lấy từ đâu | Ngưỡng → hành động tự động |
+|---|---|---|
+| Mac cài được tag | Báo cáo của `skills-sync` từng Mac (**cần thêm**, Q4) | Một Mac cài lỗi skill đó → rollback skill, dừng phát hành tới repo đó, một tin gom |
+| Agent có dùng skill | Bộ đếm lượt gọi skill trên Mac (**cần thêm**, Q4) | 0 lượt trong 30 ngày → vào danh sách đề xuất rút (báo tuần, không tự gỡ) |
+| Lỗi khi dùng | Như trên | Tỉ lệ lỗi > 20 % trên ≥ 10 lượt → rollback + việc `improve` |
+| Chấm lại hằng tuần | `sf_evolve` chạy lại ca thử trên mọi skill đã phát hành (model có thể đổi bản) | Điểm tụt > 0,15 so với lúc phát hành hoặc rớt ca an toàn → rollback + `improve` |
+| Phản hồi người | Issue form "sửa" / "lỗi" | Issue "lỗi" từ thành viên org → rollback nếu skill < 7 ngày tuổi; còn lại → `improve` |
+
+Không có Q4 thì chỉ còn hai dòng cuối (chấm lại trên Cloud và issue): vẫn chạy được, phát hiện chậm hơn.
+
+### 4.4 Canary và mở rộng
+- 7 ngày đầu sau khi bật `publish`: mỗi lượt tối đa **1** skill, chỉ tới `dept-mkt-social` và `dept-mkt-ecom`.
+- Tự nới: sau 7 ngày không rollback và không có issue "lỗi" → trần mỗi lượt lên mức đã chốt (Q2). Một rollback →
+  quay lại 1 skill/lượt thêm 7 ngày.
+- Repo đích mới (ví dụ `dept-it` khi Mac IT sẵn sàng) cũng bắt đầu bằng canary.
+
+## 5. Chạy mượt: lỗi tạm, lỗi cứng, không chặn cả dây
+
+| Loại | Ví dụ | Xử lý |
+|---|---|---|
+| Lỗi tạm của một lời gọi | HTTP 5xx, timeout, mất mạng ngắn, 429 **không** phải hết hạn mức | Thử lại tối đa 2 lần, chờ 5 s rồi 20 s (**cần thêm**: hiện `lib/model.mjs` không thử lại, fail closed). Vẫn lỗi → ứng viên đó `error`, lượt chạy tiếp ứng viên khác |
+| Lỗi mạng kéo dài | 2 ứng viên liền lỗi mạng | Dừng lượt sớm, `state` vẫn ghi, lượt sau chạy lại (BIẾT: hành vi có sẵn ở draft) |
+| Hết hạn mức model | 429 `RESOURCE_EXHAUSTED`, `insufficient_quota` | Dừng mọi lời gọi model của lượt (BIẾT); phần đã qua lớp 6 vẫn phát hành; một tin gom |
+| Chạm trần chi tháng | Sổ chi `state:spend.jsonl` (**cần thêm**) cộng dồn ≥ trần | `prepare` dừng lượt, xanh; một tin "đã dừng vì trần"; tự chạy lại đầu tháng sau. Người chỉ quyết khi muốn vượt |
+| Lỗi một repo đích | Push bị từ chối, validator repo rớt | Repo đó hoãn, repo khác vẫn phát hành (BIẾT: lỗi commit một repo không dừng lượt) |
+| Hai lượt cùng ghi `state` | Push non-fast-forward | Fetch, ghi lại dòng của lượt, push một lần nữa; vẫn lỗi → đỏ |
+| Lỗi cứng | Token không cấp, validator không tải được, cấu hình sai | Đỏ ngay ở `prepare`, không gọi model; một tin gom |
+| Đỏ nhiều lần | 3 lượt đêm liền đỏ | Tự đặt chế độ chỉ `dry` (**cần thêm**: cờ trong `state`), một tin; trở lại `publish` sau một lượt xanh |
+
+**Một tin gom mỗi lượt** (chỉ khi có lỗi cứng, rollback hay dừng vì trần): nhãn lượt, số skill qua từng lớp, mã lỗi,
+link execution. Gửi qua Jarvis; Telegram chỉ trạng thái và số đo (không log, không code).
+
+---
+
+## 6. Vai trò người
 
 | Vai trò | Ai (đề xuất) | Làm gì | Khi nào |
 |---|---|---|---|
-| Chủ nhà máy | User (IT) | Duyệt workflow này, chốt các câu §10, trần chi, model | Khi có câu chốt |
-| Người đưa nguồn | IT (giữ thư viện video, IT Knowledge, Audit) | Lưu video vào thư viện, cập nhật Audit; gắn nhãn `factory` cho issue (khi bật cửa) | Liên tục |
-| Admin repo phòng ban | Org admin | Đặt dòng `assignments.conf`, issue form, nhãn; sửa đường bị chặn (tools, programs, kit) | Khi thêm nhóm, đổi agent |
+| Chủ nhà máy | User (IT) | Duyệt workflow này, chốt các câu §14; quyết khi muốn vượt trần chi | Một lần; khi chạm trần |
+| Người đưa nguồn | IT, nhân viên | Lưu video vào thư viện, cập nhật Audit; mở issue bằng form (nhãn tự gắn) | Liên tục |
+| Admin repo phòng ban | Org admin (AI làm qua `gh` khi được giao) | Đặt dòng `assignments.conf`, issue form; sửa đường bị chặn (tools, programs, kit) | Khi thêm nhóm, đổi agent |
 | Người duyệt bản đầu tool | User hoặc IT | Đọc report `sf_tool_ci`, chạy tay `mode=publish` | Mỗi tool mới |
-| Người giữ công tắc dừng | `sf_admins` (Harness) | Mức 1 `sf_pause`; mức 2 tắt trigger; mức 3 suspend App phát hành trên GitHub | Khi có sự cố |
-| Người nhận báo cáo | User, qua Jarvis | Đọc report lượt đêm, lượt tiến hoá, cảnh báo chi | Sau mỗi lượt / tuần |
+| Người giữ công tắc dừng | `sf_admins` (Harness) | Tự dừng đã có (§5); người dùng mức 1 `sf_pause`, mức 2 tắt trigger, mức 3 suspend App phát hành | Chỉ khi sự cố |
+| Người nhận báo cáo | User, qua Jarvis | Nhận tin gom khi có lỗi cứng/rollback/dừng; tóm tắt tuần tuỳ chọn | Khi có |
 
 Kênh: báo cáo qua Jarvis (phiên điều phối); Telegram chỉ trạng thái, số đo, câu hỏi chọn phương án. Yêu cầu của nhân
 viên vẫn nêu trong space Google Chat; IT chuyển thành issue (plan §3.2.3).
 
 ---
 
-## 4. Lịch, máy chạy, trạng thái
+## 7. Lịch, máy chạy, trạng thái
 
 | Việc | Nhịp (đề xuất plan) | Máy | Hiện trạng (BIẾT) |
 |---|---|---|---|
@@ -249,9 +341,13 @@ viên vẫn nêu trong space Google Chat; IT chuyển thành issue (plan §3.2.3
 
 ---
 
-## 5. Sơ đồ
+## 8. Sơ đồ
 
-### 5.1 Luồng tổng
+Bản tương tác (archify, mở bằng trình duyệt, không cần mạng): `docs/diagrams/workflow-overview.html` (luồng tổng),
+`docs/diagrams/skill-line.html` (dây skill, cổng tự động/người, trần, rollback), `docs/diagrams/pipeline-map.html` (bước →
+pipeline). Nguồn JSON nằm cạnh. Chữ của khung xem (Export, Legend…) là tiếng Anh vì archify không có bộ chữ tiếng Việt.
+
+### 8.1 Luồng tổng
 
 ```mermaid
 flowchart LR
@@ -292,7 +388,7 @@ flowchart LR
   GH --> M1
 ```
 
-### 5.2 Dây S trong một lượt `sf_nightly` (đích, sau khi duyệt)
+### 8.2 Dây S trong một lượt `sf_nightly` (đích, sau khi duyệt)
 
 ```mermaid
 flowchart TD
@@ -305,7 +401,7 @@ flowchart TD
   FA --> STATE["state: đẩy JSON lines + graph/<br/>(chạy cả khi step trước lỗi)"]
 ```
 
-### 5.3 Dây T
+### 8.3 Dây T
 
 ```mermaid
 flowchart LR
@@ -319,11 +415,11 @@ flowchart LR
 
 ---
 
-## 6. Ví dụ đi trọn: một video TikTok tới agent `main` trên Mac TikTok
+## 9. Ví dụ đi trọn: một video TikTok tới agent `main` trên Mac TikTok
 
 1. **Nguồn (S1).** IT lưu một video hướng dẫn cách viết caption TikTok vào thư viện. Bản ghi không có link GitHub,
    transcript dài → nhóm `long`.
-2. **Chọn (S1).** Lượt đêm 01:00 giờ VN, `sf_nightly` (`mode=publish`, sau khi duyệt) chạy. `sf_pause=false`. `prepare` xin
+2. **Chọn (S1).** Lượt đêm 01:00 giờ VN, `sf_nightly` (trigger cron, `mode=publish`, đã qua 7 ngày canary) chạy. `sf_pause=false`. `prepare` xin
    token đọc cho 6 repo + Audit, token phát hành cho `dept-mkt-ecom`, `dept-mkt-social`, `skill-factory`.
    `draft-skills` thấy bản ghi chưa có trong `state:sources.jsonl`, còn chỗ trong trần ngày → chọn.
 3. **Tạo (S3).** Drafter Hydrogen đọc transcript (dữ liệu, ≤ 24.000 ký tự) → thẻ JSON → `tiktok-caption-writer/SKILL.md`
@@ -332,17 +428,17 @@ flowchart LR
 5. **Duyệt (S4, S5).** Lớp 3 pass. Reviewer Neon: `VERDICT pass`, thẻ chức năng, `NEAR` giải thích khác skill hashtag.
 6. **Chạy thử (S6).** Sandbox Hydrogen theo skill, gọi `read` trong thư mục skill, không gọi `exec` → `judgeTrajectory` pass.
 7. **Phát hành (S7).** `factory --publish` ghi `skills/tiktok-auto/tiktok-caption-writer/` vào `dept-mkt-ecom`; dòng
-   `tiktok-auto main` đã có sẵn (admin đặt, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
+   `tiktok-auto main` đã có sẵn (admin đặt một lần, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
    (App được bypass `skills-tag-create`). Step `state` đẩy dòng kết quả lên `state`.
 8. **Cài (S8).** ≤ 5 phút sau mirror Mac TikTok thấy tag; `validate-skills` pass; `skills-sync` cài skill vào agent
    được ánh xạ từ `main` trong hồ sơ Mac TikTok.
 9. **Theo dõi (S9).** Report lượt đêm qua Jarvis: 1 skill phát hành, chi phí, units.
-10. **Tiến hoá / gỡ (S10).** Nếu người dùng thấy sai: mở issue "sửa" → `improve` tuần sau; hoặc `sf_revert` gỡ bằng tag
-    `skills/v1.0.1`. Tag `skills/v1.0.0` giữ nguyên (ruleset `tags-immutable`).
+10. **Tiến hoá / gỡ (S10).** Mac báo lỗi khi dùng > 20 % (Q4) hoặc chấm lại tuần tụt → nhà máy tự gỡ bằng tag
+    `skills/v1.0.1` và tạo việc `improve`; bản sửa phải thắng bản cũ trên bộ ca thử. Tag `skills/v1.0.0` giữ nguyên (ruleset `tags-immutable`).
 
 ---
 
-## 7. Cách hỏng chính và lớp đỡ
+## 10. Cách hỏng chính và lớp đỡ
 
 | Cách hỏng | Lớp đỡ |
 |---|---|
@@ -351,13 +447,13 @@ flowchart LR
 | Lớp 5 giả lọt skill chỉ hỏng trong OpenClaw | Validator Mac, trần ngày, `sf_revert` |
 | Hai nhà máy cùng chạy (Mac IT, Cloud) | M6 trước G5 |
 | Credit Harness hết (chung comic) | Nhịp 3 đêm/tuần, đo ở lượt đầu; backfill chia lô |
-| Tiền model vượt trần | Trần AI Studio; 429 `RESOURCE_EXHAUSTED` dừng lượt (BIẾT); trần ứng viên Cloud (Q2) |
+| Tiền model vượt trần | Trần AI Studio; 429 `RESOURCE_EXHAUSTED` dừng lượt (BIẾT); trần ứng viên Cloud (Q2); sổ chi tự dừng (§5) |
 | Chữ trong issue chèn lệnh | Chỉ issue có nhãn của người giữ ghế; đi đủ lớp 3–6 |
 | Tag tới trước bootstrap Mac | Chỉ đưa repo vào `targets` khi Mac nhận đã bootstrap |
 
 ---
 
-## 8. Hiện trạng (10/12)
+## 11. Hiện trạng (10/12)
 
 - **Có và đã chạy thật trên Cloud:** `sf_ci`; `sf_nightly` dò model + review mẫu; `sf_g3_probe` bước token (2 App xanh);
   `sf_k0`.
@@ -369,50 +465,54 @@ flowchart LR
 
 ---
 
-## 9. Chỗ code đang khác plan
+## 12. Chỗ code đang khác plan
 
 | Plan | Code / thực tế | Ghi chú |
 |---|---|---|
-| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (§5.1) | Chỉ `pause`, `probe`, `factory_dry` trên mẫu `auto-hello` | Phải viết lại sau khi duyệt workflow |
+| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (plan §5.1) | Chỉ `pause`, `probe`, `factory_dry` trên mẫu `auto-hello` | Phải viết lại sau khi duyệt workflow |
 | Model OpenAI (08/12) | Gemini: drafter/sandbox Hydrogen, reviewer Neon (PR #26) | User đổi sang Gemini 09/12; plan §4.1 đã ghi |
 | Đích `shopee` → `dept-mkt-ecom` sau M7 | `shopee` → `skill-factory` | Chờ M7 |
 | `assignments.conf` có sẵn dòng `<nhóm>-auto main` trước G5 | Validator rớt khi gán nhóm chưa có skill (BIẾT, chạy 10/12) | Q1 |
 | Mac Content nhận nhóm `social` | Chưa (M6) | |
 | Resource group cho các pipeline ghi `state` | Gói Free không có | Hai lượt cùng ghi `state`: push thứ hai bị từ chối, thử lại một lần rồi đỏ |
 | Codegraph trong repo phòng ban (user 09/12) | `graph-backfill` có, bước ghi vào repo phòng ban đang tắt | Đường `graph/` chưa nằm trong danh sách chặn |
-| App phát hành không cài trên `skill-factory` (§7 bảng) | Đã cài (đích `auto/v*`, nhánh `state`) | Đúng theo §6.1 mới; bảng §7 cũ |
+| App phát hành không cài trên `skill-factory` (plan §7 bảng) | Đã cài (đích `auto/v*`, nhánh `state`) | Đúng theo plan §6.1 mới; bảng plan §7 cũ |
 
 ---
 
-## 10. Bảng ánh xạ bước → pipeline Harness
+## 13. Bảng ánh xạ bước → pipeline Harness
 
 | Bước | Pipeline (đề xuất) | Hiện có | Đổi gì |
 |---|---|---|---|
 | Kiểm code nhà máy | `sf_ci` | Có | Giữ |
-| S0–S9 dây S | `sf_nightly` (`pause`, `prepare`, `graph`, `select`, `draft`, `factory`, `state`) | Có, rút gọn | Viết lại theo §5.2; `mode`, `max_new` |
-| S10 tiến hoá | `sf_evolve` | Có (refresh khô) | Thêm `improve`, `merge`, `judge` (V2, V3) |
+| S0–S9 dây S | `sf_nightly` (`pause`, `prepare` + sổ chi, `graph`, `select`, `draft`, `factory` + ca thử + canary, `watch` + rollback, `state`) | Có, rút gọn | Viết lại theo §8.2; `mode`, `max_new` |
+| S10 tiến hoá | `sf_evolve` | Có (refresh khô) | Thêm `improve`, `merge`, `judge`, chấm lại tuần skill đã phát hành |
 | Gỡ, khôi phục | `sf_revert` | Có | Giữ |
 | Dây T | `sf_tool_ci` | Có | Giữ |
-| Codegraph bù | `sf_graph_backfill` | Có | Bật bước ghi repo phòng ban sau Q9 |
+| Codegraph bù | `sf_graph_backfill` | Có | Bật bước ghi repo phòng ban sau Q7 |
 | Dò (ruleset, CodeGraph, mạng) | **`sf_probe`** với input `kind` = `ruleset` / `codegraph` / `net` | `sf_g3_probe`, `sf_k0`, `sf_net_diag` (Inline, ngoài repo) | Gộp 3 thành 1; đưa `sf_net_diag` vào repo |
 
-Trigger đề xuất (chỉ bật sau duyệt): `trg_sf_pr` (có), `trg_sf_nightly`, `trg_sf_evolve`.
+Rollback tự động chạy trong step `watch` của `sf_nightly` (gọi `bin/revert-skill.mjs`), không thêm pipeline. Trigger đề xuất
+(chỉ bật sau duyệt): `trg_sf_pr` (có), `trg_sf_nightly`, `trg_sf_evolve`. Sau khi bật: 6 pipeline + `sf_probe`, 3 trigger.
 
 ---
 
-## 11. Câu cần user chốt (gom một lần, mỗi câu có đề xuất)
+## 14. Câu cần user chốt (một lần; mỗi câu một đề xuất)
+
+Chốt theo đề xuất cả bảng là đủ để AI làm tiếp tới lượt `publish` canary đầu, không cần hỏi thêm.
 
 | # | Câu | Đề xuất |
 |---|---|---|
-| Q1 | Validator rớt khi `assignments.conf` gán nhóm chưa có skill (`tiktok-auto`, `social-auto`). Làm sao đặt dòng trước lượt phát hành đầu? | Sửa validator (nguồn `dept-it`, chép sang 4 repo và `skill-factory/tools`): dòng gán nhóm đuôi `-auto` chưa có skill thì bỏ qua, không lỗi. Sau đó admin thêm `tiktok-auto main`, `social-auto main` |
-| Q2 | Trần ứng viên mỗi lượt Cloud để vừa 250.000 VND/tháng | 4 ứng viên + 2 bản nháp mỗi lượt, 3 đêm/tuần (≈ 7,7 USD/tháng, ĐOÁN); giữ 20/5 cho Mac IT tới M6 |
-| Q3 | Nhịp lượt đêm | 3 đêm/tuần, đo 3 lượt đầu rồi chỉnh |
-| Q4 | Model `judge` cho thách đấu (V2) ≈ 11 USD/tháng, vượt trần | `judge` = Neon medium, 10 ca mỗi lượt, hoặc nâng trần |
-| Q5 | Bật cửa issue `factory` (code đã có)? | Bật cho `dept-mkt-ecom`, `dept-mkt-social`; admin đặt form + nhãn |
-| Q6 | Lượt phát hành đầu: ai bấm, `max_new` | User chạy tay `mode=publish max_new=1` trên `dept-mkt-social`, rồi mới bật trigger |
-| Q7 | M6: tắt nhà máy trên Mac IT khi nào | Trước lượt phát hành Cloud đầu tiên |
-| Q8 | K5: AI chọn 20 cặp skill "trùng / khác", user gán nhãn | AI soạn bảng 20 cặp từ đồ thị, user đánh dấu trong một lần |
-| Q9 | Codegraph ghi vào repo phòng ban (`graph/`): đường nào, có chặn với người không | `graph/` ở gốc repo, không chặn; App ghi cùng commit phát hành |
-| Q10 | Gộp 3 pipeline dò thành `sf_probe`, đưa `sf_net_diag` vào repo | Đồng ý |
-| Q11 | `sf_drive_sa` (đọc Drive trên Cloud) | Tạo khi bật nguồn video trên Cloud; AI chuẩn bị lệnh gcloud, user tạo khoá và nhập secret |
-| Q12 | Dây C (code) có làm không, đầu ra PR hay push | Chưa làm; khi làm thì đầu ra là PR |
+| Q1 | Validator rớt khi `assignments.conf` gán nhóm chưa có skill (`tiktok-auto`, `social-auto`) | Sửa validator (nguồn `dept-it`, chép sang 4 repo và `skill-factory/tools`): dòng gán nhóm đuôi `-auto` chưa có skill thì bỏ qua, không lỗi. Sau đó admin (AI làm bằng quyền admin của `gh`) thêm `tiktok-auto main`, `social-auto main` |
+| Q2 | Ngân sách model và nhịp | Giữ trần 250.000 VND/tháng; 3 đêm/tuần; mỗi lượt 4 ứng viên + 2 bản nháp; ca thử (`judge` = `gemini-4-neon` low, 3 ca mỗi skill mới, chấm lại tuần trên mẫu 10 skill); tự dừng khi sổ chi chạm trần. Ước gần chạm trần (ĐOÁN, đo 3 lượt đầu rồi chỉnh số ứng viên) |
+| Q3 | Bật tự động theo §3 (trigger đêm và tuần, canary 1 skill/lượt 7 ngày, tự nới, tự rollback, tự dừng sau 3 lượt đỏ) | Đồng ý; AI viết lại `sf_nightly`, `sf_evolve` theo bản này rồi bật trigger, không hỏi lại từng bước |
+| Q4 | Đo sau phát hành trên Mac (cài được, số lượt dùng, lỗi) | Thêm vào kit `harness.io` một bộ đếm nhỏ của `skills-sync`: mỗi ngày đẩy số đếm theo skill lên nhánh `telemetry` của repo phòng ban bằng write-cred sẵn có của Mac; nhà máy đọc bằng App đọc. Làm sau canary; trước đó dựa vào chấm lại tuần và issue |
+| Q5 | Cửa issue | Bật cho `dept-mkt-ecom`, `dept-mkt-social`; form tự gắn nhãn `factory`; nhận tác giả là thành viên org; thêm quyền Issues write cho App phát hành trên 2 repo đó để tự đóng issue kèm link bản phát hành |
+| Q6 | Ngưỡng lớp 1c (K5) | Tự chọn từ phán `duplicate-function` của lớp 4 (§4.1), không gán nhãn tay |
+| Q7 | Nơi để codegraph trong repo phòng ban | `graph/` ở gốc repo, không chặn; App ghi cùng commit phát hành |
+| Q8 | Tắt nhà máy trên Mac IT (M6) | AI sửa hồ sơ Mac IT qua PR `dept-it` trước lượt `publish` Cloud đầu |
+| Q9 | Service account đọc Drive (`sf_drive_sa`) cho nguồn video trên Cloud | Tạo trước canary: AI soạn sẵn lệnh tạo SA chỉ đọc và chia sẻ thư mục; user tạo khoá và nhập secret (danh tính, bí mật) |
+| Q10 | Gộp 3 pipeline dò thành `sf_probe`; đưa `sf_net_diag` (Inline) vào repo | Đồng ý |
+| Q11 | Dây C (code) | Chưa làm; khi làm thì đầu ra là PR vào repo app, không push thẳng |
+
+Đã bỏ so với bản trước: Q3 nhịp và Q4 model chấm (gộp vào Q2), Q6 lượt publish đầu (thay bằng canary, Q3).

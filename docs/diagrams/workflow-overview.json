@@ -1,0 +1,269 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Nhà máy skill/tool: luồng tổng (9 bước)",
+    "output": "workflow-overview.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Nguồn, người"
+        },
+        "backend": {
+          "label": "Script (không model)"
+        },
+        "cloud": {
+          "label": "Agent gọi model"
+        },
+        "security": {
+          "label": "Cổng tự động"
+        },
+        "database": {
+          "label": "GitHub, state"
+        },
+        "messagebus": {
+          "label": "Mac phòng ban"
+        },
+        "frontend": {
+          "label": "Cổng người"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "src",
+      "label": "Nguồn vào"
+    },
+    {
+      "id": "cloud",
+      "label": "Harness Cloud: lọc, tạo"
+    },
+    {
+      "id": "gate",
+      "label": "Cổng chất lượng (tự động)"
+    },
+    {
+      "id": "gh",
+      "label": "GitHub repo đích"
+    },
+    {
+      "id": "mac",
+      "label": "Mac phòng ban"
+    },
+    {
+      "id": "ops",
+      "label": "Sau phát hành"
+    },
+    {
+      "id": "exc",
+      "label": "Ngoại lệ: dừng, bỏ, rollback",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_in",
+      "label": "Vào",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p_make",
+      "label": "Lọc · tạo",
+      "fromCol": 1,
+      "toCol": 2
+    },
+    {
+      "id": "p_gate",
+      "label": "Duyệt · chạy thử",
+      "fromCol": 3,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p_ship",
+      "label": "Phát hành · cài · theo dõi",
+      "fromCol": 5,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "source",
+    "filter",
+    "create",
+    "review",
+    "trial",
+    "publish",
+    "install",
+    "watch"
+  ],
+  "nodes": [
+    {
+      "id": "source",
+      "lane": "src",
+      "col": 0,
+      "type": "external",
+      "label": "1 Nguồn vào",
+      "sublabel": "video · repo · Audit · issue"
+    },
+    {
+      "id": "filter",
+      "lane": "cloud",
+      "col": 1,
+      "type": "backend",
+      "label": "2 Lọc",
+      "sublabel": "lớp 1 · 1b · 1c"
+    },
+    {
+      "id": "create",
+      "lane": "cloud",
+      "col": 2,
+      "type": "cloud",
+      "label": "3 Tạo",
+      "sublabel": "drafter Hydrogen",
+      "tag": "≤ 4+2 / lượt"
+    },
+    {
+      "id": "review",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "4 Duyệt",
+      "sublabel": "script lớp 3 · reviewer Neon"
+    },
+    {
+      "id": "trial",
+      "lane": "gate",
+      "col": 4,
+      "type": "security",
+      "label": "5 Chạy thử",
+      "sublabel": "sandbox · ca thử judge"
+    },
+    {
+      "id": "publish",
+      "lane": "gh",
+      "col": 5,
+      "type": "database",
+      "label": "6 Phát hành",
+      "sublabel": "commit + tag skills/v*",
+      "tag": "canary 1 skill × 7 ngày"
+    },
+    {
+      "id": "install",
+      "lane": "mac",
+      "col": 5,
+      "type": "messagebus",
+      "label": "7 Cài",
+      "sublabel": "validate-skills · skills-sync"
+    },
+    {
+      "id": "watch",
+      "lane": "ops",
+      "col": 5,
+      "type": "backend",
+      "label": "8 Theo dõi",
+      "sublabel": "số đo Mac · chấm lại tuần"
+    },
+    {
+      "id": "evolve",
+      "lane": "ops",
+      "col": 4,
+      "type": "cloud",
+      "label": "9 Tiến hoá / gỡ",
+      "sublabel": "refresh · improve · merge"
+    },
+    {
+      "id": "rollback",
+      "lane": "exc",
+      "col": 5,
+      "type": "security",
+      "label": "Rollback tự động",
+      "sublabel": "bản trước, tag cao hơn"
+    }
+  ],
+  "edges": [
+    {
+      "from": "source",
+      "to": "filter"
+    },
+    {
+      "from": "filter",
+      "to": "create"
+    },
+    {
+      "from": "create",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "trial"
+    },
+    {
+      "from": "trial",
+      "to": "publish",
+      "label": "đạt"
+    },
+    {
+      "from": "publish",
+      "to": "install",
+      "label": "mirror 5 phút"
+    },
+    {
+      "from": "install",
+      "to": "watch"
+    },
+    {
+      "from": "watch",
+      "to": "evolve",
+      "role": "branch",
+      "label": "việc improve"
+    },
+    {
+      "from": "evolve",
+      "to": "filter",
+      "label": "bản mới",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "from": "watch",
+      "to": "rollback",
+      "label": "số đo tụt",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Cổng tự động",
+      "items": [
+        "Lớp 1–5 và ca thử quyết, không người duyệt từng bản",
+        "Canary 1 skill/lượt 7 ngày rồi tự nới",
+        "Rollback khi lỗi > 20 % hay chấm lại tụt",
+        "Rớt cổng: viết lại 1 lần rồi bỏ; hết hạn mức hay chạm trần: tự dừng lượt"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Người chỉ làm",
+      "items": [
+        "Khoá, secret, service account (danh tính)",
+        "Quyết khi muốn vượt trần chi",
+        "Duyệt bản đầu của mỗi tool (09/12)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Trần",
+      "items": [
+        "Model 250.000 VND/tháng, tự dừng khi chạm",
+        "Harness 1.000 units/tháng, 3 đêm/tuần",
+        "20 skill/ngày, tiến hoá 3 thay đổi/tuần"
+      ]
+    }
+  ]
+}
