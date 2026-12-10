@@ -65,8 +65,8 @@ flowchart TB
   HAND["run by hand (sf_admins)"] --> NI["sf_nightly: pause, probe models,<br/>factory_dry on auto-hello"]
   HAND --> TCI["sf_tool_ci: check, review, release"]
   HAND --> REV["sf_revert: remove / restore a skill"]
-  HAND --> K0["sf_k0: CodeGraph probe"]
-  HAND --> G3P["sf_g3_probe: ruleset probe"]
+  HAND --> K0["sf_probe kind=codegraph"]
+  HAND --> G3P["sf_probe kind=ruleset"]
   HAND --> BF["sf_graph_backfill: structure graph"]
   HAND --> EV["sf_evolve: refresh jobs, dry"]
   CRON["launchd 01:00 on the IT Mac (ON, dry)"] --> MACRUN["skill-factory-run.sh dry @ 49f7784<br/>select → factory, draft → factory<br/>(OpenClaw backend)"]
@@ -108,7 +108,7 @@ flowchart TB
 | evolve | worker | `bin/evolve.mjs`, `sf_evolve` | refresh jobs, weekly cap | state files + upstream → `evolve-report.json` | none | written, not run on Cloud |
 | tool-ci check / release | worker | `bin/tool-ci.mjs` | tool layers 1, 3, tests; release | tool dir → report / commit + tag | none | not run yet |
 | revert-skill | worker | `bin/revert-skill.mjs`, `sf_revert` | remove or restore a skill, next tag | slug → commit + tag | none | local tests only (needs G3) |
-| app-token | worker | `bin/app-token.mjs` | App key → 1-hour token file | key env → token file | none | used by `sf_g3_probe`, `sf_revert` |
+| app-token | worker | `bin/app-token.mjs` | App key → 1-hour token file | key env → token file | none | used by `sf_probe`, `sf_revert` |
 | infra | worker | `bin/infra.mjs` | Harness entities as code | `infra/*.json` → Harness API | none | in use |
 | codegraph-probe, ruleset-probe | worker | `bin/codegraph-probe.mjs`, `bin/ruleset-probe.mjs` | K0 and G3 probes | | none | K0 ran twice; G3 waits |
 | validate-skills | worker | `tools/validate-skills.mjs`; Mac Harness OSS | trusted validator | repo → pass/fail | none | in use on Macs |
@@ -134,7 +134,7 @@ anyway once G5 publishes. The fence has to be rulesets on `skill-factory` in bot
   - new `state-only`: on `refs/heads/state`, block force push and deletion; no bypass needed for the App's fast-forward pushes.
   - new `no-other-branches`: restrict creation of branches other than `state` and `feat/**`-style work branches;
     bypass: repository roles that open PRs, not the App. Whether a ruleset bypass list takes the Write role: GUESS,
-    checked by `sf_g3_probe` before G5.
+    checked by `sf_probe` (kind `ruleset`) before G5.
 - Ways it fails, and the guard:
 
 | Failure | Guard |
