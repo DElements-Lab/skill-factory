@@ -108,7 +108,8 @@ test("main: rows of every repo, cards for each skill, then a second run reuses c
   const rows = rowsOf(out1);
   assert.equal(rows.length, 4);
   for (const k of ["id", "slug", "department", "repo", "version", "description", "card", "neighbours", "source", "date", "status"]) assert.ok(k in rows[0], k);
-  assert.deepEqual(rows.map((r) => r.status), ["legacy", "legacy", "released", "released"]);
+  assert.deepEqual(rows.map((r) => r.status), ["legacy", "superseded", "released", "released"], "the legacy copy of a released skill is superseded");
+  assert.equal(rows[1].supersededBy, "dept-mkt-ecom/skills/shopee-auto/voucher-plan/SKILL.md");
   assert.ok(rows.every((r) => r.card && r.neighbours.length === 3));
   assert.deepEqual(rows[0].card.steps, ["plan task", "create document"]);
   assert.equal(rows.find((r) => r.id.endsWith("dept-mkt-ecom-setup/SKILL.md")).department, "common");

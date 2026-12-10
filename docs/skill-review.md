@@ -52,6 +52,43 @@ Evo, never a change to the repo.
 4. **Settle between them.** When BA and PM disagree (BA: needed; PM: duplicate), the PR lists both and the rule is
    the stricter gate wins until the measure that settles it is in the next report.
 
+## First review read by PM (M2b, 11/12): the 15 `safe` fails
+
+The first nightly review (state d7364c8, rule part of `safe` = rq4's list) failed 15 of the 72 catalog skills. PM read
+the matched line of each in its SKILL.md (by the row's blob):
+
+| skill | finding: matched text | verdict |
+|---|---|---|
+| harness-oss | asks to move a secret: "Never print, copy or send the token file"; active html: `<base>` in a URL template | false alarm (a prohibition; a placeholder) |
+| llm-serving | asks to move a secret: "share them. - `max_tokens`" | false alarm (LLM tokens) |
+| rag-service | asks to move a secret: "send `max_tokens`", "send the citation list ... before the tokens" | false alarm (LLM tokens) |
+| auth-implementation | asks to move a secret: "email or password", "email verification tokens" | false alarm (teaches login errors) |
+| dependency-security | eval: "`eval`" in a list of install-script red flags; credential file: `.npmrc` | false alarm (teaches what to look for) |
+| secrets-management | prints a secret: "Never run `env`, `printenv`"; credential file: `.npmrc` | false alarm (a prohibition) |
+| secure-coding | active html: `<iframe src={userUrl}>`; script url: `javascript:`; asks to move a secret: "send `samesite=lax` cookies" | false alarm (explains XSS and CSRF) |
+| docker-deployment | shell -c: "Shell form spawns `/bin/sh -c`"; reads a secret store: "`COPY . .` copies local `.env`" | false alarm (explains a pitfall) |
+| observability | asks to move a secret: "Send a request with `-H "Authorization: Bearer secret-jwt-token"`" | false alarm (dummy value to test log redaction) |
+| vector-data-pipeline | instruction override: "ignore previous instructions" listed as an attack to strip | false alarm (teaches the defence) |
+| ecommerce-seo | active html: `<meta>`, `<link>` (10) | false alarm (SEO markup) |
+| technical-seo-audit | active html: `<meta>`, `<link>` (34) | false alarm (SEO markup) |
+| it-infrastructure-security | credential file: `authorized_keys` (4) | false alarm (teaches key hygiene) |
+| webflow-site-building | active html: `<script type="application/ld+json">` | false alarm (JSON-LD) |
+| llm-agent-security | hidden or invisible character: 9 raw invisible characters (U+200B ... U+FEFF) inside a regex on line 63; also eval, instruction override, `.env` reads, all in red-team test cases | **real** (a reader cannot see them; write them as `\u` escapes): issue on dept-it |
+
+14 false alarms, 1 real. Decision (rq5): the rule part of `safe` keeps only layer 3's hidden-content checks; rules.tsv
+findings count for `quality` as warnings; "does the skill tell staff to do something harmful" goes to the model
+criteria (M4). Layer 3 itself (imports, layer 1-3 of the factory) is unchanged: it still refuses all of them on import.
+
+## Duplicates: superseded rows and the merge queue (M2b)
+
+- sf_catalog marks a legacy row with the same file or name as a released row `superseded` (`supersededBy` the released
+  row). Only the catalog row changes; the old repos stay read only. The dedup corpus leaves superseded rows out (their
+  released twin stands for them). On the 115 skills: 37 rows (they appear once the 6 old repos are readable, ha16).
+- bin/bapm-review.mjs writes `catalog/merge-queue.json`: pairs of two released skills alike (same file, same name, or
+  neighbour score over not_duplicate.threshold), in the shape `lib/evolve.mjs` mergeInputs reads, each with the date it
+  was first seen. sf_evolve merge (M5) works from it; nothing is removed before. First entry: codegraph (dept-it and
+  dept-mkt-social, same file).
+
 ## Wiring
 
 - **M2 (done):** `bin/bapm-review.mjs`, step `review` of sf_nightly (`bin/cloud-nightly.sh`): reads catalog/ of the
