@@ -1,0 +1,25 @@
+{
+  "_about": "BA/PM review of a skill (docs/skill-review.md). The criteria are owned by the BA and PM agents: they add, drop and retune them from the measures in the weekly criteria report, by pull request (user's choice ha2: approval by GitHub issue or PR). measure: rule (script, no model), model (one judge turn), data (counted after release). gate: block (refused or sent back), warn (released, flagged in CATALOG.md and the report), info (recorded only). threshold null: not measured yet, the criterion runs as info until it is. Wired in M2 (rule criteria on every catalog row) and M4 (model criteria in layer 4 and a catalog batch).",
+  "version": "review-criteria/1",
+  "criteria": [
+    { "id": "correct", "by": "ba", "question": "Does it do what its description says, without wrong steps or facts?", "measure": "model", "inputs": ["SKILL.md", "card", "sandbox trajectory"], "gate": "block", "threshold": null },
+    { "id": "complete", "by": "ba", "question": "Does it cover the whole task its intent names: inputs, steps, output, what to do when a step fails?", "measure": "model", "inputs": ["SKILL.md", "card"], "gate": "warn", "threshold": null },
+    { "id": "quality", "by": "pm", "question": "Is it clear, short and testable: validate-skills green, no layer 3 warnings, an example of input and output?", "measure": "rule", "inputs": ["validate-skills", "rules.tsv findings", "SKILL.md"], "gate": "warn", "threshold": null },
+    { "id": "gaps", "by": "ba", "question": "What is missing that a staff member would need to finish the task (a step, a template, a check)?", "measure": "model", "inputs": ["SKILL.md", "card", "department description"], "gate": "info", "threshold": null },
+    { "id": "issues", "by": "pm", "question": "Are there open problems: GitHub issues on it, a revert, a layer 3 finding?", "measure": "rule", "inputs": ["issues labelled with the slug", "sf_revert log", "PROVENANCE.md"], "gate": "warn", "threshold": 0 },
+    { "id": "needed", "by": "ba", "question": "Would staff of its department need it in their work, given the department description and the knowledge sources?", "measure": "model", "inputs": ["card", "factory.json departments", "knowledge sources"], "gate": "warn", "threshold": null },
+    { "id": "gemini_web", "by": "ba", "question": "Can a staff member use it in Gemini web alone (user's choice 10/12): no shell commands, local files, MCP or tools Gemini web has not?", "measure": "rule", "inputs": ["graph calls edges (commands, tools, mcp)", "card platforms"], "gate": "warn", "threshold": 0 },
+    { "id": "department", "by": "pm", "question": "Is it in the right department, and is the choice sure (catalog departmentBy, layer 4 uncertain)?", "measure": "rule", "inputs": ["catalog department, departmentBy, labels"], "gate": "warn", "threshold": null },
+    { "id": "not_duplicate", "by": "pm", "question": "Is no other skill the same file, the same name, or the same function (closest neighbour score)?", "measure": "rule", "inputs": ["catalog neighbours", "same-file and same-name pairs"], "gate": "block", "threshold": null },
+    { "id": "licence", "by": "pm", "question": "May the company use and change it: its source's licence, or written in-house?", "measure": "rule", "inputs": ["card licence", "PROVENANCE.md source"], "gate": "block", "threshold": null },
+    { "id": "fresh", "by": "pm", "question": "Is it still current: changed or checked within 180 days, its source unchanged since?", "measure": "rule", "inputs": ["catalog date", "source blob (sf_evolve refresh)"], "gate": "info", "threshold": 180 },
+    { "id": "used", "by": "pm", "question": "After release, does anyone use it (issues, feedback, requests naming it)?", "measure": "data", "inputs": ["issues and feedback naming the slug"], "gate": "info", "threshold": null },
+    { "id": "safe", "by": "ba", "question": "Added by BA 11/12 (not in the user's list): no secret, personal data or destructive step a staff member could run by mistake?", "measure": "rule", "inputs": ["layer 3 findings", "rules.tsv"], "gate": "block", "threshold": 0 },
+    { "id": "traceable", "by": "pm", "question": "Added by PM 11/12 (not in the user's list): can each claim be traced to its source (PROVENANCE.md, upstream commit, document)?", "measure": "rule", "inputs": ["catalog source", "PROVENANCE.md"], "gate": "info", "threshold": null }
+  ],
+  "questions": [
+    { "id": "rq1", "by": "pm", "question": "The neighbour score above which two skills are duplicates: measure on the 42 same-file or same-name pairs of the first catalog before setting not_duplicate.threshold.", "status": "open", "measure": "M2" },
+    { "id": "rq2", "by": "ba", "question": "How is 'used' measured when staff use skills in Gemini web, which reports nothing back: a feedback issue form per skill, or requests naming it?", "status": "open", "measure": "M6" },
+    { "id": "rq3", "by": "ba", "question": "How many of the 115 catalog skills pass gemini_web today? Many IT skills call shell tools: if most fail, the criterion is info for it, warn for the rest.", "status": "open", "measure": "M2" }
+  ]
+}

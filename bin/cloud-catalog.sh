@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# sf_catalog on Harness Cloud, one step (user's choices ha11-ha14 of 11/12):
+#   tokens  a read App token for every repo of config/catalog.json; a repo the App cannot read is named (WARNING) and
+#           left out, its rows carried over from the earlier catalog. In mode write, a publish App token for skill-factory
+#           only (contents:write), for the state branch. Both revoked on exit; neither is ever on a command line.
+#   clone   each readable repo, history without blobs (dates and release tags of each SKILL.md), and the state branch.
+#   build   bin/catalog.mjs with the state branch's catalog/ as --prev (cards reused by blob).
+#   write   mode write only: catalog/ of the state branch replaced, this run's model spend appended to spend.jsonl, pushed.
+# Env: SF_MODE dry|write, SF_CARDS model|none, SF_READ_KEY, SF_PUBLISH_KEY (write), SF_MODEL_KEY (cards model).
+# Exit 0 done, 1 failed.
+set -u
+MODE="${SF_MODE:-dry}"
+CARDS="${SF_CARDS:-model}"
+case "$MODE" in dry|write) ;; *) echo "SF_MODE must be dry or write" >&2; exit 2 ;; esac
+case "$CARDS" in model|none) ;; *) echo "SF_CARDS must be model or none" >&2; exit 2 ;; esac
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+rm -f "$HOME/.netrc"
+git config --local --unset-all 'http.https://github.com/.extraheader' || true
+
+cfg() { node -p "$1"; }
+owner="$(cfg 'require("./config/factory.json").owner')"
+repos="$(cfg 'require("./config/catalog.json").repos.map((r) => r.repo).join(" ")')"
+read_app="$(cfg 'require("./infra/account.json").github.readAppId || ""')"
+pub_app="$(cfg 'require("./infra/account.json").github.publishAppId || ""')"
+[ -n "$read_app" ] && [ -n "$pub_app" ] || { echo "App ids missing in infra/account.json" >&2; exit 1; }
+
+tok="$HOME/.config/harness-mirror"
+W="$(mktemp -d)"
+mkdir -p "$tok"
+chmod 700 "$tok" "$W"
+revoke() {
+  [ -s "$1" ] || return 0
+  node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim();fetch("https://api.github.com/installation/token",{method:"DELETE",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}}).then(r=>console.log("token revoked: HTTP "+r.status),e=>console.log("revoke failed: "+e.message))' "$1"
+  rm -f "$1"
+}
+cleanup() { revoke "$tok/catalog-write-token"; revoke "$tok/catalog-read-token"; revoke "$tok/catalog-probe-token"; }
+trap cleanup EXIT
+read_token() { # $1 comma list, $2 out file
+  node bin/app-token.mjs --app-id "$read_app" --owner "$owner" --repos "$1" --permissions contents:read --key-env SF_READ_KEY --out "$2"
+}
+
+echo "== tokens"
+all="$(echo $repos | tr ' ' ',')"
+readable="$repos"
+missing=""
+if ! read_token "$all" "$tok/catalog-read-token"; then
+  # One repo out of the App's reach fails the whole request: find which, one repo at a time.
+  readable=""
+  for r in $repos; do
+    if read_token "$r" "$tok/catalog-probe-token" >/dev/null 2>&1; then readable="$readable $r"; else missing="$missing $r"; fi
+    revoke "$tok/catalog-probe-token" >/dev/null
+  done
+  readable="$(echo $readable)"; missing="$(echo $missing)"
+  echo "WARNING the read App cannot read: $missing"
+  [ -n "$readable" ] || { echo "the read App reads none of the catalog repos" >&2; exit 1; }
+  read_token "$(echo $readable | tr ' ' ',')" "$tok/catalog-read-token" || exit 1
+fi
+case " $readable " in *" skill-factory "*) ;; *) echo "the read App cannot read skill-factory (state branch)" >&2; exit 1 ;; esac
+if [ "$MODE" = write ]; then
+  node bin/app-token.mjs --app-id "$pub_app" --owner "$owner" --repos skill-factory --permissions contents:write \
+    --key-env SF_PUBLISH_KEY --out "$tok/catalog-write-token" || exit 1
+fi
+unset SF_READ_KEY SF_PUBLISH_KEY
+cat > "$W/askpass.sh" <<'EOF'
+#!/bin/sh
+case "$1" in
+  Username*) printf '%s\n' x-access-token ;;
+  *) tr -d '\r\n' < "$TOKEN_FILE" ;;
+esac
+EOF
+chmod 700 "$W/askpass.sh"
+git_as() { # git with one token file, never on the command line
+  local file="$1"; shift
+  GIT_ASKPASS="$W/askpass.sh" GIT_TERMINAL_PROMPT=0 TOKEN_FILE="$file" git -c credential.helper= "$@"
+}
+
+echo "== clone"
+set --
+for r in $readable; do
+  if git_as "$tok/catalog-read-token" clone -q --filter=blob:none "https://github.com/$owner/$r.git" "$W/src/$r"; then
+    set -- "$@" "$r=$W/src/$r"
+    echo "$r: $(git -C "$W/src/$r" rev-parse --short HEAD), $(git -C "$W/src/$r" tag | wc -l) tags"
+  else
+    echo "WARNING $r: clone failed"; missing="$(echo $missing $r)"
+  fi
+done
+STATE="$W/state"
+if git_as "$tok/catalog-read-token" clone -q --depth 1 --branch state "https://github.com/$owner/skill-factory.git" "$STATE" 2>/dev/null; then
+  echo "state: $(git -C "$STATE" rev-parse --short HEAD)$( [ -d "$STATE/catalog" ] && echo ", catalog/ present" )"
+else
+  echo "state branch not readable" >&2; exit 1
+fi
+revoke "$tok/catalog-read-token"
+
+echo "== build ($MODE, cards $CARDS)"
+rec=""; [ "$MODE" = write ] && rec="--record"
+node bin/catalog.mjs --out "$W/catalog" --prev "$STATE/catalog" --state "$STATE" $rec --cards "$CARDS" \
+  --missing "$(echo $missing | tr ' ' ',')" "$@" || exit 1
+node -e 'const r=require(process.argv[1]);console.log(JSON.stringify({total:r.total,withCard:r.withCard,missing:r.missing,carried:r.carried,departments:r.departments,cards:{...r.cards,failed:r.cards.failed.length},duplicates:r.duplicates}))' "$W/catalog/catalog-report.json"
+sed -n '1,40p' "$W/catalog/CATALOG.md"
+
+if [ "$MODE" = write ]; then
+  echo "== write"
+  rm -rf "$STATE/catalog"
+  cp -R "$W/catalog" "$STATE/catalog"
+  git -C "$STATE" add -A catalog spend.jsonl
+  if git -C "$STATE" diff --cached --quiet; then
+    echo "state: catalog unchanged"
+  else
+    git -C "$STATE" -c user.name=skill-factory-bot -c user.email=skill-factory-bot@users.noreply.github.com \
+      commit -q -m "state: sf_catalog $(date -u +%Y-%m-%dT%H:%MZ)"
+    git_as "$tok/catalog-write-token" -C "$STATE" push -q origin HEAD:refs/heads/state || { echo "state push failed" >&2; exit 1; }
+    echo "state: pushed $(git -C "$STATE" rev-parse --short HEAD)"
+  fi
+fi
