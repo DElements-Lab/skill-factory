@@ -34,10 +34,10 @@
     "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     "keyEnv": "SF_MODEL_KEY",
     "keyFile": "~/.config/skill-factory/model-key",
-    "drafter": "gemini-4-neon",
+    "drafter": "gemini-4-hydrogen",
     "reviewer": "gemini-4-neon",
-    "sandbox": "gemini-4-neon",
-    "reasoningEffort": { "drafter": "low", "reviewer": "medium" },
+    "sandbox": "gemini-4-hydrogen",
+    "reasoningEffort": { "drafter": "medium", "reviewer": "medium", "sandbox": "low" },
     "timeoutSeconds": 300,
     "maxToolCalls": 8
   },

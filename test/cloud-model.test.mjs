@@ -51,9 +51,12 @@ const message = (text) => {
 
 test("config models: the shipped block loads; a plain-http endpoint, a bad model name or a wild limit stops the run", () => {
   const c = loadModelConfig(MODELS);
-  // The user's choice of 09/12 (OpenAI out of credit): Gemini API, gemini-4-neon for every role.
+  // Gemini API (user's choice of 09/12); one model per role as in docs/agent-models.md: the drafter is a different
+  // model from the reviewer, and every role has an effort so the sandbox does not think at the API default.
   assert.deepEqual([c.api, new URL(c.endpoint).host], ["gemini-chat", "generativelanguage.googleapis.com"]);
-  assert.deepEqual(c.roles, { drafter: "gemini-4-neon", reviewer: "gemini-4-neon", sandbox: "gemini-4-neon" });
+  assert.deepEqual(c.roles, { drafter: "gemini-4-hydrogen", reviewer: "gemini-4-neon", sandbox: "gemini-4-hydrogen" });
+  assert.deepEqual(c.efforts, { drafter: "medium", reviewer: "medium", sandbox: "low" });
+  assert.notEqual(c.roles.drafter, c.roles.reviewer, "the reviewer is a different model from the drafter (plan §12 Q16b)");
   assert.equal(loadModelConfig({ ...MODELS, api: "openai-responses", endpoint: "https://api.openai.com/v1/responses" }).api, "openai-responses");
   assert.equal(c.keyEnv, "SF_MODEL_KEY");
   assert.equal(loadModelConfig(DASHSCOPE).api, "openai-chat");
@@ -364,9 +367,14 @@ test("gemini: the sandbox gets the fake tools; a tool call goes back whole (thou
 test("gemini: an error list is read, the key never shown; a cut reply fails; the shipped config gives every role its effort", async () => {
   const turn = (b, s) => agentTurn(b, { agent: "skill_drafter", sessionKey: `agent:skill_drafter:${s}`, messageFile: message("m") });
   const quota = [{ error: { code: 429, message: `You exceeded your current quota (key ${KEY})`, status: "RESOURCE_EXHAUSTED" } }];
-  const g = gBackend([{ ok: false, status: 429, text: async () => JSON.stringify(quota) }, gReply({ content: "half" }, { finish: "length" })]);
-  await assert.rejects(turn(g.b, "q1"), (err) => /gemini-4-neon HTTP 429: You exceeded your current quota/.test(err.message) && !err.message.includes(KEY));
-  await assert.rejects(turn(g.b, "q2"), /finish_reason length$/);
+  const q = gBackend([{ ok: false, status: 429, text: async () => JSON.stringify(quota) }, gReply({ content: "never sent" })]);
+  await assert.rejects(turn(q.b, "q1"), (err) => /gemini-4-neon HTTP 429: You exceeded your current quota/.test(err.message) && !err.message.includes(KEY));
+  // Spend cap or quota used up: the run stops, no later request goes out.
+  await assert.rejects(turn(q.b, "q2"), /stopped earlier in this run: RESOURCE_EXHAUSTED \(HTTP 429\)/);
+  assert.equal(q.requests.length, 1);
+  assert.equal(q.b.models().stopped, "RESOURCE_EXHAUSTED (HTTP 429)");
+  const g = gBackend([gReply({ content: "half" }, { finish: "length" })]);
+  await assert.rejects(turn(g.b, "q3"), /finish_reason length$/);
   assert.deepEqual(g.b.models().agents.skill_drafter.stops, ["length"]);
 
   const { fetch, requests } = fakeFetch([gReply({ content: "demo-skill: PASS" })]);
@@ -387,7 +395,7 @@ test("probe-model: the sandbox reads the note in its skill folder and its tool c
   const signed = await run([(req) => gReply({ content: null, tool_calls: [read(req, { extra_content: { google: { thought_signature: "sig-c1" } } })] }), answer]);
   assert.equal(signed.code, 0, signed.lines.join("\n"));
   assert.equal(signed.lines[2], 'ok    sandbox  reply "LANTERN", 1 tool call(s), 2 request(s); thought signature on 1 of 1 tool call(s) sent back');
-  assert.equal(signed.lines.at(-1), "  sandbox  gemini-4-neon served gemini-4-neon; stop tool_calls, stop; 2 request(s), tokens in 24, out 10");
+  assert.equal(signed.lines.at(-1), `  sandbox  ${MODELS.sandbox} served gemini-4-neon; stop tool_calls, stop; 2 request(s), tokens in 24, out 10`);
   assert.deepEqual(signed.requests.map((r) => Boolean(r.body.tools)), [false, false, true, true]);
   assert.ok(signed.lines.every((l) => !l.includes("sig-c1") && !l.includes(KEY)));
 
