@@ -1,0 +1,406 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Bước → pipeline Harness (đề xuất, chưa bật)",
+    "output": "pipeline-map.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Nguồn, người"
+        },
+        "backend": {
+          "label": "Script (không model)"
+        },
+        "cloud": {
+          "label": "Agent gọi model"
+        },
+        "security": {
+          "label": "Cổng tự động"
+        },
+        "database": {
+          "label": "GitHub, state"
+        },
+        "messagebus": {
+          "label": "Mac phòng ban"
+        },
+        "frontend": {
+          "label": "Cổng người"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "nightly",
+      "label": "sf_nightly"
+    },
+    {
+      "id": "evolve",
+      "label": "sf_evolve"
+    },
+    {
+      "id": "tool",
+      "label": "sf_tool_ci"
+    },
+    {
+      "id": "revert",
+      "label": "sf_revert"
+    },
+    {
+      "id": "backfill",
+      "label": "sf_graph_backfill"
+    },
+    {
+      "id": "probe",
+      "label": "sf_probe (gộp 3)"
+    },
+    {
+      "id": "ci",
+      "label": "sf_ci"
+    }
+  ],
+  "phases": [
+    {
+      "id": "q0",
+      "label": "Khởi chạy",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "q1",
+      "label": "S0",
+      "fromCol": 1,
+      "toCol": 1
+    },
+    {
+      "id": "q2",
+      "label": "S1–S3",
+      "fromCol": 2,
+      "toCol": 3
+    },
+    {
+      "id": "q3",
+      "label": "S4–S7",
+      "fromCol": 4,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "q4",
+      "label": "S8–S10",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "n_trg",
+    "n_pause",
+    "n_graph",
+    "n_draft",
+    "n_fac",
+    "n_watch"
+  ],
+  "nodes": [
+    {
+      "id": "n_trg",
+      "lane": "nightly",
+      "col": 0,
+      "type": "external",
+      "label": "trg_sf_nightly",
+      "sublabel": "cron 3 đêm/tuần"
+    },
+    {
+      "id": "n_pause",
+      "lane": "nightly",
+      "col": 1,
+      "type": "security",
+      "label": "pause · prepare",
+      "sublabel": "token · sổ chi",
+      "tag": "cần thêm sổ chi"
+    },
+    {
+      "id": "n_graph",
+      "lane": "nightly",
+      "col": 2,
+      "type": "backend",
+      "label": "graph · select",
+      "sublabel": "lớp 1 · 1b · 1c"
+    },
+    {
+      "id": "n_draft",
+      "lane": "nightly",
+      "col": 3,
+      "type": "cloud",
+      "label": "draft",
+      "sublabel": "lớp 2"
+    },
+    {
+      "id": "n_fac",
+      "lane": "nightly",
+      "col": 4,
+      "type": "security",
+      "label": "factory",
+      "sublabel": "lớp 3–6 · ca thử · canary"
+    },
+    {
+      "id": "n_watch",
+      "lane": "nightly",
+      "col": 5,
+      "type": "security",
+      "label": "watch · state",
+      "sublabel": "rollback tự động · nhánh state",
+      "tag": "cần thêm"
+    },
+    {
+      "id": "e_trg",
+      "lane": "evolve",
+      "col": 0,
+      "type": "external",
+      "label": "trg_sf_evolve",
+      "sublabel": "cron tuần"
+    },
+    {
+      "id": "e_prep",
+      "lane": "evolve",
+      "col": 1,
+      "type": "backend",
+      "label": "pause · prepare"
+    },
+    {
+      "id": "e_job",
+      "lane": "evolve",
+      "col": 2,
+      "type": "cloud",
+      "label": "evolve",
+      "sublabel": "refresh · improve · merge"
+    },
+    {
+      "id": "e_fac",
+      "lane": "evolve",
+      "col": 4,
+      "type": "security",
+      "label": "factory",
+      "sublabel": "judge · thắng winMargin"
+    },
+    {
+      "id": "e_reeval",
+      "lane": "evolve",
+      "col": 5,
+      "type": "cloud",
+      "label": "chấm lại · state",
+      "sublabel": "skill đã phát hành",
+      "tag": "cần thêm"
+    },
+    {
+      "id": "t_trg",
+      "lane": "tool",
+      "col": 0,
+      "type": "external",
+      "label": "chạy tay",
+      "sublabel": "issue tool · Audit"
+    },
+    {
+      "id": "t_chk",
+      "lane": "tool",
+      "col": 2,
+      "type": "backend",
+      "label": "check",
+      "sublabel": "giấy phép · sha256 · test"
+    },
+    {
+      "id": "t_cg",
+      "lane": "tool",
+      "col": 3,
+      "type": "backend",
+      "label": "codegraph",
+      "sublabel": "CodeGraph 1.6.2"
+    },
+    {
+      "id": "t_rev",
+      "lane": "tool",
+      "col": 4,
+      "type": "cloud",
+      "label": "review",
+      "sublabel": "Neon"
+    },
+    {
+      "id": "t_rel",
+      "lane": "tool",
+      "col": 5,
+      "type": "frontend",
+      "label": "release",
+      "sublabel": "bản đầu: người duyệt"
+    },
+    {
+      "id": "r_trg",
+      "lane": "revert",
+      "col": 0,
+      "type": "external",
+      "label": "tay hoặc watch"
+    },
+    {
+      "id": "r_do",
+      "lane": "revert",
+      "col": 5,
+      "type": "database",
+      "label": "gỡ / khôi phục",
+      "sublabel": "commit + tag cao hơn"
+    },
+    {
+      "id": "b_trg",
+      "lane": "backfill",
+      "col": 0,
+      "type": "external",
+      "label": "chạy tay",
+      "sublabel": "một lần"
+    },
+    {
+      "id": "b_do",
+      "lane": "backfill",
+      "col": 2,
+      "type": "backend",
+      "label": "graph · thẻ",
+      "sublabel": "repo phòng ban"
+    },
+    {
+      "id": "p_trg",
+      "lane": "probe",
+      "col": 0,
+      "type": "external",
+      "label": "chạy tay"
+    },
+    {
+      "id": "p_do",
+      "lane": "probe",
+      "col": 1,
+      "type": "backend",
+      "label": "kind",
+      "sublabel": "ruleset · codegraph · net"
+    },
+    {
+      "id": "c_trg",
+      "lane": "ci",
+      "col": 0,
+      "type": "external",
+      "label": "trg_sf_pr",
+      "sublabel": "mỗi PR"
+    },
+    {
+      "id": "c_do",
+      "lane": "ci",
+      "col": 1,
+      "type": "backend",
+      "label": "node --test",
+      "sublabel": "không secret"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n_trg",
+      "to": "n_pause"
+    },
+    {
+      "from": "n_draft",
+      "to": "n_fac"
+    },
+    {
+      "from": "n_fac",
+      "to": "n_watch"
+    },
+    {
+      "from": "e_trg",
+      "to": "e_prep"
+    },
+    {
+      "from": "e_prep",
+      "to": "e_job"
+    },
+    {
+      "from": "e_job",
+      "to": "e_fac"
+    },
+    {
+      "from": "e_fac",
+      "to": "e_reeval"
+    },
+    {
+      "from": "t_trg",
+      "to": "t_chk"
+    },
+    {
+      "from": "t_chk",
+      "to": "t_cg"
+    },
+    {
+      "from": "t_cg",
+      "to": "t_rev"
+    },
+    {
+      "from": "t_rev",
+      "to": "t_rel"
+    },
+    {
+      "from": "r_trg",
+      "to": "r_do"
+    },
+    {
+      "from": "b_trg",
+      "to": "b_do"
+    },
+    {
+      "from": "p_trg",
+      "to": "p_do"
+    },
+    {
+      "from": "c_trg",
+      "to": "c_do"
+    },
+    {
+      "from": "n_watch",
+      "to": "r_do",
+      "label": "rollback",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "from": "n_pause",
+      "to": "n_graph"
+    },
+    {
+      "from": "n_graph",
+      "to": "n_draft"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Có sẵn",
+      "items": [
+        "sf_ci (trigger PR), sf_revert, sf_tool_ci",
+        "sf_graph_backfill, sf_evolve (refresh khô)",
+        "sf_nightly bản rút gọn"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Cần thêm sau khi duyệt",
+      "items": [
+        "prepare + sổ chi, watch + rollback",
+        "ca thử, canary, chấm lại tuần",
+        "gộp sf_g3_probe, sf_k0, sf_net_diag"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Trigger",
+      "items": [
+        "trg_sf_pr đang bật",
+        "trg_sf_nightly, trg_sf_evolve: bật khi user chốt Q3"
+      ]
+    }
+  ]
+}
