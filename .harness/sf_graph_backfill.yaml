@@ -1,0 +1,116 @@
+# sf_graph_backfill (SKILL-FACTORY.md §3.3.4, K4), structure part, dry: the structure graph of the skills already released,
+# by bin/graph-backfill.mjs (extractor 1 and the tool extractor; no model is called). For now it reads only this repo's
+# own skills/ (the auto/v* skills of skill-factory). The graph and backfill-report.json stay in the step's workspace and
+# log: no push, no write to any repo. The cards part (a model, batches of 20 skills) is not in this version.
+# 0. pause: project variable sf_pause "true" skips the build; the run ends green (S-5).
+# 1. build: the graph of skills/ under the label skill-factory, as paths of this repo (skill-factory/skills/...).
+# The department repos need the read App (secret sf_app_read_key, not created yet): the step for them is below, commented
+# out, until that App, its secret and its id exist.
+# No secret, no trigger: run by hand. Registered in Harness by bin/infra.mjs (infra/harness.json).
+pipeline:
+  name: sf_graph_backfill
+  identifier: sf_graph_backfill
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  stages:
+    - stage:
+        name: backfill
+        identifier: backfill
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: pause
+                  identifier: pause
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_PAUSE: <+variable.sf_pause>
+                    # Green either way: the step below carries the same condition.
+                    command: |-
+                      if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true, later steps skipped"; else echo "sf_pause: $SF_PAUSE"; fi
+                  timeout: 2m
+              - step:
+                  type: Run
+                  name: structure graph
+                  identifier: structure
+                  when:
+                    stageStatus: Success
+                    condition: <+variable.sf_pause> != "true"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_ci (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below holds a token.
+                    # skills/ is copied under a folder named after the repo so paths read skill-factory/skills/..., as
+                    # the dedup corpus names them, and nothing else of the repo (tools/, tests) is read.
+                    command: |-
+                      set -eu
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      node --version
+                      w="$(mktemp -d)"
+                      mkdir -p "$w/src/skill-factory"
+                      cp -R skills "$w/src/skill-factory/skills"
+                      node bin/graph-backfill.mjs --out "$w/graph" "skill-factory=$w/src/skill-factory"
+                      cat "$w/graph/backfill-report.json"
+                      wc -c "$w"/graph/*
+                  timeout: 10m
+              # Department repos, off until the read App exists (secret sf_app_read_key, infra/account.json
+              # github.readAppId): a token with contents:read on the dept-* repos only, a shallow clone of each into the
+              # workspace, then one root per repo. Nothing is pushed; the token file is removed before the build.
+              # - step:
+              #     type: Run
+              #     name: department repos
+              #     identifier: departments
+              #     when:
+              #       stageStatus: Success
+              #       condition: <+variable.sf_pause> != "true"
+              #     spec:
+              #       connectorRef: dockerhub_anon_sf
+              #       image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+              #       shell: Sh
+              #       envVariables:
+              #         SF_APP_KEY: <+secrets.getValue("sf_app_read_key")>
+              #       command: |-
+              #         set -eu
+              #         rm -f "$HOME/.netrc"
+              #         git config --local --unset-all 'http.https://github.com/.extraheader' || true
+              #         app_id="$(node -p 'require("./infra/account.json").github.readAppId || ""')"
+              #         if [ -z "$app_id" ]; then echo "read App not set up yet: infra/account.json github.readAppId is empty" >&2; exit 2; fi
+              #         owner="$(node -p 'require("./config/factory.json").owner')"
+              #         repos="$(node -p 'require("./config/factory.json").dedupRepos.filter(r => r.startsWith("dept-")).join(",")')"
+              #         d="$(mktemp -d)"; chmod 700 "$d"
+              #         node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos "$repos" --permissions contents:read --key-env SF_APP_KEY --out "$d/token"
+              #         unset SF_APP_KEY
+              #         printf '#!/bin/sh\ncase "$1" in Username*) echo x-access-token ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$d/askpass"
+              #         chmod 700 "$d/askpass"
+              #         export TOKEN_FILE="$d/token" GIT_ASKPASS="$d/askpass" GIT_TERMINAL_PROMPT=0
+              #         w="$(mktemp -d)"; set --
+              #         for r in $(echo "$repos" | tr , ' '); do
+              #           git clone --depth 1 --quiet "https://github.com/$owner/$r.git" "$w/src/$r"
+              #           set -- "$@" "$r=$w/src/$r"
+              #         done
+              #         rm -f "$d/token"
+              #         node bin/graph-backfill.mjs --out "$w/graph" "$@"
+              #         cat "$w/graph/backfill-report.json"
+              #     timeout: 15m
