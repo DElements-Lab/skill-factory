@@ -145,7 +145,9 @@ function main(argv) {
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
       select: { ...sources.select, maxPerRun: stage.candidatesPerRun },
       draft,
-      corpus: { ...sources.corpus, localDirs: [] } };
+      // The corpus is the company catalog on the state branch (M2) when sf_catalog has written one; else the clones.
+      corpus: existsSync(st("catalog/catalog.jsonl")) ? { ...sources.corpus, localDirs: [], targetRepos: false, catalog: st("catalog") }
+        : { ...sources.corpus, localDirs: [] } };
     writeFileSync(join(v.out, "factory.json"), `${JSON.stringify(runConfig, null, 2)}\n`);
     writeFileSync(join(v.out, "sources.json"), `${JSON.stringify(runSources, null, 2)}\n`);
     console.log(JSON.stringify(d));

@@ -1,4 +1,4 @@
-# BA/PM review of a skill (design, M1; wired in M2 and M4)
+# BA/PM review of a skill (design M1; rule criteria run in sf_nightly since M2; model criteria M4)
 
 User, 11/12: "ở phần sản xuất skill thì BA PM lưu ý đánh giá skill có đúng, đủ, chất lượng không, có thiếu hay có vấn đề
 gì không,... sau này chúng mày phải tự đặt ra vấn đề, đặt tiêu chuẩn, đặt câu hỏi,... và tự giải quyết với nhau".
@@ -18,17 +18,19 @@ The user's list is the floor, not the ceiling: BA added `safe`, PM added `tracea
 
 ```json
 "review": { "criteria": "review-criteria/1", "date": "2026-12-14T17:00:00Z", "verdict": "pass|warn|fail",
-  "results": { "<criterion id>": { "verdict": "pass|warn|fail|unknown", "value": 0.42, "why": "one line" } } }
+  "results": { "<criterion id>": { "verdict": "pass|fail|unknown", "gate": "block|warn|info", "value": 0.42, "why": "one line" } } }
 ```
 
-`verdict` is fail when a `block` criterion fails, warn when a `warn` criterion fails, else pass. `unknown` (no data
-yet, threshold null) never fails a skill. Until M2 the field is `null`.
+`gate` is the gate the criterion runs with now: its own once `threshold` is set, `info` while it is null (so a new
+criterion never blocks before it is measured). The row `verdict` is fail when a criterion with gate block fails, warn
+when one with gate warn fails, else pass. `unknown` (no data: the text or issues could not be read, a model or data
+criterion not wired yet) never fails a skill. A row sf_catalog rebuilds keeps its review while its blob is unchanged.
 
 ## How each kind is measured
 
 | measure | runs in | cost | criteria |
 |---|---|---|---|
-| rule | sf_catalog, every row, every run | 0 USD | quality, issues, gemini_web, department, not_duplicate, licence, fresh, safe, traceable |
+| rule | sf_nightly (`bin/bapm-review.mjs`), every catalog row, every night | 0 USD | quality, issues, gemini_web, department, not_duplicate, licence, fresh, safe, traceable |
 | model | layer 4 for new skills (same reviewer turn); a catalog batch for the others, new blobs only | in the 1 USD/run catalog cap | correct, complete, gaps, needed |
 | data | sf_evolve weekly | 0 USD | used |
 
@@ -50,10 +52,14 @@ Evo, never a change to the repo.
 4. **Settle between them.** When BA and PM disagree (BA: needed; PM: duplicate), the PR lists both and the rule is
    the stricter gate wins until the measure that settles it is in the next report.
 
-## Wiring (later milestones)
+## Wiring
 
-- **M2:** `bin/catalog.mjs` computes the rule criteria for every row (0 USD); CATALOG.md shows the verdict; the
-  questions rq1 and rq3 get their numbers from the first catalog.
+- **M2 (done):** `bin/bapm-review.mjs`, step `review` of sf_nightly (`bin/cloud-nightly.sh`): reads catalog/ of the
+  state branch, each SKILL.md by the blob its row names and the open issues of each repo (read App token), computes
+  the rule criteria (`lib/bapm.mjs`), writes the `review` field, a review column and section in CATALOG.md (with the
+  duplicate proposals: nothing is removed by the review) and `catalog/review-report.json`. rq1 and rq3 were answered
+  from the 115 skills (`docs/dedup-thresholds.md`); BA raised and settled rq4 (which layer 3 rules make a skill unsafe).
 - **M4:** the layer 4 reviewer prompt asks the model criteria for each new skill in the turn it already makes; the
   catalog batches them for existing skills with new blobs.
-- **M5:** sf_evolve writes the criteria report and the BA/PM turn that opens the criteria PR.
+- **M5:** sf_evolve writes the criteria report and the BA/PM turn that opens the criteria PR; it acts on the duplicate
+  proposals (merge, superseded).
