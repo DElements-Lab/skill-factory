@@ -108,7 +108,8 @@ test("reviewCatalog: rule criteria, gates as the file sets them, unknown never f
   assert.equal(rc.results.department.gate, "info");
   assert.equal(rc.results.fresh.verdict, "fail");
   assert.equal(rc.results.correct.verdict, "unknown");
-  assert.equal(rd.results.not_duplicate.verdict, "fail");
+  assert.equal(rc.results.not_duplicate.verdict, "fail", "the legacy copy fails");
+  assert.equal(rd.results.not_duplicate.verdict, "pass", "the released original does not fail for an old copy of it");
   assert.equal(report.duplicates.length, 2);
   assert.match(report.duplicates.find((p) => p.why === "same file").proposal, /legacy IT-skills\/skills\/c\/SKILL\.md is an old copy/);
   assert.deepEqual(report.geminiWebByDepartment.it, { pass: 1, fail: 1, unknown: 2 });
