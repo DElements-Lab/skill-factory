@@ -108,7 +108,7 @@ test("refused: a human-written skill, an unknown skill, a tag that does not exis
 test("command line: a repo that is not a target, a bad restore or reason stops before any git call", () => {
   const cli = (...args) => spawnSync(process.execPath, [join(ROOT, "bin/revert-skill.mjs"), ...args], { encoding: "utf8" });
   for (const [args, msg] of [
-    [["--repo", "dept-it", "--slug", "alpha", "--reason", "bad skill"], /--repo: one of/],
+    [["--repo", "dept-other", "--slug", "alpha", "--reason", "bad skill"], /--repo: one of/],
     [["--repo", "dept-mkt-ecom", "--slug", "alpha", "--reason", "bad skill", "--restore", "beta@1.0.0"], /same slug/],
     [["--repo", "dept-mkt-ecom", "--slug", "alpha", "--reason", "bad skill", "--restore", "alpha@latest"], /<slug>@<X\.Y\.Z>/],
     [["--repo", "dept-mkt-ecom", "--slug", "alpha", "--reason", "two\nlines"], /--reason/],

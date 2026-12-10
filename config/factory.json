@@ -1,9 +1,9 @@
 {
   "owner": "DElements-Lab",
   "targets": {
-    "it": "skill-factory",
+    "it": "dept-it",
     "tiktok": "dept-mkt-ecom",
-    "shopee": "skill-factory",
+    "shopee": "dept-mkt-ecom",
     "content": "dept-mkt-social",
     "common": "skill-factory",
     "manager": "skill-factory",
@@ -61,9 +61,10 @@
   "pauseFile": "~/.config/skill-factory/PAUSE",
   "stateFile": "~/.local/state/skill-factory/published.jsonl",
   "nightly": {
-    "_about": "sf_nightly on Harness Cloud (bin/nightly.mjs; docs/workflow.md §3-§5; user's choices Q2, Q3 of 10/12). prices: USD per 1M tokens, Standard tier, read 2026-12-10 (docs/agent-models.md), thinking billed as output; a model not listed is priced at the dearest one. Canary (R5, 10/12): Audit projects only, so candidatesPerRun 0 (no upstream SKILL.md copied as is) and draftVideos false; widen at R3.",
-    "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 0, "draftsPerRun": 2, "draftVideos": false, "maxNewPerRun": 6,
-    "canaryDays": 7, "canaryMax": 1, "redRunsToDry": 3,
+    "_about": "sf_nightly on Harness Cloud (bin/nightly.mjs; docs/workflow.md §3-§5; user's choices Q2, Q3 of 10/12). prices: USD per 1M tokens, Standard tier, read 2026-12-10 (docs/agent-models.md), thinking billed as output; a model not listed is priced at the dearest one. Canary (R5, 10/12): Audit projects only, so candidatesPerRun 0 (no upstream SKILL.md copied as is) and draftVideos false. After the canary (R3, 10/12) up to maxNewPerRun 10 new skills a run, with afterCanary's source settings: more project tries and drafting turns, videos back on; upstream SKILL.md files stay off, a repository is not a skill (R5). Night of 10/12 (user: at least 10 skills per department tonight): no canary (canaryDays 0), up to 60 a day, upstream SKILL.md candidates on (through every layer); back to 10 a run after that night.",
+    "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 0, "draftsPerRun": 2, "draftVideos": false, "maxNewPerRun": 60,
+    "afterCanary": { "candidatesPerRun": 4, "draftsPerRun": 20, "draftVideos": true, "projectTries": 30 },
+    "canaryDays": 0, "canaryMax": 1, "redRunsToDry": 3,
     "prices": { "gemini-4-carbon": { "in": 4.0, "out": 20.0 }, "gemini-4-neon": { "in": 3.0, "out": 15.0 }, "gemini-4-hydrogen": { "in": 1.5, "out": 7.5 } }
   }
 }
