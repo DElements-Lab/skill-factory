@@ -4,9 +4,8 @@
 #    the `state` branch, bin/nightly.mjs plan (spend cap 250,000 VND/month, canary 1 skill per run for 7 days, dry after
 #    3 red publish runs), select-skills, draft-skills, factory.mjs (layers 1-6), bin/nightly.mjs account, state pushed.
 # Input `mode`: dry (default; pushes only the state branch) or publish. The trigger trg_sf_nightly passes publish.
-# Secrets: sf_app_read_key, sf_app_publish_key (GitHub App keys), sf_model_key_gemini. SF_DRIVE_SA comes with the
-# secret sf_drive_sa once the user has created it (Q9): a reference to a missing secret fails the whole run, and without
-# the key bin/cloud-nightly.sh skips the Drive sources and says so.
+# Secrets: sf_app_read_key, sf_app_publish_key (GitHub App keys), sf_model_key_gemini, sf_drive_sa (key of the
+# read-only Drive service account sf-cloud-drive, Q9; without it bin/cloud-nightly.sh skips the Drive sources).
 pipeline:
   name: sf_nightly
   identifier: sf_nightly
@@ -71,6 +70,7 @@ pipeline:
                       SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
                       SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
+                      SF_DRIVE_SA: <+secrets.getValue("sf_drive_sa")>
                       NODE_OPTIONS: --use-env-proxy
                     command: bash bin/cloud-nightly.sh
                   # 4 candidates + 2 drafts, each a reviewer turn and up to maxToolCalls + 1 sandbox turns of 300 s.
