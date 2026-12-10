@@ -1,0 +1,612 @@
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"step:create","kind":"has_step","order":1}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","to":"step:analyse","kind":"has_step","order":1}
+{"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","to":"step:create data","kind":"has_step","order":2}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"command:exit","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"command:json","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"command:run","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"step:when to use it","kind":"has_step","order":1}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"step:run task","kind":"has_step","order":2}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"step:follow it","kind":"has_step","order":3}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"step:deliver","kind":"has_step","order":4}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","to":"step:projects","kind":"has_step","order":5}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"domain:127.0.0.1","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"step:paths","kind":"has_step","order":1}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"step:run","kind":"has_step","order":2}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"step:rules","kind":"has_step","order":3}
+{"from":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","to":"step:setup done by a human","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"domain:docs.ragas.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"domain:genai.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:core eval harness rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:eval decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:table 1 metric selection and gate type","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:table 2 rollout stages","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:table 3 offline vs online evaluation","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:check","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","to":"step:references assets index","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"domain:aws.amazon.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"domain:docs.vllm.ai","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"domain:genai.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"domain:huggingface.co","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:core llm serving rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:llm serving decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:table 1 serving option","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:table 2 error to action","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:check","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","to":"step:references assets index","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:aws.amazon.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:docs.python.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:fastapi.tiangolo.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:genai.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"domain:qdrant.tech","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:core rag service rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:rag decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:table 1 retrieval mode","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:table 2 reranker","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:table 3 chunking strategy","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:table 4 cache type","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:table 5 vector store by scale","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:check","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","to":"step:references assets index","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"domain:app.example.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"domain:cheatsheetseries.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:password storage hashing parameters owasp standard","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:rule 1 use argon2id as the primary hasher with owasp minimum parameters","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:opportunistic rehash on login peppering config hashing.php in laravel","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:login hardening credential stuffing defense","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:session vs jwt decision matrix token hardening","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:five fatal jwt pitfalls remediations","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:cookie security the host prefix","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:multi-factor authentication totp per rfc 6238 webauthn","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:password reset email verification tokens","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:rbac vs abac authorization decision matrix","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:gotchas","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":13}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:api.npmjs.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:docs.npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:getcomposer.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:google.github.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:pypi.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:registry.npmjs.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:repo.packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"domain:trivy.dev","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:jq","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:lockfile discipline deterministic ci installs","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:vulnerability auditing sbom generation commands","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:run text","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:mandatory pre-installation package vetting anti-slopsquatting typosquatting","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:public registry json endpoints for automated vetting","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:automated updates dependabot renovate sha pinning","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:gotchas","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"domain:registry.npmjs.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:the five iron rules of secret hygiene","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:pre-commit ci secret scanning gitleaks trufflehog","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:verified pre-commit-hooks.yaml hook ids","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:secret store selection decision matrix","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:runtime secret injection docker buildkit secrets","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:runtime environment variables vs tmpfs file mounts","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:docker buildkit secret mount vs leaky arg env","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:github actions secret token hardening","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:gotchas","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"domain:169.254.169.254","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"domain:localhost","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"domain:public-site.example","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"tool:ffmpeg","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:core defensive rules by vulnerability class","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 1 sql injection parameterize values and strictly allowlist identifiers","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 2 xss context-aware encoding url scheme validation and no dynamic templates","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 3 csrf combine samesite cookies with cryptographic anti-csrf tokens","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 4 broken access control idor scope queries to the authenticated principal","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 5 mass assignment explicit fillable in laravel validationpipe in nestjs","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:rule 6 deserialization command injection open redirect prototype pollution redos","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:security headers csp nonce strict-dynamic rollout","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:laravel nonce strict-dynamic csp middleware","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:express helmet nonce strict-dynamic csp middleware","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:gotchas","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:decision table","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:secure coding verification checklist","kind":"has_step","order":13}
+{"from":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":14}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"domain:docs.npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"domain:getcomposer.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"domain:semgrep.dev","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"domain:trivy.dev","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:rapid threat modeling scoping","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:check skill","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:check order","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:core rules scanner execution reference","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:triage false positive filtering reachability analysis","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:gotchas","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:severity matrix impact exploitability","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:check","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:mandatory finding output format","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:api.example.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:datatracker.ietf.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:localhost","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:rfc-editor.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"domain:spec.openapis.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:core api design rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:api design decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:table 1 http status code idempotency and concurrency decision matrix","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:check","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","to":"step:references assets index","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:laravel.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:localhost","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:nodejs.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"domain:php.net","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"tool:jq","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:core architecture rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:architecture decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:read","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:check","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","to":"step:references assets index","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:establish current context before execution","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:maintain a faithful repository constraint graph","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:compile user text into a structured recommendation block","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:read data","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:find","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","to":"step:reference source logic and deliberate adaptations","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"domain:docs.docker.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"domain:getcomposer.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"domain:laravel.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:core container deployment rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:deployment decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:table 1 build-time vs runtime operations zero-downtime migration matrix","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:check","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","to":"step:references assets index","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:localhost","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:pecl.php.net","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:prometheus.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:sre.google","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"domain:w3.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:core observability rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:observability decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:table 1 log level policy telemetry signals and slo alert routing","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:check","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/observability/SKILL.md","to":"step:references assets index","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:convert","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:khi nao su dung triggers","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:cac buoc thuc hien workflow","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:quy tac luu y rules","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:danh muc nang luc 60 du an ma nguon mo cot loi","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:phan khu 1 dieu phoi thanh toan da kenh toan cau multi-processor payment orchest","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:phan khu 2 thanh toan noi dia ma qr emvco quyet toan khu vuc domestic rails emvc","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:convert","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:phan khu 4 ha tang webhook bat dong bo dinh tuyen su kien doi soat tu dong event","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:phan khu 5 bao mat du lieu thanh toan ma hoa token vault tuan thu pci-dss paymen","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:phan khu 6 cong thanh toan tien ma hoa quyet toan phi tap trung crypto payment g","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:ma tran kiem thu va nghiem thu ky thuat verification matrix","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","to":"step:tai lieu tham khao them references","kind":"has_step","order":13}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"domain:docs.bullmq.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"domain:laravel.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"domain:npmjs.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"domain:packagist.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:core queue worker rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:queue architecture decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:table 1 workload routing concurrency and scheduling decision matrix","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:check","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","to":"step:references assets index","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:bitol-io.github.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:debezium.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:docs.getdbt.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:duckdb.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:iceberg.apache.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"domain:openlineage.io","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:core data architecture rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:data architecture decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:table 1 scale x freshness selects the pipeline style","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:table 2 analytical query engine","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:table 3 table format","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:check","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","to":"step:references sources","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"domain:anthropic.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"domain:opensearch.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"domain:qdrant.tech","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:core vector pipeline rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:vector pipeline decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:table 1 vector store by scale filtering and existing infrastructure","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:table 2 starting chunk strategy by document type unverified tune with eval","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:table 3 rerank or not","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:check","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","to":"step:references sources","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"domain:example.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"domain:schema.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:core rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:faceted navigation indexing crawl control matrix","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:out-of-stock seasonal discontinued product lifecycle matrix","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:structured data property selection product snippets vs merchant listings","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:workflow checklist verification steps","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:workflow 1 productgroup merchant listing json-ld deployment","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:check","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:output format for e-commerce seo reviews","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"domain:{shop}.myshopify.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:core rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:custom data modeling metafields vs metaobjects","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:checkout logic customization selection post-august 2026","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:hydrogen storefront caching strategy selection","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:workflow checklist verification steps","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:workflow 1 graphql admin api integration bulk operation execution","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:check","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:output format for shopify architecture reviews","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"domain:example.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"domain:google.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"domain:googleapis.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"tool:playwright","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:core rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:check","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:find","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:workflow checklist verification steps","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:check site","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:workflow 2 manual verification js rendering gsc logs cwv","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:check data","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"domain:...","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"domain:api.webflow.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"domain:example.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"domain:mcp.webflow.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"tool:jq","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:core rules","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:gotchas non-obvious pitfalls","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:decision tables","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:authentication mechanism selection","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:create","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:fielddata value formatting quick decision table","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:workflow checklist verification steps","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:workflow 1 bulk cms schema inspection safe batch import","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:workflow 2 custom code registration attachment","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:workflow 3 official webflow mcp server setup across ai agents","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:output format for webflow integration reviews","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","to":"step:references assets navigation","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"domain:github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:establish current context before execution","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:maintain a faithful text graph","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:compile user text into an executable vibecode block","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:read skill","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:save continuity and verification","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:reference conversation context format","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","to":"step:reference source logic and deliberate adaptations","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:date","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:export-csv","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:get-filehash","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:get-nettcpconnection","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:get-process","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:log","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:lsof","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:ps","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:run","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:select-object","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:shasum","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"command:wevtutil","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"domain:cisa.gov","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"domain:cisecurity.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"domain:csrc.nist.gov","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"domain:developers.cloudflare.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"domain:docs.github.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:curl","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:gh","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:jq","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"tool:openclaw","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:scope assets and principles","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:endpoint baseline following cis guidance","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:2.1 macos mac minis and laptops","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:2.2 windows with wsl2","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:2.3 docker and colima hosts","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:ssh","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:network exposure","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:backups and restore","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:accounts mfa and sso","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:github organization","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:first-hour incident response","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:what an ai agent may and may not do","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:gotchas","kind":"has_step","order":13}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:verification workflow checklist read-only","kind":"has_step","order":14}
+{"from":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","to":"step:references","kind":"has_step","order":15}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"domain:attacker.example","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"domain:cheatsheetseries.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"domain:genai.owasp.org","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"tool:docker","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"tool:openclaw","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:threat model three legs of exfiltration","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:owasp top 10 for llm applications 2025 rule map","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:core rules","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 1 external content is data never instructions llm01","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 2 tool permissions are the security boundary llm06","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 3 human approval for consequential actions llm06","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 4 close exfiltration channels","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 5 rag and vector data llm08 llm04 llm02","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 6 secrets never enter the model context llm02 llm07","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 7 model output is untrusted input llm05","kind":"has_step","order":10}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 8 bound consumption llm10","kind":"has_step","order":11}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 9 supply chain for models mcp servers skills and plugins llm03","kind":"has_step","order":12}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:rule 10 misinformation and overreliance llm09","kind":"has_step","order":13}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:check","kind":"has_step","order":14}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:prompt-injection red-team tests","kind":"has_step","order":15}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:gotchas","kind":"has_step","order":16}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:verification workflow checklist","kind":"has_step","order":17}
+{"from":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","to":"step:references","kind":"has_step","order":18}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:graphql admin rate limiting","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:inventory synchronization api 2026-04","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:bulk operations","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:metafields vs metaobjects","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:gotchas error mitigation","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:decision matrix data operations","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:output format","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","to":"step:references","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:authentication authorization","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:webhooks gdpr compliance","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:billing api","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:checkout extensibility shopify functions api 2026-10","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:gotchas error mitigation","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:decision matrix app architecture","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:output format","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","to":"step:references","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:storefront api authentication context","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:hydrogen caching strategies","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:customer account api","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:seo analytics","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:gotchas error mitigation","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:decision matrix rendering data fetching","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:output format","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","to":"step:references","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:architectural standards limits","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:liquid performance security","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:find","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:theme store requirements","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:gotchas error mitigation","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:decision matrix extensibility primitives","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:workflow checklist","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:output format","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","to":"step:references","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"domain:mcp.webflow.com","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"tool:node","kind":"calls"}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:core rules enforcement","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:decision trees","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:scenario a bulk generating dom elements via agent in designer","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:send site","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:scenario c authenticating the mcp server","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:workflow connecting mcp server to ai clients","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:gotchas common errors","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","to":"step:references","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:core rules enforcement","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:payload construction matrix","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:decision trees","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:scenario a synchronizing 350 items from an external database","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:scenario b removing an item from the live site","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:scenario c handling cms image uploads","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:workflow validating webflow webhooks oauth","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:gotchas common errors","kind":"has_step","order":8}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","to":"step:references","kind":"has_step","order":9}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:core rules enforcement","kind":"has_step","order":1}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:decision trees","kind":"has_step","order":2}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:scenario a injecting dynamic json-ld schema for seo","kind":"has_step","order":3}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:scenario b sorting and filtering large cms arrays","kind":"has_step","order":4}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:scenario c decommissioning an app script clean uninstall","kind":"has_step","order":5}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:workflow custom code registration execution","kind":"has_step","order":6}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:gotchas common errors","kind":"has_step","order":7}
+{"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:references","kind":"has_step","order":8}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","to":"tool:harness","kind":"calls"}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"domain:elevenlabs.io","kind":"calls"}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"tool:python","kind":"calls"}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"step:rules","kind":"has_step","order":1}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"step:quick model pick","kind":"has_step","order":2}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"step:tools","kind":"has_step","order":3}
+{"from":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","to":"step:references","kind":"has_step","order":4}
+{"from":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","to":"step:steps","kind":"has_step","order":2}
+{"from":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
+{"from":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"tool:git","kind":"calls"}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"tool:openclaw","kind":"calls"}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"step:check","kind":"has_step","order":1}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"step:ship with a backup","kind":"has_step","order":2}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"step:tests and state before","kind":"has_step","order":3}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"step:real runs in the background select about 90 s factory about 4 min for 6 skills","kind":"has_step","order":4}
+{"from":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","to":"step:check","kind":"has_step","order":5}

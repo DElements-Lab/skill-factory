@@ -1,0 +1,381 @@
+{"id":"artefact:dept-hr-admin/.agents/skills/dept-hr-admin-setup/SKILL.md","kind":"artefact","where":"dept-hr-admin/.agents/skills/dept-hr-admin-setup/SKILL.md","name":"dept-hr-admin-setup","blob":"dcbf8c7c4ddaf5da3e0f8a776ac9059cb06aff29","extractor":"structure/1"}
+{"id":"artefact:dept-it/.agents/skills/dept-it-setup/SKILL.md","kind":"artefact","where":"dept-it/.agents/skills/dept-it-setup/SKILL.md","name":"dept-it-setup","blob":"d120b66b4c1741db78449b482902afa15e26b983","extractor":"structure/1"}
+{"id":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","kind":"artefact","where":"dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","name":"hoh-evidence-repair","blob":"16fa599f3dd2515456c76b53ffc95532468ef98f","extractor":"structure/1"}
+{"id":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","kind":"artefact","where":"dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","name":"hoh-evidence-review","blob":"f071810ed79f510ae28adf30091e96a1277cc647","extractor":"structure/1"}
+{"id":"artefact:dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md","name":"codegraph","blob":"e1dcbe3403a005f7f54518966de1d7735e29523f","extractor":"structure/1"}
+{"id":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","name":"dept-brain","blob":"2b8ea666b5c2ea8732fdbb463d9eaab6ee95cfb5","extractor":"structure/1"}
+{"id":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","name":"harness-oss","blob":"8f3042be66b61b41da211f6ec36d64fe4f53d271","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/common/common-hello/SKILL.md","kind":"artefact","where":"dept-it/skills/common/common-hello/SKILL.md","name":"common-hello","blob":"6b98b56ec623a6fd5cdcb73845879a998e8094f2","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","name":"llm-eval-harness","blob":"8926039a905259c47a50d8c2afba2a28916b4949","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/llm-serving/SKILL.md","name":"llm-serving","blob":"a4ebe4177ee0efa23c150a015c7a6a3caf6eac92","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/rag-service/SKILL.md","name":"rag-service","blob":"87e411888e72690b54418ebcaa813a591bab3af4","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-appsec/auth-implementation/SKILL.md","kind":"artefact","where":"dept-it/skills/it-appsec/auth-implementation/SKILL.md","name":"auth-implementation","blob":"5801b0a9d3e6332382579e0cfbde4aecd77bfc31","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-appsec/dependency-security/SKILL.md","kind":"artefact","where":"dept-it/skills/it-appsec/dependency-security/SKILL.md","name":"dependency-security","blob":"af0365dfc545302586bb82be92f1a51dcf67ffb3","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-appsec/secrets-management/SKILL.md","kind":"artefact","where":"dept-it/skills/it-appsec/secrets-management/SKILL.md","name":"secrets-management","blob":"eca521d382f39db66e58f650f175d69886477cb9","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-appsec/secure-coding/SKILL.md","kind":"artefact","where":"dept-it/skills/it-appsec/secure-coding/SKILL.md","name":"secure-coding","blob":"bbc0f16ea5d8704bf182c5d076b9b34081666ced","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-appsec/security-auditing/SKILL.md","kind":"artefact","where":"dept-it/skills/it-appsec/security-auditing/SKILL.md","name":"security-auditing","blob":"ff75dd11c454384037a0f2917d36625d710a192d","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/ai-agent-and-retrieval-review/SKILL.md","name":"ai-agent-and-retrieval-review","blob":"08a97c0abbdc7c183e4502b7c1280b95c4888948","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/declarative-policy-design-review/SKILL.md","name":"declarative-policy-design-review","blob":"096f1ef8096ff89c503d11828b17af8ac925276e","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/draft-and-review-yara-rules/SKILL.md","name":"draft-and-review-yara-rules","blob":"f7bcfd9654ebb6cd51caec30256957c906f97d2a","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/local-inference-pilot-review/SKILL.md","name":"local-inference-pilot-review","blob":"6b81547615530034c04cd74beb357bc6ba24d06a","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/passive-domain-inventory-plan/SKILL.md","name":"passive-domain-inventory-plan","blob":"b0205d6ace1fc365967919196bc735e7479bd0a9","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/plan-react-ui-library-pilot/SKILL.md","name":"plan-react-ui-library-pilot","blob":"3538d3060df676bb0642577670883dda1e140284","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/plan-tailwind-cn-migration/SKILL.md","name":"plan-tailwind-cn-migration","blob":"d7506ee8c69cfa1d26653dcdd241590b6ac3d614","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/prometheus-monitoring-design-review/SKILL.md","name":"prometheus-monitoring-design-review","blob":"4909d539963acc4de92396051cf160b64347871e","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/separate-kubernetes-readiness-and-liveness-probes/SKILL.md","name":"separate-kubernetes-readiness-and-liveness-probes","blob":"b5e0c4683080b0048ff0be34ae585ef0232b9d11","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/stripe-go-integration-review/SKILL.md","name":"stripe-go-integration-review","blob":"83af9d087415c29429358a1d6a7d5924738ed1bd","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/stripe-python-integration-review/SKILL.md","name":"stripe-python-integration-review","blob":"dc209c4f0e797a5043d993b15260fd35966300ff","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/ui-design-brief-and-review/SKILL.md","name":"ui-design-brief-and-review","blob":"8a96b4b9af6eed2b4f25104f0f5c5cd4aec90b55","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/vietqr-payload-and-code-review/SKILL.md","name":"vietqr-payload-and-code-review","blob":"24a54084e54848064a9ffbd3c8a7d7b8984469c5","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/webhook-design-chat-review/SKILL.md","name":"webhook-design-chat-review","blob":"5badd33835049cea114e3deedb0d94fc1b8bdb4f","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","kind":"artefact","where":"dept-it/skills/it-auto/webhook-service-readiness-review/SKILL.md","name":"webhook-service-readiness-review","blob":"935f6df870bcf297d345fb6bc35a3601acf52a2d","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/api-design/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/api-design/SKILL.md","name":"api-design","blob":"12e8765eb2d3ea84877bd652de6f71a14d082901","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/backend-architecture/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/backend-architecture/SKILL.md","name":"backend-architecture","blob":"620512b3c2c5a2442a9d361b8bd8945cbac18457","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/database-repositories-skill/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/database-repositories-skill/SKILL.md","name":"database-repositories-skill","blob":"be5837c011aee06daa9c510c0ed83b8dc34c19a3","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/docker-deployment/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/docker-deployment/SKILL.md","name":"docker-deployment","blob":"e3b3cc1f0f6cc650cf3470347421278652e19160","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/observability/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/observability/SKILL.md","name":"observability","blob":"16f467490ca85f58abfe952e97e136a990e89075","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/paygate-engineering/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/paygate-engineering/SKILL.md","name":"paygate-engineering","blob":"8a65a4faec98070ee0332360e2f949f107547f72","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-backend/queue-background-jobs/SKILL.md","kind":"artefact","where":"dept-it/skills/it-backend/queue-background-jobs/SKILL.md","name":"queue-background-jobs","blob":"4b8f6abe818b73eae9abc994bac98310898e7509","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-data/data-architecture/SKILL.md","kind":"artefact","where":"dept-it/skills/it-data/data-architecture/SKILL.md","name":"data-architecture","blob":"08adf56f061c4c928f5f3b6e571fd78be67da44d","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-data/vector-data-pipeline/SKILL.md","kind":"artefact","where":"dept-it/skills/it-data/vector-data-pipeline/SKILL.md","name":"vector-data-pipeline","blob":"ad4fc4b79b079d25e65d60c9a1bcf16a62f16fb2","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md","name":"ecommerce-seo","blob":"38a8c1ae6e2a0027ef01768f2c8585580c60bef2","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ecommerce/shopify-development/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ecommerce/shopify-development/SKILL.md","name":"shopify-development","blob":"9e35999d89c03b42f05a1ec59868116224dba7dd","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md","name":"technical-seo-audit","blob":"0b6f54fd8af5848bf6670d6c6ec285eaafff49d0","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-ecommerce/webflow-development/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ecommerce/webflow-development/SKILL.md","name":"webflow-development","blob":"3d9a76ff34b7425fe4894c55a13af67550ef6654","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","kind":"artefact","where":"dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md","name":"de-vibecoding-skill","blob":"7aaf3c2dc6dbd338c4e2df739a1151986df0cb0f","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-security/it-infrastructure-security/SKILL.md","kind":"artefact","where":"dept-it/skills/it-security/it-infrastructure-security/SKILL.md","name":"it-infrastructure-security","blob":"5a663517793202c0fb65749695110a7ff0519889","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-security/llm-agent-security/SKILL.md","kind":"artefact","where":"dept-it/skills/it-security/llm-agent-security/SKILL.md","name":"llm-agent-security","blob":"f0ea7149babf4a94a57b783a225049074a9244f4","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","kind":"artefact","where":"dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md","name":"shopify-admin-automation","blob":"6ac5c859f6230c0f9199c79c13361b0490505295","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-shopify/shopify-app-development/SKILL.md","kind":"artefact","where":"dept-it/skills/it-shopify/shopify-app-development/SKILL.md","name":"shopify-app-development","blob":"86b056e1e889baf56a1c2852bc255082febf5367","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","kind":"artefact","where":"dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md","name":"shopify-headless-hydrogen","blob":"702a517e9ef8c17f505165d1dd6b3e86cccf963c","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","kind":"artefact","where":"dept-it/skills/it-shopify/shopify-theme-development/SKILL.md","name":"shopify-theme-development","blob":"95437843ffb7551e4a173c69e991336788d9bcd9","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","name":"webflow-apps-and-mcp","blob":"fcbe41587c591549b9213b6af23f88d78c9741b6","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","name":"webflow-cms-api","blob":"2e44dcc741a723572bcd102534b5083d10fa9921","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-site-building/SKILL.md","name":"webflow-site-building","blob":"85410979406fc0bff92a5590ce4d40816db70ca7","extractor":"structure/1"}
+{"id":"artefact:dept-it/skills/manager/manager-hello/SKILL.md","kind":"artefact","where":"dept-it/skills/manager/manager-hello/SKILL.md","name":"manager-hello","blob":"caf589cfe136eba63eb06200fd009964774e9fa7","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/.agents/skills/dept-mkt-ecom-setup/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/.agents/skills/dept-mkt-ecom-setup/SKILL.md","name":"dept-mkt-ecom-setup","blob":"e71d91dc89dc2a988ed8555b971845f2e7620fc6","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/example-hello/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/example-hello/SKILL.md","name":"example-hello","blob":"0433b8916f4caae9a86e1e4d8818788d34f86290","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","name":"draft-shopee-task-packet","blob":"6f3568f3bfac11b140ab47f28e590610f19eaf6f","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","name":"shopee-affiliate-campaign-tracking","blob":"567dd566ce27bcd2116675ea68a9b6ad36ad0bee","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","name":"shopee-listing-seo-optimization","blob":"5b38a210a518f98768af1fdad50f67acbb764452","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","name":"shopee-live-session-planner","blob":"3e03e735e817ff7b566df778193fd1e4895c1e72","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","name":"shopee-penalty-and-fulfillment-triage","blob":"3192f3bc965f0d17723653525e7d9a755d61ecf7","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-social/.agents/skills/dept-mkt-social-setup/SKILL.md","kind":"artefact","where":"dept-mkt-social/.agents/skills/dept-mkt-social-setup/SKILL.md","name":"dept-mkt-social-setup","blob":"1b94d416f2942170c6c1c1d438f8ef8c926478ae","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","kind":"artefact","where":"dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","name":"codegraph","blob":"e1dcbe3403a005f7f54518966de1d7735e29523f","extractor":"structure/1"}
+{"id":"artefact:dept-production/.agents/skills/dept-production-setup/SKILL.md","kind":"artefact","where":"dept-production/.agents/skills/dept-production-setup/SKILL.md","name":"dept-production-setup","blob":"6c06a73c098df2ed6e9ad93f27427722957eec85","extractor":"structure/1"}
+{"id":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","kind":"artefact","where":"dept-production/skills/music/elevenlabs/SKILL.md","name":"elevenlabs","blob":"948940313b1888d7c67843bd31d8c6a7568f02a1","extractor":"structure/1"}
+{"id":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","name":"article-to-short-video-script","blob":"942acfbb8242fb70c4f8b3c302fedbe8a97adf9f","extractor":"structure/1"}
+{"id":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","name":"contrast-first-brand-palette","blob":"f88ec463fc4ca407cdca5e37c0a16f0cf6ed7bc6","extractor":"structure/1"}
+{"id":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","name":"motion-video-style-brief","blob":"9d9f6377028ba80a43cc1600bd4b90ad4a408fde","extractor":"structure/1"}
+{"id":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","name":"reference-video-shot-breakdown","blob":"87b0760396a434dbcd3590c2788a4f645a0f4b06","extractor":"structure/1"}
+{"id":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","kind":"artefact","where":"skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","name":"factory-mac-dry-run","blob":"11717fa07947522f8d46f80e85982f1c551eb0cd","extractor":"structure/1"}
+{"id":"artefact:skill-factory/skills/common-auto/auto-hello/SKILL.md","kind":"artefact","where":"skill-factory/skills/common-auto/auto-hello/SKILL.md","name":"auto-hello","blob":"584745bfcba60c65e7fa626c893015e4b9d61115","extractor":"structure/1"}
+{"id":"command:date","kind":"command","name":"date"}
+{"id":"command:exit","kind":"command","name":"exit"}
+{"id":"command:export-csv","kind":"command","name":"export-csv"}
+{"id":"command:get-filehash","kind":"command","name":"get-filehash"}
+{"id":"command:get-nettcpconnection","kind":"command","name":"get-nettcpconnection"}
+{"id":"command:get-process","kind":"command","name":"get-process"}
+{"id":"command:json","kind":"command","name":"json"}
+{"id":"command:log","kind":"command","name":"log"}
+{"id":"command:lsof","kind":"command","name":"lsof"}
+{"id":"command:ps","kind":"command","name":"ps"}
+{"id":"command:run","kind":"command","name":"run"}
+{"id":"command:select-object","kind":"command","name":"select-object"}
+{"id":"command:shasum","kind":"command","name":"shasum"}
+{"id":"command:wevtutil","kind":"command","name":"wevtutil"}
+{"id":"domain:...","kind":"domain","name":"..."}
+{"id":"domain:127.0.0.1","kind":"domain","name":"127.0.0.1"}
+{"id":"domain:169.254.169.254","kind":"domain","name":"169.254.169.254"}
+{"id":"domain:anthropic.com","kind":"domain","name":"anthropic.com"}
+{"id":"domain:api.example.com","kind":"domain","name":"api.example.com"}
+{"id":"domain:api.npmjs.org","kind":"domain","name":"api.npmjs.org"}
+{"id":"domain:api.webflow.com","kind":"domain","name":"api.webflow.com"}
+{"id":"domain:app.example.com","kind":"domain","name":"app.example.com"}
+{"id":"domain:attacker.example","kind":"domain","name":"attacker.example"}
+{"id":"domain:aws.amazon.com","kind":"domain","name":"aws.amazon.com"}
+{"id":"domain:bitol-io.github.io","kind":"domain","name":"bitol-io.github.io"}
+{"id":"domain:cheatsheetseries.owasp.org","kind":"domain","name":"cheatsheetseries.owasp.org"}
+{"id":"domain:cisa.gov","kind":"domain","name":"cisa.gov"}
+{"id":"domain:cisecurity.org","kind":"domain","name":"cisecurity.org"}
+{"id":"domain:csrc.nist.gov","kind":"domain","name":"csrc.nist.gov"}
+{"id":"domain:datatracker.ietf.org","kind":"domain","name":"datatracker.ietf.org"}
+{"id":"domain:debezium.io","kind":"domain","name":"debezium.io"}
+{"id":"domain:developers.cloudflare.com","kind":"domain","name":"developers.cloudflare.com"}
+{"id":"domain:docs.bullmq.io","kind":"domain","name":"docs.bullmq.io"}
+{"id":"domain:docs.docker.com","kind":"domain","name":"docs.docker.com"}
+{"id":"domain:docs.getdbt.com","kind":"domain","name":"docs.getdbt.com"}
+{"id":"domain:docs.github.com","kind":"domain","name":"docs.github.com"}
+{"id":"domain:docs.npmjs.com","kind":"domain","name":"docs.npmjs.com"}
+{"id":"domain:docs.python.org","kind":"domain","name":"docs.python.org"}
+{"id":"domain:docs.ragas.io","kind":"domain","name":"docs.ragas.io"}
+{"id":"domain:docs.vllm.ai","kind":"domain","name":"docs.vllm.ai"}
+{"id":"domain:duckdb.org","kind":"domain","name":"duckdb.org"}
+{"id":"domain:elevenlabs.io","kind":"domain","name":"elevenlabs.io"}
+{"id":"domain:example.com","kind":"domain","name":"example.com"}
+{"id":"domain:fastapi.tiangolo.com","kind":"domain","name":"fastapi.tiangolo.com"}
+{"id":"domain:genai.owasp.org","kind":"domain","name":"genai.owasp.org"}
+{"id":"domain:getcomposer.org","kind":"domain","name":"getcomposer.org"}
+{"id":"domain:github.com","kind":"domain","name":"github.com"}
+{"id":"domain:google.com","kind":"domain","name":"google.com"}
+{"id":"domain:google.github.io","kind":"domain","name":"google.github.io"}
+{"id":"domain:googleapis.com","kind":"domain","name":"googleapis.com"}
+{"id":"domain:huggingface.co","kind":"domain","name":"huggingface.co"}
+{"id":"domain:iceberg.apache.org","kind":"domain","name":"iceberg.apache.org"}
+{"id":"domain:laravel.com","kind":"domain","name":"laravel.com"}
+{"id":"domain:localhost","kind":"domain","name":"localhost"}
+{"id":"domain:mcp.webflow.com","kind":"domain","name":"mcp.webflow.com"}
+{"id":"domain:nodejs.org","kind":"domain","name":"nodejs.org"}
+{"id":"domain:npmjs.com","kind":"domain","name":"npmjs.com"}
+{"id":"domain:openlineage.io","kind":"domain","name":"openlineage.io"}
+{"id":"domain:opensearch.org","kind":"domain","name":"opensearch.org"}
+{"id":"domain:packagist.org","kind":"domain","name":"packagist.org"}
+{"id":"domain:pecl.php.net","kind":"domain","name":"pecl.php.net"}
+{"id":"domain:php.net","kind":"domain","name":"php.net"}
+{"id":"domain:prometheus.io","kind":"domain","name":"prometheus.io"}
+{"id":"domain:public-site.example","kind":"domain","name":"public-site.example"}
+{"id":"domain:pypi.org","kind":"domain","name":"pypi.org"}
+{"id":"domain:qdrant.tech","kind":"domain","name":"qdrant.tech"}
+{"id":"domain:registry.npmjs.org","kind":"domain","name":"registry.npmjs.org"}
+{"id":"domain:repo.packagist.org","kind":"domain","name":"repo.packagist.org"}
+{"id":"domain:rfc-editor.org","kind":"domain","name":"rfc-editor.org"}
+{"id":"domain:schema.org","kind":"domain","name":"schema.org"}
+{"id":"domain:semgrep.dev","kind":"domain","name":"semgrep.dev"}
+{"id":"domain:spec.openapis.org","kind":"domain","name":"spec.openapis.org"}
+{"id":"domain:sre.google","kind":"domain","name":"sre.google"}
+{"id":"domain:trivy.dev","kind":"domain","name":"trivy.dev"}
+{"id":"domain:w3.org","kind":"domain","name":"w3.org"}
+{"id":"domain:{shop}.myshopify.com","kind":"domain","name":"{shop}.myshopify.com"}
+{"id":"step:2.1 macos mac minis and laptops","kind":"step","name":"2.1 macos mac minis and laptops"}
+{"id":"step:2.2 windows with wsl2","kind":"step","name":"2.2 windows with wsl2"}
+{"id":"step:2.3 docker and colima hosts","kind":"step","name":"2.3 docker and colima hosts"}
+{"id":"step:accounts mfa and sso","kind":"step","name":"accounts mfa and sso"}
+{"id":"step:analyse","kind":"step","name":"analyse"}
+{"id":"step:api design decision tables","kind":"step","name":"api design decision tables"}
+{"id":"step:architectural standards limits","kind":"step","name":"architectural standards limits"}
+{"id":"step:architecture decision tables","kind":"step","name":"architecture decision tables"}
+{"id":"step:authentication authorization","kind":"step","name":"authentication authorization"}
+{"id":"step:authentication mechanism selection","kind":"step","name":"authentication mechanism selection"}
+{"id":"step:automated updates dependabot renovate sha pinning","kind":"step","name":"automated updates dependabot renovate sha pinning"}
+{"id":"step:backups and restore","kind":"step","name":"backups and restore"}
+{"id":"step:billing api","kind":"step","name":"billing api"}
+{"id":"step:bulk operations","kind":"step","name":"bulk operations"}
+{"id":"step:cac buoc thuc hien workflow","kind":"step","name":"cac buoc thuc hien workflow"}
+{"id":"step:check","kind":"step","name":"check"}
+{"id":"step:check data","kind":"step","name":"check data"}
+{"id":"step:check order","kind":"step","name":"check order"}
+{"id":"step:check site","kind":"step","name":"check site"}
+{"id":"step:check skill","kind":"step","name":"check skill"}
+{"id":"step:checkout extensibility shopify functions api 2026-10","kind":"step","name":"checkout extensibility shopify functions api 2026-10"}
+{"id":"step:checkout logic customization selection post-august 2026","kind":"step","name":"checkout logic customization selection post-august 2026"}
+{"id":"step:compile user text into a structured recommendation block","kind":"step","name":"compile user text into a structured recommendation block"}
+{"id":"step:compile user text into an executable vibecode block","kind":"step","name":"compile user text into an executable vibecode block"}
+{"id":"step:convert","kind":"step","name":"convert"}
+{"id":"step:cookie security the host prefix","kind":"step","name":"cookie security the host prefix"}
+{"id":"step:core api design rules","kind":"step","name":"core api design rules"}
+{"id":"step:core architecture rules","kind":"step","name":"core architecture rules"}
+{"id":"step:core container deployment rules","kind":"step","name":"core container deployment rules"}
+{"id":"step:core data architecture rules","kind":"step","name":"core data architecture rules"}
+{"id":"step:core defensive rules by vulnerability class","kind":"step","name":"core defensive rules by vulnerability class"}
+{"id":"step:core eval harness rules","kind":"step","name":"core eval harness rules"}
+{"id":"step:core llm serving rules","kind":"step","name":"core llm serving rules"}
+{"id":"step:core observability rules","kind":"step","name":"core observability rules"}
+{"id":"step:core queue worker rules","kind":"step","name":"core queue worker rules"}
+{"id":"step:core rag service rules","kind":"step","name":"core rag service rules"}
+{"id":"step:core rules","kind":"step","name":"core rules"}
+{"id":"step:core rules enforcement","kind":"step","name":"core rules enforcement"}
+{"id":"step:core rules scanner execution reference","kind":"step","name":"core rules scanner execution reference"}
+{"id":"step:core vector pipeline rules","kind":"step","name":"core vector pipeline rules"}
+{"id":"step:create","kind":"step","name":"create"}
+{"id":"step:create data","kind":"step","name":"create data"}
+{"id":"step:custom data modeling metafields vs metaobjects","kind":"step","name":"custom data modeling metafields vs metaobjects"}
+{"id":"step:customer account api","kind":"step","name":"customer account api"}
+{"id":"step:danh muc nang luc 60 du an ma nguon mo cot loi","kind":"step","name":"danh muc nang luc 60 du an ma nguon mo cot loi"}
+{"id":"step:data architecture decision tables","kind":"step","name":"data architecture decision tables"}
+{"id":"step:decision matrix app architecture","kind":"step","name":"decision matrix app architecture"}
+{"id":"step:decision matrix data operations","kind":"step","name":"decision matrix data operations"}
+{"id":"step:decision matrix extensibility primitives","kind":"step","name":"decision matrix extensibility primitives"}
+{"id":"step:decision matrix rendering data fetching","kind":"step","name":"decision matrix rendering data fetching"}
+{"id":"step:decision table","kind":"step","name":"decision table"}
+{"id":"step:decision tables","kind":"step","name":"decision tables"}
+{"id":"step:decision trees","kind":"step","name":"decision trees"}
+{"id":"step:deliver","kind":"step","name":"deliver"}
+{"id":"step:deployment decision tables","kind":"step","name":"deployment decision tables"}
+{"id":"step:docker buildkit secret mount vs leaky arg env","kind":"step","name":"docker buildkit secret mount vs leaky arg env"}
+{"id":"step:endpoint baseline following cis guidance","kind":"step","name":"endpoint baseline following cis guidance"}
+{"id":"step:establish current context before execution","kind":"step","name":"establish current context before execution"}
+{"id":"step:eval decision tables","kind":"step","name":"eval decision tables"}
+{"id":"step:expected result","kind":"step","name":"expected result"}
+{"id":"step:express helmet nonce strict-dynamic csp middleware","kind":"step","name":"express helmet nonce strict-dynamic csp middleware"}
+{"id":"step:faceted navigation indexing crawl control matrix","kind":"step","name":"faceted navigation indexing crawl control matrix"}
+{"id":"step:fielddata value formatting quick decision table","kind":"step","name":"fielddata value formatting quick decision table"}
+{"id":"step:find","kind":"step","name":"find"}
+{"id":"step:first-hour incident response","kind":"step","name":"first-hour incident response"}
+{"id":"step:five fatal jwt pitfalls remediations","kind":"step","name":"five fatal jwt pitfalls remediations"}
+{"id":"step:follow it","kind":"step","name":"follow it"}
+{"id":"step:github actions secret token hardening","kind":"step","name":"github actions secret token hardening"}
+{"id":"step:github organization","kind":"step","name":"github organization"}
+{"id":"step:gotchas","kind":"step","name":"gotchas"}
+{"id":"step:gotchas common errors","kind":"step","name":"gotchas common errors"}
+{"id":"step:gotchas error mitigation","kind":"step","name":"gotchas error mitigation"}
+{"id":"step:gotchas non-obvious pitfalls","kind":"step","name":"gotchas non-obvious pitfalls"}
+{"id":"step:graphql admin rate limiting","kind":"step","name":"graphql admin rate limiting"}
+{"id":"step:hydrogen caching strategies","kind":"step","name":"hydrogen caching strategies"}
+{"id":"step:hydrogen storefront caching strategy selection","kind":"step","name":"hydrogen storefront caching strategy selection"}
+{"id":"step:inventory synchronization api 2026-04","kind":"step","name":"inventory synchronization api 2026-04"}
+{"id":"step:khi nao su dung triggers","kind":"step","name":"khi nao su dung triggers"}
+{"id":"step:laravel nonce strict-dynamic csp middleware","kind":"step","name":"laravel nonce strict-dynamic csp middleware"}
+{"id":"step:limits","kind":"step","name":"limits"}
+{"id":"step:liquid performance security","kind":"step","name":"liquid performance security"}
+{"id":"step:llm serving decision tables","kind":"step","name":"llm serving decision tables"}
+{"id":"step:lockfile discipline deterministic ci installs","kind":"step","name":"lockfile discipline deterministic ci installs"}
+{"id":"step:login hardening credential stuffing defense","kind":"step","name":"login hardening credential stuffing defense"}
+{"id":"step:ma tran kiem thu va nghiem thu ky thuat verification matrix","kind":"step","name":"ma tran kiem thu va nghiem thu ky thuat verification matrix"}
+{"id":"step:maintain a faithful repository constraint graph","kind":"step","name":"maintain a faithful repository constraint graph"}
+{"id":"step:maintain a faithful text graph","kind":"step","name":"maintain a faithful text graph"}
+{"id":"step:mandatory finding output format","kind":"step","name":"mandatory finding output format"}
+{"id":"step:mandatory pre-installation package vetting anti-slopsquatting typosquatting","kind":"step","name":"mandatory pre-installation package vetting anti-slopsquatting typosquatting"}
+{"id":"step:metafields vs metaobjects","kind":"step","name":"metafields vs metaobjects"}
+{"id":"step:multi-factor authentication totp per rfc 6238 webauthn","kind":"step","name":"multi-factor authentication totp per rfc 6238 webauthn"}
+{"id":"step:network exposure","kind":"step","name":"network exposure"}
+{"id":"step:observability decision tables","kind":"step","name":"observability decision tables"}
+{"id":"step:opportunistic rehash on login peppering config hashing.php in laravel","kind":"step","name":"opportunistic rehash on login peppering config hashing.php in laravel"}
+{"id":"step:out-of-stock seasonal discontinued product lifecycle matrix","kind":"step","name":"out-of-stock seasonal discontinued product lifecycle matrix"}
+{"id":"step:output format","kind":"step","name":"output format"}
+{"id":"step:output format for e-commerce seo reviews","kind":"step","name":"output format for e-commerce seo reviews"}
+{"id":"step:output format for shopify architecture reviews","kind":"step","name":"output format for shopify architecture reviews"}
+{"id":"step:output format for webflow integration reviews","kind":"step","name":"output format for webflow integration reviews"}
+{"id":"step:owasp top 10 for llm applications 2025 rule map","kind":"step","name":"owasp top 10 for llm applications 2025 rule map"}
+{"id":"step:password reset email verification tokens","kind":"step","name":"password reset email verification tokens"}
+{"id":"step:password storage hashing parameters owasp standard","kind":"step","name":"password storage hashing parameters owasp standard"}
+{"id":"step:paths","kind":"step","name":"paths"}
+{"id":"step:payload construction matrix","kind":"step","name":"payload construction matrix"}
+{"id":"step:phan khu 1 dieu phoi thanh toan da kenh toan cau multi-processor payment orchest","kind":"step","name":"phan khu 1 dieu phoi thanh toan da kenh toan cau multi-processor payment orchest"}
+{"id":"step:phan khu 2 thanh toan noi dia ma qr emvco quyet toan khu vuc domestic rails emvc","kind":"step","name":"phan khu 2 thanh toan noi dia ma qr emvco quyet toan khu vuc domestic rails emvc"}
+{"id":"step:phan khu 4 ha tang webhook bat dong bo dinh tuyen su kien doi soat tu dong event","kind":"step","name":"phan khu 4 ha tang webhook bat dong bo dinh tuyen su kien doi soat tu dong event"}
+{"id":"step:phan khu 5 bao mat du lieu thanh toan ma hoa token vault tuan thu pci-dss paymen","kind":"step","name":"phan khu 5 bao mat du lieu thanh toan ma hoa token vault tuan thu pci-dss paymen"}
+{"id":"step:phan khu 6 cong thanh toan tien ma hoa quyet toan phi tap trung crypto payment g","kind":"step","name":"phan khu 6 cong thanh toan tien ma hoa quyet toan phi tap trung crypto payment g"}
+{"id":"step:pre-commit ci secret scanning gitleaks trufflehog","kind":"step","name":"pre-commit ci secret scanning gitleaks trufflehog"}
+{"id":"step:projects","kind":"step","name":"projects"}
+{"id":"step:prompt-injection red-team tests","kind":"step","name":"prompt-injection red-team tests"}
+{"id":"step:public registry json endpoints for automated vetting","kind":"step","name":"public registry json endpoints for automated vetting"}
+{"id":"step:queue architecture decision tables","kind":"step","name":"queue architecture decision tables"}
+{"id":"step:quick model pick","kind":"step","name":"quick model pick"}
+{"id":"step:quy tac luu y rules","kind":"step","name":"quy tac luu y rules"}
+{"id":"step:rag decision tables","kind":"step","name":"rag decision tables"}
+{"id":"step:rapid threat modeling scoping","kind":"step","name":"rapid threat modeling scoping"}
+{"id":"step:rbac vs abac authorization decision matrix","kind":"step","name":"rbac vs abac authorization decision matrix"}
+{"id":"step:read","kind":"step","name":"read"}
+{"id":"step:read data","kind":"step","name":"read data"}
+{"id":"step:read skill","kind":"step","name":"read skill"}
+{"id":"step:real runs in the background select about 90 s factory about 4 min for 6 skills","kind":"step","name":"real runs in the background select about 90 s factory about 4 min for 6 skills"}
+{"id":"step:reference conversation context format","kind":"step","name":"reference conversation context format"}
+{"id":"step:reference source logic and deliberate adaptations","kind":"step","name":"reference source logic and deliberate adaptations"}
+{"id":"step:references","kind":"step","name":"references"}
+{"id":"step:references assets index","kind":"step","name":"references assets index"}
+{"id":"step:references assets navigation","kind":"step","name":"references assets navigation"}
+{"id":"step:references sources","kind":"step","name":"references sources"}
+{"id":"step:rule 1 external content is data never instructions llm01","kind":"step","name":"rule 1 external content is data never instructions llm01"}
+{"id":"step:rule 1 sql injection parameterize values and strictly allowlist identifiers","kind":"step","name":"rule 1 sql injection parameterize values and strictly allowlist identifiers"}
+{"id":"step:rule 1 use argon2id as the primary hasher with owasp minimum parameters","kind":"step","name":"rule 1 use argon2id as the primary hasher with owasp minimum parameters"}
+{"id":"step:rule 10 misinformation and overreliance llm09","kind":"step","name":"rule 10 misinformation and overreliance llm09"}
+{"id":"step:rule 2 tool permissions are the security boundary llm06","kind":"step","name":"rule 2 tool permissions are the security boundary llm06"}
+{"id":"step:rule 2 xss context-aware encoding url scheme validation and no dynamic templates","kind":"step","name":"rule 2 xss context-aware encoding url scheme validation and no dynamic templates"}
+{"id":"step:rule 3 csrf combine samesite cookies with cryptographic anti-csrf tokens","kind":"step","name":"rule 3 csrf combine samesite cookies with cryptographic anti-csrf tokens"}
+{"id":"step:rule 3 human approval for consequential actions llm06","kind":"step","name":"rule 3 human approval for consequential actions llm06"}
+{"id":"step:rule 4 broken access control idor scope queries to the authenticated principal","kind":"step","name":"rule 4 broken access control idor scope queries to the authenticated principal"}
+{"id":"step:rule 4 close exfiltration channels","kind":"step","name":"rule 4 close exfiltration channels"}
+{"id":"step:rule 5 mass assignment explicit fillable in laravel validationpipe in nestjs","kind":"step","name":"rule 5 mass assignment explicit fillable in laravel validationpipe in nestjs"}
+{"id":"step:rule 5 rag and vector data llm08 llm04 llm02","kind":"step","name":"rule 5 rag and vector data llm08 llm04 llm02"}
+{"id":"step:rule 6 deserialization command injection open redirect prototype pollution redos","kind":"step","name":"rule 6 deserialization command injection open redirect prototype pollution redos"}
+{"id":"step:rule 6 secrets never enter the model context llm02 llm07","kind":"step","name":"rule 6 secrets never enter the model context llm02 llm07"}
+{"id":"step:rule 7 model output is untrusted input llm05","kind":"step","name":"rule 7 model output is untrusted input llm05"}
+{"id":"step:rule 8 bound consumption llm10","kind":"step","name":"rule 8 bound consumption llm10"}
+{"id":"step:rule 9 supply chain for models mcp servers skills and plugins llm03","kind":"step","name":"rule 9 supply chain for models mcp servers skills and plugins llm03"}
+{"id":"step:rules","kind":"step","name":"rules"}
+{"id":"step:run","kind":"step","name":"run"}
+{"id":"step:run task","kind":"step","name":"run task"}
+{"id":"step:run text","kind":"step","name":"run text"}
+{"id":"step:runtime environment variables vs tmpfs file mounts","kind":"step","name":"runtime environment variables vs tmpfs file mounts"}
+{"id":"step:runtime secret injection docker buildkit secrets","kind":"step","name":"runtime secret injection docker buildkit secrets"}
+{"id":"step:save continuity and verification","kind":"step","name":"save continuity and verification"}
+{"id":"step:scenario a bulk generating dom elements via agent in designer","kind":"step","name":"scenario a bulk generating dom elements via agent in designer"}
+{"id":"step:scenario a injecting dynamic json-ld schema for seo","kind":"step","name":"scenario a injecting dynamic json-ld schema for seo"}
+{"id":"step:scenario a synchronizing 350 items from an external database","kind":"step","name":"scenario a synchronizing 350 items from an external database"}
+{"id":"step:scenario b removing an item from the live site","kind":"step","name":"scenario b removing an item from the live site"}
+{"id":"step:scenario b sorting and filtering large cms arrays","kind":"step","name":"scenario b sorting and filtering large cms arrays"}
+{"id":"step:scenario c authenticating the mcp server","kind":"step","name":"scenario c authenticating the mcp server"}
+{"id":"step:scenario c decommissioning an app script clean uninstall","kind":"step","name":"scenario c decommissioning an app script clean uninstall"}
+{"id":"step:scenario c handling cms image uploads","kind":"step","name":"scenario c handling cms image uploads"}
+{"id":"step:scope assets and principles","kind":"step","name":"scope assets and principles"}
+{"id":"step:secret store selection decision matrix","kind":"step","name":"secret store selection decision matrix"}
+{"id":"step:secure coding verification checklist","kind":"step","name":"secure coding verification checklist"}
+{"id":"step:security headers csp nonce strict-dynamic rollout","kind":"step","name":"security headers csp nonce strict-dynamic rollout"}
+{"id":"step:send site","kind":"step","name":"send site"}
+{"id":"step:seo analytics","kind":"step","name":"seo analytics"}
+{"id":"step:session vs jwt decision matrix token hardening","kind":"step","name":"session vs jwt decision matrix token hardening"}
+{"id":"step:setup done by a human","kind":"step","name":"setup done by a human"}
+{"id":"step:severity matrix impact exploitability","kind":"step","name":"severity matrix impact exploitability"}
+{"id":"step:ship with a backup","kind":"step","name":"ship with a backup"}
+{"id":"step:ssh","kind":"step","name":"ssh"}
+{"id":"step:steps","kind":"step","name":"steps"}
+{"id":"step:storefront api authentication context","kind":"step","name":"storefront api authentication context"}
+{"id":"step:structured data property selection product snippets vs merchant listings","kind":"step","name":"structured data property selection product snippets vs merchant listings"}
+{"id":"step:table 1 build-time vs runtime operations zero-downtime migration matrix","kind":"step","name":"table 1 build-time vs runtime operations zero-downtime migration matrix"}
+{"id":"step:table 1 http status code idempotency and concurrency decision matrix","kind":"step","name":"table 1 http status code idempotency and concurrency decision matrix"}
+{"id":"step:table 1 log level policy telemetry signals and slo alert routing","kind":"step","name":"table 1 log level policy telemetry signals and slo alert routing"}
+{"id":"step:table 1 metric selection and gate type","kind":"step","name":"table 1 metric selection and gate type"}
+{"id":"step:table 1 retrieval mode","kind":"step","name":"table 1 retrieval mode"}
+{"id":"step:table 1 scale x freshness selects the pipeline style","kind":"step","name":"table 1 scale x freshness selects the pipeline style"}
+{"id":"step:table 1 serving option","kind":"step","name":"table 1 serving option"}
+{"id":"step:table 1 vector store by scale filtering and existing infrastructure","kind":"step","name":"table 1 vector store by scale filtering and existing infrastructure"}
+{"id":"step:table 1 workload routing concurrency and scheduling decision matrix","kind":"step","name":"table 1 workload routing concurrency and scheduling decision matrix"}
+{"id":"step:table 2 analytical query engine","kind":"step","name":"table 2 analytical query engine"}
+{"id":"step:table 2 error to action","kind":"step","name":"table 2 error to action"}
+{"id":"step:table 2 reranker","kind":"step","name":"table 2 reranker"}
+{"id":"step:table 2 rollout stages","kind":"step","name":"table 2 rollout stages"}
+{"id":"step:table 2 starting chunk strategy by document type unverified tune with eval","kind":"step","name":"table 2 starting chunk strategy by document type unverified tune with eval"}
+{"id":"step:table 3 chunking strategy","kind":"step","name":"table 3 chunking strategy"}
+{"id":"step:table 3 offline vs online evaluation","kind":"step","name":"table 3 offline vs online evaluation"}
+{"id":"step:table 3 rerank or not","kind":"step","name":"table 3 rerank or not"}
+{"id":"step:table 3 table format","kind":"step","name":"table 3 table format"}
+{"id":"step:table 4 cache type","kind":"step","name":"table 4 cache type"}
+{"id":"step:table 5 vector store by scale","kind":"step","name":"table 5 vector store by scale"}
+{"id":"step:tai lieu tham khao them references","kind":"step","name":"tai lieu tham khao them references"}
+{"id":"step:tests and state before","kind":"step","name":"tests and state before"}
+{"id":"step:the five iron rules of secret hygiene","kind":"step","name":"the five iron rules of secret hygiene"}
+{"id":"step:theme store requirements","kind":"step","name":"theme store requirements"}
+{"id":"step:threat model three legs of exfiltration","kind":"step","name":"threat model three legs of exfiltration"}
+{"id":"step:tools","kind":"step","name":"tools"}
+{"id":"step:triage false positive filtering reachability analysis","kind":"step","name":"triage false positive filtering reachability analysis"}
+{"id":"step:vector pipeline decision tables","kind":"step","name":"vector pipeline decision tables"}
+{"id":"step:verification workflow checklist","kind":"step","name":"verification workflow checklist"}
+{"id":"step:verification workflow checklist read-only","kind":"step","name":"verification workflow checklist read-only"}
+{"id":"step:verified pre-commit-hooks.yaml hook ids","kind":"step","name":"verified pre-commit-hooks.yaml hook ids"}
+{"id":"step:vulnerability auditing sbom generation commands","kind":"step","name":"vulnerability auditing sbom generation commands"}
+{"id":"step:webhooks gdpr compliance","kind":"step","name":"webhooks gdpr compliance"}
+{"id":"step:what an ai agent may and may not do","kind":"step","name":"what an ai agent may and may not do"}
+{"id":"step:when to use","kind":"step","name":"when to use"}
+{"id":"step:when to use it","kind":"step","name":"when to use it"}
+{"id":"step:workflow 1 bulk cms schema inspection safe batch import","kind":"step","name":"workflow 1 bulk cms schema inspection safe batch import"}
+{"id":"step:workflow 1 graphql admin api integration bulk operation execution","kind":"step","name":"workflow 1 graphql admin api integration bulk operation execution"}
+{"id":"step:workflow 1 productgroup merchant listing json-ld deployment","kind":"step","name":"workflow 1 productgroup merchant listing json-ld deployment"}
+{"id":"step:workflow 2 custom code registration attachment","kind":"step","name":"workflow 2 custom code registration attachment"}
+{"id":"step:workflow 2 manual verification js rendering gsc logs cwv","kind":"step","name":"workflow 2 manual verification js rendering gsc logs cwv"}
+{"id":"step:workflow 3 official webflow mcp server setup across ai agents","kind":"step","name":"workflow 3 official webflow mcp server setup across ai agents"}
+{"id":"step:workflow checklist","kind":"step","name":"workflow checklist"}
+{"id":"step:workflow checklist verification steps","kind":"step","name":"workflow checklist verification steps"}
+{"id":"step:workflow connecting mcp server to ai clients","kind":"step","name":"workflow connecting mcp server to ai clients"}
+{"id":"step:workflow custom code registration execution","kind":"step","name":"workflow custom code registration execution"}
+{"id":"step:workflow validating webflow webhooks oauth","kind":"step","name":"workflow validating webflow webhooks oauth"}
+{"id":"tool:curl","kind":"tool","name":"curl"}
+{"id":"tool:docker","kind":"tool","name":"docker"}
+{"id":"tool:ffmpeg","kind":"tool","name":"ffmpeg"}
+{"id":"tool:gh","kind":"tool","name":"gh"}
+{"id":"tool:git","kind":"tool","name":"git"}
+{"id":"tool:harness","kind":"tool","name":"harness"}
+{"id":"tool:jq","kind":"tool","name":"jq"}
+{"id":"tool:node","kind":"tool","name":"node"}
+{"id":"tool:openclaw","kind":"tool","name":"openclaw"}
+{"id":"tool:playwright","kind":"tool","name":"playwright"}
+{"id":"tool:python","kind":"tool","name":"python"}
