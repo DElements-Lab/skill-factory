@@ -18,7 +18,15 @@ const OWNER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/; // GitHub account names:
 const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
 const PERMISSION_RE = /^[a-z_]{1,64}$/;
 const LEVELS = new Set(["read", "write", "admin"]);
-const TOKEN_RE = /^ghs_[A-Za-z0-9_]{20,255}$/;
+// GitHub documents the ghs_ prefix, not a fixed length or alphabet (installation tokens grew past 255 characters):
+// printable ASCII without spaces is all a header and a token file need.
+const TOKEN_RE = /^ghs_[\x21-\x7e]{20,2048}$/;
+/** Why a reply's token is refused, without any of its characters: length and the classes of character it holds. */
+export function tokenShape(t) {
+  if (typeof t !== "string") return `no token (${t === undefined ? "absent" : typeof t})`;
+  const odd = [...new Set([...t].filter((c) => !/[A-Za-z0-9_]/.test(c)).map((c) => (/[\x21-\x7e]/.test(c) ? c : `U+${c.codePointAt(0).toString(16).padStart(4, "0")}`)))];
+  return `token of ${t.length} characters, prefix ${/^gh[a-z]_/.test(t) ? t.slice(0, 4) : "other"}, other characters: ${odd.join(" ") || "none"}`;
+}
 const b64url = (s) => Buffer.from(s).toString("base64url");
 
 /** The App's private key from a secret: PEM text, PEM with escaped newlines, or base64 of the PEM. */
@@ -103,7 +111,6 @@ export async function installationToken(o) {
   const installation = await call("GET", `/orgs/${o.owner}/installation`);
   if (!Number.isSafeInteger(installation.id) || installation.id <= 0) throw new Error(`no App installation on ${o.owner}`);
   const r = await call("POST", `/app/installations/${installation.id}/access_tokens`, { repositories: repos, permissions: o.permissions });
-  if (typeof r.token !== "string" || !TOKEN_RE.test(r.token)) throw new Error("GitHub returned no installation token");
   const granted = r.permissions ?? {};
   const names = Array.isArray(r.repositories) ? r.repositories.map((x) => x?.name) : [];
   const refuse = async (why) => {
@@ -119,6 +126,12 @@ export async function installationToken(o) {
     }
     throw new Error(failed ? `${why}; revoking that token failed (${failed}), it stays valid until ${String(r.expires_at ?? "it expires").slice(0, 40)}` : why);
   };
+  if (typeof r.token !== "string") throw new Error(`GitHub returned no installation token: ${tokenShape(r.token)}`);
+  if (!TOKEN_RE.test(r.token)) {
+    // A string that is not a token as expected: revoke it all the same (only when it can go in a header), then fail.
+    if (/^[\x21-\x7e]+$/.test(r.token)) await refuse(`GitHub returned an unexpected installation token: ${tokenShape(r.token)}`);
+    throw new Error(`GitHub returned an unexpected installation token: ${tokenShape(r.token)}`);
+  }
   if (r.repository_selection !== "selected") await refuse(`repository_selection: asked selected, granted ${String(r.repository_selection ?? "none").slice(0, 40)}`);
   for (const [name, level] of Object.entries(o.permissions)) {
     if (granted[name] !== level) await refuse(`permission ${name}: asked ${level}, granted ${granted[name] ?? "none"}`);
