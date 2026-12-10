@@ -13,7 +13,34 @@ Plan and decisions: Google Chat space IT DEPT, task "Build automated skill facto
 
 Rule: a step a script or tool can do is never given to an AI.
 
-## Personal skill planner (local pilot)
+## Member portal (local pilot)
+
+From the repository root on a computer with Node 24, run:
+
+```sh
+node apps/factory-web/server.mjs
+```
+
+Open **http://127.0.0.1:4173** on that computer. Choose **Điền mẫu Blender**, then **Phân tích tài liệu**. Review the candidate’s steps and source lines, then choose **Dựng và tải ZIP Preview**. The ZIP contains one `<skill-name>/SKILL.md`. Import it into the intended agent and test the cases on that host. The local portal holds up to 32 recent plans in memory for 30 minutes. Closing the server clears them. The portal runs without a model, cloud database or sign-in.
+
+For your own SOP, paste or select up to eight Markdown files, name the desired `##` workflow heading in your goal, and declare the capabilities available in the target host. Separate multiple requested headings with semicolons. A selected section uses the following form:
+
+```markdown
+## Blender GLB export
+Trigger: A delivery collection is ready.
+Outcome: A checked catalog.glb file.
+Requires: blender.export-glb
+1. Export only the delivery collection as catalog.glb.
+Check: The file contains only the approved meshes.
+```
+
+Use consecutively numbered actions with one plain-text `Check:` per step. `Requires:` is optional. This local discovery path uses named procedures and their source wording. For free-form books or notes, prepare reviewed SOP sections before using the portal. The build rechecks the selected plan, runs the generated-skill importer and package validator, reopens the archive and labels it **Preview**. Real host behavior needs a separate test.
+
+By default the pilot starts with an empty catalog. To compare an existing member-visible catalog, set `SKILL_FACTORY_CATALOG` to a local JSON file containing the pinned catalog array from the [request schema](config/personal/request.schema.json) before starting the server. The server owns this catalog for the session. A compatible catalog row can carry a prior Factory skill as `base: {skillText, sha256}`. An append-only Update displays the pinned original and requires explicit approval of its digest. The build preserves the original steps and checks and returns a separate personal ZIP.
+
+The [Personal Factory CI workflow](.github/workflows/personal-factory-ci.yml) runs the tests on pull requests. Its default-branch manual pilot builds the checked-in synthetic Blender example and uploads its ZIP and verification files. To run the same checks locally, use `node tools/personal-pilot.mjs test` and `node tools/personal-pilot.mjs smoke <new-directory-outside-the-repo>`. The shared cloud portal and private member-job worker remain planned.
+
+## Structured planner interface
 
 Run the plan-only command with Node 24 from the repository root:
 
@@ -23,7 +50,7 @@ node bin/plan-personal-skills.mjs test/fixtures/personal-plan/blender.json
 
 The command reads one JSON file and prints a proposal. The example requests one new Blender GLB delivery skill and reuses a matching preview skill. The KYC section contributes no skill. Each candidate includes its disposition, reason, cases and supporting passages. Treat the output as private wherever the input contains private text.
 
-The [request schema](config/personal/request.schema.json) and [plan schema](config/personal/plan.schema.json) define the local interface. The request supplies the owner's goal, host capabilities, selected and authorized source IDs, and requested jobs. A job declares its proposed name, trigger, outcome, required rules, capabilities and acceptance cases. Provide every selected source. The catalog is an already authorized snapshot. For the local pilot the caller supplies those job and rule identifiers. Automated discovery from free-form briefs and the authenticated member portal are later stages.
+The [request schema](config/personal/request.schema.json) and [plan schema](config/personal/plan.schema.json) define the local interface. The request supplies the owner's goal, host capabilities, selected and authorized source IDs, and requested jobs. A job declares its proposed name, trigger, outcome, required rules, capabilities and acceptance cases. Provide every selected source. The catalog is an already authorized snapshot. For the local pilot the caller supplies those job and rule identifiers. The local portal can derive these inputs from named Markdown SOP sections. Open-ended free-form analysis and the authenticated cloud portal are later stages.
 
 Use the example for the normalized source format. To supply Markdown directly, replace a source's `sections` with `markdown` and `bindings`. For example:
 

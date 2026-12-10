@@ -60,7 +60,8 @@
       "properties": {
         "id": { "$ref": "#/$defs/text" },
         "revision": { "$ref": "#/$defs/text" },
-        "name": { "$ref": "#/$defs/name" }
+        "name": { "$ref": "#/$defs/name" },
+        "baseSha256": { "$ref": "#/$defs/hash" }
       }
     },
     "evidence": {

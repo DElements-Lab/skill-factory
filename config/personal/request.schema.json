@@ -51,7 +51,16 @@
         "id": { "$ref": "#/$defs/text" },
         "revision": { "$ref": "#/$defs/text" },
         "capabilities": { "$ref": "#/$defs/texts" },
-        "rules": { "$ref": "#/$defs/texts" }
+        "rules": { "$ref": "#/$defs/texts" },
+        "base": {
+          "type": "object",
+          "description": "Owner-authorized prior personal SKILL.md. Updates require its exact digest.",
+          "required": ["skillText", "sha256"],
+          "properties": {
+            "skillText": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
       }
     },
     "source": {
