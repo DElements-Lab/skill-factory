@@ -367,9 +367,14 @@ test("gemini: the sandbox gets the fake tools; a tool call goes back whole (thou
 test("gemini: an error list is read, the key never shown; a cut reply fails; the shipped config gives every role its effort", async () => {
   const turn = (b, s) => agentTurn(b, { agent: "skill_drafter", sessionKey: `agent:skill_drafter:${s}`, messageFile: message("m") });
   const quota = [{ error: { code: 429, message: `You exceeded your current quota (key ${KEY})`, status: "RESOURCE_EXHAUSTED" } }];
-  const g = gBackend([{ ok: false, status: 429, text: async () => JSON.stringify(quota) }, gReply({ content: "half" }, { finish: "length" })]);
-  await assert.rejects(turn(g.b, "q1"), (err) => /gemini-4-neon HTTP 429: You exceeded your current quota/.test(err.message) && !err.message.includes(KEY));
-  await assert.rejects(turn(g.b, "q2"), /finish_reason length$/);
+  const q = gBackend([{ ok: false, status: 429, text: async () => JSON.stringify(quota) }, gReply({ content: "never sent" })]);
+  await assert.rejects(turn(q.b, "q1"), (err) => /gemini-4-neon HTTP 429: You exceeded your current quota/.test(err.message) && !err.message.includes(KEY));
+  // Spend cap or quota used up: the run stops, no later request goes out.
+  await assert.rejects(turn(q.b, "q2"), /stopped earlier in this run: RESOURCE_EXHAUSTED \(HTTP 429\)/);
+  assert.equal(q.requests.length, 1);
+  assert.equal(q.b.models().stopped, "RESOURCE_EXHAUSTED (HTTP 429)");
+  const g = gBackend([gReply({ content: "half" }, { finish: "length" })]);
+  await assert.rejects(turn(g.b, "q3"), /finish_reason length$/);
   assert.deepEqual(g.b.models().agents.skill_drafter.stops, ["length"]);
 
   const { fetch, requests } = fakeFetch([gReply({ content: "demo-skill: PASS" })]);
