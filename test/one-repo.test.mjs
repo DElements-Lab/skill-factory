@@ -20,13 +20,15 @@ const VALIDATOR = process.env.SIM_VALIDATOR;
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const noGit = (src) => basename(src) !== ".git";
 
-test("releaseUnit: department repos for tiktok and content, skill-factory for the rest; a <prefix>-auto group, an assignment id and a tag prefix each", () => {
+test("releaseUnit: department repos for it, tiktok, shopee, content, hr and production, skill-factory for common and manager; a <prefix>-auto group, an assignment id and a tag prefix each", () => {
   assert.deepEqual(releaseUnit(config, "tiktok"), { repo: "dept-mkt-ecom", group: "tiktok-auto", agent: "main", tagPrefix: "skills/v" });
   assert.deepEqual(releaseUnit(config, "content"), { repo: "dept-mkt-social", group: "social-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "it"), { repo: "skill-factory", group: "it-auto", agent: "main", tagPrefix: "auto/v" });
+  assert.deepEqual(releaseUnit(config, "it"), { repo: "dept-it", group: "it-auto", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "hr"), { repo: "dept-hr-admin", group: "hr-auto", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "production"), { repo: "dept-production", group: "production-auto", agent: "main", tagPrefix: "skills/v" });
   assert.deepEqual(releaseUnit(config, "manager"), { repo: "skill-factory", group: "manager-auto", agent: "manager", tagPrefix: "auto/v" });
-  // Shopee waits for its Mac (M7 of SKILL-FACTORY.md): its group is ready, its repo is not yet dept-mkt-ecom.
-  assert.deepEqual(releaseUnit(config, "shopee"), { repo: "skill-factory", group: "shopee-auto", agent: "main", tagPrefix: "auto/v" });
+  // Every department's skills go to its own repo (10/12); only common and manager stay in skill-factory.
+  assert.deepEqual(releaseUnit(config, "shopee"), { repo: "dept-mkt-ecom", group: "shopee-auto", agent: "main", tagPrefix: "skills/v" });
   // Without groups or a per-repo prefix the old layout stays: one repo per target, autoGroup, tagPrefix.
   assert.deepEqual(releaseUnit({ ...config, groups: undefined, tagPrefixByRepo: undefined, targets: { it: "IT-skills" } }, "it"),
     { repo: "IT-skills", group: "auto", agent: "main", tagPrefix: "skills/v" });
@@ -37,6 +39,7 @@ test("groups: each Mac takes its targets from the repo and tags it reads, by gro
   // SKILL-FACTORY.md §2.2; content's "social" comes with the next kit (M6).
   const macs = {
     it: { repo: "skill-factory", tags: "auto/v", groups: ["it", "common", "manager"] },
+    itDept: { repo: "dept-it", tags: "skills/v", groups: ["it"] },
     shopee: { repo: "dept-mkt-ecom", tags: "skills/v", groups: ["shopee"] },
     tiktok: { repo: "dept-mkt-ecom", tags: "skills/v", groups: ["tiktok"] },
     content: { repo: "dept-mkt-social", tags: "skills/v", groups: ["tiktok", "meta", "youtube", "social"] },
@@ -45,8 +48,9 @@ test("groups: each Mac takes its targets from the repo and tags it reads, by gro
     const u = releaseUnit(config, t);
     return u.repo === macs[mac].repo && u.tagPrefix === macs[mac].tags && macs[mac].groups.some((p) => takes(p, u.group));
   });
-  assert.deepEqual(on("it"), ["it", "common", "manager"]);
-  assert.deepEqual(on("shopee"), []);
+  assert.deepEqual(on("it"), ["common", "manager"]);
+  assert.deepEqual(on("itDept"), ["it"]);
+  assert.deepEqual(on("shopee"), ["shopee"]);
   assert.deepEqual(on("tiktok"), ["tiktok"]);
   assert.deepEqual(on("content"), ["content"]);
 });

@@ -58,7 +58,8 @@ export function decide({ nightly, mode, spend, runs, published, now }) {
   let reason = publish ? "publish" : "dry";
   if (publish && redStreak(runs, nightly.redRunsToDry)) { publish = false; reason = "red-streak"; }
   const first = firstRelease(published);
-  const canary = !first || now - first < nightly.canaryDays * DAY;
+  // canaryDays 0: no canary at all (user's choice of 10/12, the first night publishes in bulk).
+  const canary = nightly.canaryDays > 0 && (!first || now - first < nightly.canaryDays * DAY);
   return { run: true, publish, limit: canary ? nightly.canaryMax : nightly.maxNewPerRun, canary, reason,
     spentUsd: round(spent), capUsd: round(capUsd) };
 }

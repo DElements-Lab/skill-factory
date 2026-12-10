@@ -22,11 +22,14 @@ test("spend: only this calendar month counts; at the cap the run stops", () => {
   assert.deepEqual([d.run, d.publish, d.limit, d.reason], [false, false, 0, "cap"]);
 });
 
-test("canary: no release yet or the first under canaryDays old: canaryMax; later maxNewPerRun", () => {
-  assert.equal(decide(base).limit, NIGHTLY.canaryMax);
-  assert.equal(decide({ ...base, published: [{ date: "2026-12-18", slug: "a" }] }).canary, true);
-  const later = decide({ ...base, published: [{ date: "2026-12-01", slug: "a" }, { date: "2026-12-18", slug: "b" }] });
+test("canary: no release yet or the first under canaryDays old: canaryMax; later maxNewPerRun; canaryDays 0: none", () => {
+  const c = { ...base, nightly: { ...NIGHTLY, canaryDays: 7 } };
+  assert.equal(decide(c).limit, NIGHTLY.canaryMax);
+  assert.equal(decide({ ...c, published: [{ date: "2026-12-18", slug: "a" }] }).canary, true);
+  const later = decide({ ...c, published: [{ date: "2026-12-01", slug: "a" }, { date: "2026-12-18", slug: "b" }] });
   assert.deepEqual([later.canary, later.limit], [false, NIGHTLY.maxNewPerRun]);
+  const none = decide({ ...base, nightly: { ...NIGHTLY, canaryDays: 0 } });
+  assert.deepEqual([none.canary, none.limit], [false, NIGHTLY.maxNewPerRun]);
   assert.equal(firstRelease([{ slug: "x" }]), null);
 });
 
@@ -56,12 +59,16 @@ test("plan writes the run's configs on the state files; account appends spend an
   const run = (...a) => spawnSync(process.execPath, [join(ROOT, "bin/nightly.mjs"), ...a], { encoding: "utf8" });
   const p = run("plan", "--state", state, "--out", join(w, "cfg"), "--mode", "publish", "--home", w, "--now", NOW.toISOString());
   assert.equal(p.status, 0, p.stderr);
-  assert.deepEqual(JSON.parse(p.stdout), { run: true, publish: true, limit: 1, canary: true, reason: "publish", spentUsd: 0,
+  // The shipped config decides: with canaryDays 0 there is no canary and afterCanary's settings apply.
+  const canary = NIGHTLY.canaryDays > 0;
+  const S = canary ? NIGHTLY : { ...NIGHTLY, ...NIGHTLY.afterCanary };
+  const limit = canary ? NIGHTLY.canaryMax : NIGHTLY.maxNewPerRun;
+  assert.deepEqual(JSON.parse(p.stdout), { run: true, publish: true, limit, canary, reason: "publish", spentUsd: 0,
     capUsd: Math.round((NIGHTLY.capVnd / NIGHTLY.vndPerUsd) * 10000) / 10000 });
   const fc = JSON.parse(readFileSync(join(w, "cfg/factory.json"), "utf8"));
   const sc = JSON.parse(readFileSync(join(w, "cfg/sources.json"), "utf8"));
   assert.deepEqual([fc.stateFile, fc.maxNewSkillsPerDay, sc.stateFile, sc.select.maxPerRun, sc.draft.maxPerRun, sc.corpus.localDirs],
-    [join(state, "published.jsonl"), 1, join(state, "sources.jsonl"), NIGHTLY.candidatesPerRun, NIGHTLY.draftsPerRun, []]);
+    [join(state, "published.jsonl"), limit, join(state, "sources.jsonl"), S.candidatesPerRun, S.draftsPerRun, []]);
   mkdirSync(join(w, "rep/staged"), { recursive: true });
   writeFileSync(join(w, "rep/staged/factory-report-x.json"), JSON.stringify({ models: { agents: { r: { model: "gemini-4-neon", usage: { input: 1e6, output: 0 } } } } }));
   const a = run("account", "--state", state, "--reports", join(w, "rep"), "--mode", "publish", "--ok", "false", "--now", NOW.toISOString());
