@@ -639,7 +639,8 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   // Only the project was drafted (videos off).
   assert.deepEqual(calls().map((c) => c.video), ["acme/calendar-kit"]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
-  assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.project, r.dir.split("/")[0]]), [["weekly-post-calendar", "content", "acme/calendar-kit", "content"]]);
+  assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.project, r.source.commit, r.source.licence, r.dir.split("/")[0]]),
+    [["weekly-post-calendar", "content", "acme/calendar-kit", SHA, "MIT", "content"]]);
   const provenance = readFileSync(join(dir, "run-1", staged[0].dir, "PROVENANCE.md"), "utf8");
   assert.ok(provenance.includes(`from GitHub project \`acme/calendar-kit\` at commit \`${SHA}\`, licence \`MIT\`; Audit tier \`pilot\``), provenance);
   assert.match(provenance, /Department `content`, chosen by the drafter for what that department does: `Content staff plan and check social posts every week`/);

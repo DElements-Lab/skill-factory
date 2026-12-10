@@ -87,6 +87,10 @@ test("skill card: repo, issue or video source, licence files, version from the b
     [[], `blob-${gitBlobSha(Buffer.from("---\nname: order-note\ndescription: d\n---\n")).slice(0, 12)}`, "refused", { origin: "issue", issue: 12, repo: "delements-lab/dept-it" }, { spdx: null, files: [] }, []]);
   const video = skillCard({ slug: "clip-cut", text, refused: false, source: { video: "7311" } }, extracted, "m");
   assert.deepEqual([checkCard(video, vocab), video.source], [[], { origin: "video", video: "7311" }]);
+  // A skill written from an Audit project (draft-skills) names that repo and the commit it read.
+  const project = skillCard({ slug: "brand-palette", text, refused: false, source: { project: "adobe/leonardo", commit: "b".repeat(40), licence: "Apache-2.0" } }, extracted, "m");
+  assert.deepEqual([checkCard(project, vocab), project.source, project.licence.spdx],
+    [[], { origin: "repo", repo: "adobe/leonardo", commit: "b".repeat(40) }, "Apache-2.0"]);
 });
 
 // The OpenClaw binary is node itself: `node agent --agent ...` runs the file "agent" in the working directory, which answers
