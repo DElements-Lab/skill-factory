@@ -141,3 +141,24 @@
 {"kind":"outcome","date":"2026-12-10","run":"20261210121126","project":"tailwindlabs/headlessui","selectRun":"20261210120316","name":"headless-ui-component-review","status":"refused-by-reviewer","result":"refused","target":"it"}
 {"kind":"outcome","date":"2026-12-10","run":"20261210121126","project":"virustotal/yara","selectRun":"20261210120316","name":"draft-and-review-yara-rules","status":"released","result":"released","target":"it","tag":"skills/v1.0.0"}
 {"kind":"outcome","date":"2026-12-10","run":"20261210121126","project":"xyflow/xyflow","selectRun":"20261210120316","name":"node-graph-ui-design-review","status":"refused-by-reviewer","result":"refused","target":"it"}
+{"kind":"candidate","date":"2026-12-10","run":"20261210122217","status":"selected","video":"1812547253236725","name":"design-safe-timeout-and-retry-policies","description":"Review and configure service-to-service timeout, retry, backoff, and idempotency rules to prevent cascading failures during downstream overload.","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1822362965858286","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1165535412464896","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1813367546684481","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1656933799127190","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1796513381350455","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1469443248327265","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1199750175415216","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"4237768703201177","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1935726767059104","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1204572305215583","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1615308576795306","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"3904259069705546","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1397519518872781","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"4443763792549643","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"953323834499603","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1660767415416426","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1950459722331474","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1713306086401035","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1352741396718198","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122429","video":"1812547253236725","selectRun":"20261210122217","name":"design-safe-timeout-and-retry-policies","status":"refused-by-sandbox","result":"refused","target":"it"}
