@@ -5,11 +5,11 @@ Viết 10/12/2026 cho mốc R1 do Jarvis giao. User, nguyên văn:
 - "toàn bộ máy cá nhân và máy phòng ban đều chỉ dùng gemini"
 - "trước mắt tập trung vào skills, mục tiêu là cài tự động skills vào gemini web (Không phải cli) cho các máy phòng ban"
 
-Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`. Không gồm tool có mã (dây T), Gemini CLI, Antigravity.
+Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`, phía Google (§1–7) và phía từng máy Windows, macOS (§8). Không gồm tool có mã (dây T), Gemini CLI, Antigravity.
 Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admin console, không tạo skill, Gem hay agent thật.
 
 Quy ước:
-- **BIẾT**: đã đọc ở trang Google chính chủ ngày 10/12/2026 (nguồn ở §9), hoặc đã đọc trong code của repo này.
+- **BIẾT**: đã đọc ở trang Google chính chủ ngày 10/12/2026 (nguồn ở §10), hoặc đã đọc trong code của repo này.
 - **ĐOÁN**: chưa có trang chính chủ nói, chưa đo. Mỗi ĐOÁN quan trọng có một phép đo ở §7.
 - **KHÔNG THẤY**: đã tìm trong docs chính chủ mà không có. Không có nghĩa là chắc chắn không tồn tại.
 
@@ -33,6 +33,9 @@ nên tài liệu này không dùng câu trả lời của nó. Mọi điểm l�
 5. **Điểm chạm tay tối thiểu**: một lần cho cả tổ chức (Shared drive, service account, secret). Một lần cho mỗi phòng
    (tạo skill thư viện, chia sẻ cho nhóm). Một lần cho mỗi tài khoản (bấm "Thêm skill"). Thêm, sửa, gỡ, quay lại bản cũ
    của từng skill sau đó: **0 lần**.
+6. **Cài trên từng máy (Windows, macOS)**: skill nằm trong tài khoản, không trên máy. Trên máy chỉ có thể dùng
+   extension Chrome (chèn chữ, không phải skill thật) hoặc chương trình bấm giao diện Gemini (không chính thức, dễ hỏng).
+   Đề xuất không cài gì trên máy; extension chèn chữ (M1) chỉ là đường dự phòng (§8).
 
 ---
 
@@ -47,7 +50,7 @@ nên tài liệu này không dùng câu trả lời của nó. Mọi điểm l�
 | Cập nhật nội dung skill đã có | **Có, gián tiếp**: file Drive hay Gemini Notebook gắn vào skill cập nhật thời gian thực | Workspace Updates 16/11/2026: "Drive files and Notebooks update in real time" |
 | Chia sẻ skill | **Không** bằng máy: chỉ trên web, chọn người nhận, quyền Viewer hoặc Editor | Help "Create & manage skills"; Workspace Updates 16/11/2026 |
 | Gem knowledge trỏ tới thư mục Drive | Gem không nhận thư mục (KHÔNG THẤY). Gems lại đang bị khai tử | Admin Help "About the transition to skills" |
-| Gemini Enterprise | Có API Skill Registry (Preview): tạo, sửa, bản sửa đổi bất biến. Nhưng đó là app khác, license riêng, phục vụ agent | Cloud docs Skill Registry (§9) |
+| Gemini Enterprise | Có API Skill Registry (Preview): tạo, sửa, bản sửa đổi bất biến. Nhưng đó là app khác, license riêng, phục vụ agent | Cloud docs Skill Registry (§10) |
 
 Ghi chú (BIẾT): admin Help ghi skill đã chia sẻ được lưu trong Drive dưới dạng file ZIP. Ghi đè file ZIP đó bằng Drive
 API thì người nhận có thấy bản mới không: **ĐOÁN**, không docs nào nói. Không dựa vào cách này, chỉ đo thử (§7, H5).
@@ -203,8 +206,67 @@ Chi tiết:
 | H4 | Khoá frontmatter thêm không làm upload lỗi | Upload một `SKILL.md` có `version` | Render bỏ khoá thêm |
 | H5 | Ghi đè file ZIP của skill đã chia sẻ trong Drive thì người nhận thấy bản mới | Chỉ thử trên tài khoản thử | Không dùng (P1 không phụ thuộc vào nó) |
 | H6 | Viewer thấy ngay bản chủ skill sửa trên giao diện | Chủ sửa chỉ dẫn, Viewer hỏi lại | Không ảnh hưởng P1 (P1 chỉ sửa file Drive) |
+| H7 | Skill đã thêm hiện trên mọi máy và app khi đăng nhập cùng tài khoản (Chrome Win, Mac, app Mac) | Đăng nhập tài khoản thử trên một máy Win và một Mac | Cài theo từng máy (M1, §8) |
 
-## 8. Câu cần user chốt (mỗi câu một đề xuất)
+## 8. Hướng cài trên từng máy (Windows, macOS)
+
+User 10/12, nguyên văn: "nghiên cứu hướng tự động để cài skill phòng ban vào từng máy (win và mac) cho gemini web".
+
+**Điều kiện gốc.** Skill của Gemini app nằm trong tài khoản Google, không nằm trên máy. Trang Help ghi người dùng
+"Sign in to the Gemini app"; skill có trên web, app Mac, app di động; skill chia sẻ lưu ở Drive (BIẾT). Vì vậy đăng
+nhập tài khoản ở máy nào thì thấy skill ở máy đó (ĐOÁN mạnh, đo ở pilot). Trên máy, chỗ duy nhất để can thiệp là
+**trình duyệt**. Mọi hướng "cài trên máy" quy về hai loại: extension Chrome, hoặc chương trình điều khiển giao diện
+Gemini. Có app Gemini cho Mac (macOS 15+, Apple Silicon) và Windows (Windows 10+) (BIẾT). Trang Skills nhắc app Mac hỗ
+trợ skill, app Windows thì chưa (KHÔNG THẤY). Extension không chạy trong hai app này.
+
+### 8.1 Đưa extension lên máy (kiểm 10/12/2026)
+
+| Đường | Windows | macOS | Quyền cần | Căn cứ |
+|---|---|---|---|---|
+| Admin console, chính sách **theo người dùng** | Áp khi người dùng đăng nhập Chrome bằng tài khoản Workspace, máy nào cũng được | Như Windows | Admin Workspace; người dùng phải đăng nhập trình duyệt (không chỉ đăng nhập trang web) | Chrome Admin Help 2657289: "Apply when users sign in with a managed Google Account on any device" (BIẾT); ép cài: 6306504 (BIẾT) |
+| **Chrome Enterprise Core** (miễn phí), enroll **máy** | Token `CloudManagementEnrollmentToken` ở `HKLM\SOFTWARE\Policies\Google\Chrome` (GPO hay file `.reg`); chỉ bản Chrome cài cho cả hệ thống | Token qua MDM, hoặc file text trong `/Library/Google/Chrome/` ở cấp máy | Quyền admin máy (một lần); admin Workspace | Chrome Enterprise Core: "at no additional cost"; Help 9301891 (BIẾT). Sau enroll, chính sách máy áp mà "Signing in is not required" (BIẾT) |
+| Chính sách cục bộ, không qua Admin console | Registry đọc được (Help 187202, BIẾT) | Phải là configuration profile qua MDM (Help 7550274, BIẾT); file chính sách đặt tay bị xoá ở mỗi lần đăng nhập (theo agent tra cứu, chưa tự đọc) | Quyền admin máy | Kém hơn Admin console: mỗi máy một lần, không đổi từ xa được |
+
+Ràng buộc chung (BIẾT):
+- `ExtensionInstallForcelist`: extension tự cài, người dùng "can't uninstall or turn off". Extension **ngoài** Chrome Web
+  Store chỉ ép cài được khi máy join AD/Entra, có MDM, hoặc enroll Chrome Enterprise Core (nguồn chính sách của Chromium).
+  Máy thường tự host CRX: chỉ Linux.
+- Phát hành qua Chrome Web Store chế độ **Private** (cho nhóm Google hay cả domain Workspace, admin phải bật). Bản private
+  vẫn qua review như bản public. CI tải bản mới lên và publish được qua Chrome Web Store API, nhưng API không tạo được item
+  mới, và tài khoản phát hành phải bật xác minh 2 bước. Review mất bao lâu: KHÔNG THẤY.
+- Chrome kiểm bản extension mới "every few hours" (BIẾT).
+- Extension biết phòng ban qua `chrome.storage.managed`: admin đặt giá trị theo OU (BIẾT phần API). Ô nhập giá trị đó trong
+  Admin console là ô nào: ĐOÁN ("Policy for extensions").
+
+### 8.2 Các hướng trên máy
+
+| | M1 Extension chèn chữ skill | M1b Extension tự bấm giao diện để thêm, cập nhật skill | M2 Job nền (launchd, Task Scheduler) điều khiển trình duyệt | M3 Đồng bộ "Instructions for Gemini" |
+|---|---|---|---|---|
+| Làm gì | Nút chọn skill trên `gemini.google.com`; chèn chữ của skill vào ô nhập. Chữ đọc từ file thư viện của P1 | Content script mở trang Skills, bấm Thêm hay upload bản mới thay người | Kéo skill từ repo hay Drive, rồi dùng Playwright với profile Chrome của người dùng để tạo, sửa skill | Ghi thư viện vào ô Instructions cá nhân |
+| Cài lần đầu, Windows | Admin console theo OU (người dùng đăng nhập Chrome), hoặc enroll máy | Như M1 | Cài job + trình điều khiển trên từng máy, quyền admin máy | Không có API, admin không đặt được (KHÔNG THẤY): chỉ qua M2 |
+| Cài lần đầu, macOS | Như Windows (token file hoặc MDM nếu không đăng nhập Chrome) | Như M1 | launchd agent cho từng người dùng | Như trên |
+| Khi có skill mới | 0 tay: extension đọc lại file thư viện (Drive) | 0 tay | 0 tay | 0 tay |
+| Gỡ, rollback | Pipeline ghi bản cũ vào Drive; gỡ extension bằng Admin console | Như M1, nhưng skill đã tạo trong tài khoản phải gỡ bằng tay | Gỡ job từng máy | |
+| Quyền | Admin Workspace; tài khoản nhà phát triển Chrome Web Store | Như M1 | Admin từng máy; job giữ phiên đăng nhập Google của người dùng | |
+| Điều khoản | Không thấy điều khoản cấm chèn chữ do người dùng bấm (ĐOÁN, rủi ro thấp) | Google ToS (30/07/2026) cấm "using automated means to access content" khi vi phạm chỉ dẫn máy đọc được của trang (BIẾT); bấm thay người: ĐOÁN có rủi ro | Như M1b, thêm rủi ro bị chặn như bot | Như M2 |
+| Bảo mật | Extension có quyền trên `gemini.google.com` đọc được mọi chat: code phải tối thiểu, công ty giữ, qua review | Như M1 | Job cầm cookie phiên Google của người dùng; profile Chrome bị khoá khi Chrome đang mở | Như M2 |
+| Bền khi Gemini đổi giao diện | Kém: phải tìm ô nhập theo vai trò, Google không cam kết (nhãn Gemini đổi trong vài tuần, §3) | Rất kém: nhiều bước bấm | Rất kém | Rất kém |
+| Có phải skill thật | Không: Gemini không tự chọn, mỗi chat tốn ngữ cảnh, không có trên app Mac, Windows, di động | Có | Có | Không: một khối chỉ dẫn chung, không phải thư viện; tài khoản Workspace có ô này không: ĐOÁN (Memory không có cho tài khoản công việc) |
+
+### 8.3 So với hướng phía Google, đề xuất
+
+- Không hướng nào trên máy làm Gemini "có skill" mà không đi qua tài khoản. M1 chỉ chèn chữ. M1b, M2, M3 phải điều khiển
+  giao diện Gemini vì không có API: hỏng khi giao diện đổi, có rủi ro điều khoản, và chương trình cầm phiên đăng nhập của
+  người dùng.
+- P1 (phía Google) đã làm skill hiện trên **mọi máy** người dùng đăng nhập, kể cả app Mac và di động, không cài gì trên
+  máy. Phần tay còn lại chỉ là bấm "Thêm skill" một lần mỗi tài khoản.
+- **Đề xuất: giữ P1 làm phương án chính; trên máy không cài gì cho skill.** Bước "Thêm skill" do IT làm một lần lúc
+  bàn giao máy hay tài khoản (một lần mỗi phòng nếu phòng dùng tài khoản chung, Q3).
+- **M1 là đường dự phòng**: chỉ làm nếu pilot cho thấy H1 sai (file Drive không cập nhật trong skill). Khi đó M1 đọc
+  cùng file thư viện, ép cài qua Admin console theo OU, không cần quyền admin máy nếu người dùng đăng nhập Chrome. Không
+  làm M1b, M2, M3.
+
+## 9. Câu cần user chốt (mỗi câu một đề xuất)
 
 | # | Câu | Đề xuất |
 |---|---|---|
@@ -216,9 +278,10 @@ Chi tiết:
 | Q6 | Cho pipeline ghi Drive bằng service account (secret mới trên Harness, chỉ quyền Content manager trên một Shared drive)? | Đồng ý. Nếu chính sách tổ chức chặn thành viên ngoài domain trên Shared drive (service account là địa chỉ ngoài domain, ĐOÁN) thì chạy bước ghi trên Mac IT bằng `gws` với OAuth của tài khoản chủ skill |
 | Q7 | Admin giữ bật lịch sử hoạt động Gemini (Keep Activity) cho các OU phòng ban? | Giữ bật: skill không đọc được Drive khi tắt (BIẾT) |
 | Q8 | Gemini Enterprise: có mua không? | Không mua giai đoạn này: không phải Gemini web, tốn license, Registry còn Preview |
-| Q9 | Pilot phòng nào trước? | `dept-it` (IT tự kiểm được), 2–3 tuần, đo H1–H4, rồi tới các phòng MKT |
+| Q9 | Pilot phòng nào trước? | `dept-it` (IT tự kiểm được), 2–3 tuần, đo H1–H4 và H7, rồi tới các phòng MKT |
+| Q10 | Chỉ khi cần M1: trên máy Win và Mac, người dùng có đăng nhập Chrome bằng tài khoản công ty không, Mac có MDM không? | Chưa cần trả lời; hỏi lại nếu H1 sai |
 
-## 9. Nguồn (đọc ngày 10/12/2026)
+## 10. Nguồn (đọc ngày 10/12/2026)
 
 - Gemini Apps Help, Create & manage skills: https://support.google.com/gemini/answer/17094296
 - Gemini Apps Help, Transfer skills from other platforms (nhận skill từ GitHub, Claude; `.skill` đổi đuôi `.zip`):
@@ -241,3 +304,17 @@ Chi tiết:
 - Gemini Apps Help, GitHub app trong Gemini: https://support.google.com/gemini/answer/16176929
 - Chrome Enterprise, ép cài extension: https://support.google.com/chrome/a/answer/6306504
 - Antigravity, Agent Skills: https://antigravity.google/docs/skills.md
+- Chromium, chính sách `ExtensionInstallForcelist`:
+  https://chromium.googlesource.com/chromium/src/+/main/components/policy/resources/templates/policy_definitions/Extensions/ExtensionInstallForcelist.yaml
+- Chrome Enterprise Core: https://chromeenterprise.google/products/chrome-enterprise-core/ ; enroll máy:
+  https://support.google.com/chrome/a/answer/9301891 ; chính sách theo người dùng hay trình duyệt:
+  https://support.google.com/chrome/a/answer/2657289 ; Windows: https://support.google.com/chrome/a/answer/187202 ;
+  Mac: https://support.google.com/chrome/a/answer/7550274
+- Chrome Web Store, chế độ hiển thị: https://developer.chrome.com/docs/webstore/cws-dashboard-distribution ; API:
+  https://developer.chrome.com/docs/webstore/using-api ; tự host:
+  https://developer.chrome.com/docs/extensions/how-to/distribute/host-extensions ; `storage.managed`:
+  https://developer.chrome.com/docs/extensions/reference/api/storage
+- Google Terms of Service (hiệu lực 30/07/2026): https://policies.google.com/terms ; Generative AI Prohibited Use Policy:
+  https://policies.google.com/terms/generative-ai/use-policy
+- Gemini Apps Help, Instructions for Gemini và Saved info: https://support.google.com/gemini/answer/16598625 ; app Mac:
+  https://support.google.com/gemini/answer/17011627 ; app Windows: https://support.google.com/gemini/answer/18263854
