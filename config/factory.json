@@ -53,6 +53,7 @@
   },
   "validator": "~/skills-sync/bin/validate-skills.mjs",
   "maxNewSkillsPerDay": 20,
+  "evolve": { "maxChangesPerWeek": 3, "maxDiffRatio": 0.5, "kinds": ["refresh", "improve", "merge"], "tokenEnv": "SF_GITHUB_READ_TOKEN" },
   "pauseFile": "~/.config/skill-factory/PAUSE",
   "stateFile": "~/.local/state/skill-factory/published.jsonl"
 }

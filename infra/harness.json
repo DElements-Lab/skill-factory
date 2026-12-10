@@ -66,6 +66,7 @@
     { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_k0", "filePath": ".harness/sf_k0.yaml", "description": "By hand, K0: CodeGraph (the Macs' version) on two samples; minutes, db size, schema, export", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_evolve", "filePath": ".harness/sf_evolve.yaml", "description": "By hand, V1: self-evolution, dry only: refresh jobs from upstream blob changes, weekly cap, evolve-report.json", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_g3_probe", "filePath": ".harness/sf_g3_probe.yaml", "description": "By hand, G3: with the publishing App's token, try the writes a target repo's rulesets must refuse (S-3, S-4, S-10, S-11)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
