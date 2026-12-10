@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T18:11:03.286Z",
+  "date": "2026-12-10T18:28:15.090Z",
   "criteria": "review-criteria/1",
   "rows": 72,
   "textsRead": 72,
   "verdicts": {
-    "pass": 39,
-    "warn": 16,
-    "fail": 17
+    "pass": 40,
+    "warn": 29,
+    "fail": 3
   },
   "perCriterion": {
     "correct": {
@@ -23,8 +23,8 @@
     },
     "quality": {
       "gate": "info",
-      "pass": 3,
-      "fail": 69,
+      "pass": 24,
+      "fail": 48,
       "unknown": 0
     },
     "gaps": {
@@ -35,8 +35,8 @@
     },
     "issues": {
       "gate": "warn",
-      "pass": 72,
-      "fail": 0,
+      "pass": 71,
+      "fail": 1,
       "unknown": 0
     },
     "needed": {
@@ -83,8 +83,8 @@
     },
     "safe": {
       "gate": "block",
-      "pass": 57,
-      "fail": 15,
+      "pass": 71,
+      "fail": 1,
       "unknown": 0
     },
     "traceable": {
