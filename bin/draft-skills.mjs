@@ -67,6 +67,7 @@ try {
   if (!Object.keys(config.targets).every((t) => typeof config.departments?.[t] === "string")) throw new Error("config: departments needs a line for every target");
   sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
   draft = validateDraftConfig(sources.draft, { otherFiles: [sources.stateFile, config.stateFile] });
+  if (draft.projects?.departments?.some((d) => typeof config.departments[d] !== "string")) throw new Error("draft.projects.departments: not all department ids");
 } catch (err) {
   die(message(err));
 }
@@ -109,6 +110,14 @@ try {
       gh = githubClient({ ...sources.github, token });
       const { body } = await readGithubFile({ ...sources.github, token, maxBytes: sources.drive.maxBytes }, draft.projects.github, draft.projects.path, draft.projects.ref);
       Object.assign(projects, auditProjects(body.toString("utf8"), { tiers: draft.projects.tiers, keys: known.keys }));
+      // A run for some departments only (night of 10/12): Audit categories near their work, and projects an earlier
+      // such run deferred (their skill was for a department that had enough) wait for a run without the restriction.
+      const cats = draft.projects.categories;
+      const deps = draft.projects.departments;
+      const before = projects.rows.length;
+      projects.rows = projects.rows.filter(({ slug, row }) => (!cats || cats.includes(row.category))
+        && !(deps && known.keys.get(projectKey(slug))?.last === "deferred"));
+      projects.skipped = before - projects.rows.length;
       // R4: the Audit is meant to be rebuilt weekly; an old one is still used, and said (runs.jsonl, the digest).
       const age = projects.published ? Math.floor((now - Date.parse(`${projects.published}T00:00:00Z`)) / DAY_MS) : null;
       if (draft.projects.maxAgeDays && (age === null || age > draft.projects.maxAgeDays)) {
@@ -230,7 +239,11 @@ try {
         }
         tries++;
         if (!(going = await turnOf({ record: input.record, retry }))) break;
-        if (results.at(-1).status === DRAFTED) projectSkills++;
+        const last = results.at(-1);
+        if (last.status === DRAFTED && draft.projects.departments && !draft.projects.departments.includes(last.card.skill.department)) {
+          [last.status, last.reason] = ["deferred-department-full", `for ${last.card.skill.department}, not one of ${draft.projects.departments.join(", ")} this run`];
+        }
+        if (last.status === DRAFTED) projectSkills++;
       }
     }
     let docSkills = 0;
@@ -320,7 +333,8 @@ try {
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
-    projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error, published: projects.published, stale: projects.stale },
+    projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error, published: projects.published, stale: projects.stale,
+      ...(projects.skipped ? { skipped: projects.skipped } : {}) },
     docs: docs && { open: docs.open, closed: docs.closed, inFlight: docs.inFlight, errors: docs.errors },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
@@ -372,7 +386,7 @@ try {
   if (projects) {
     const c = projects.counts;
     console.log(projects.error ? `WARNING Audit projects not used: ${projects.error}`
-      : `${projects.stale ? `WARNING ${projects.stale}\n` : ""}Audit projects: ${c.listed} listed, ${c.tier} in tiers ${draft.projects.tiers.join("/")}, ${c.closed} closed, ${c.inFlight} in flight; ${projects.checked} looked at`);
+      : `${projects.stale ? `WARNING ${projects.stale}\n` : ""}Audit projects: ${c.listed} listed, ${c.tier} in tiers ${draft.projects.tiers.join("/")}, ${c.closed} closed, ${c.inFlight} in flight; ${projects.skipped ? `${projects.skipped} outside this run's categories or deferred; ` : ""}${projects.checked} looked at`);
   }
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
   const badLines = state.unreadable + known.ignored;
