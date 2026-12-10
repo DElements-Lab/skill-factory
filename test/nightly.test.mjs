@@ -96,6 +96,6 @@ test("plan writes the run's configs on the state files; account appends spend an
   const pl = run("plan", "--state", state, "--out", later, "--mode", "publish", "--now", NOW.toISOString());
   assert.equal(pl.status, 0, pl.stderr);
   const ls = JSON.parse(readFileSync(join(later, "sources.json"), "utf8"));
-  assert.deepEqual([JSON.parse(readFileSync(join(later, "factory.json"), "utf8")).maxNewSkillsPerDay, ls.select.maxPerRun, ls.draft.maxPerRun, ls.draft.videos, ls.draft.projects.maxTries],
+  assert.deepEqual([JSON.parse(readFileSync(join(later, "factory.json"), "utf8")).maxNewSkillsPerDay, ls.select.maxPerRun, ls.draft.maxPerRun, ls.draft.videos, ls.draft.projects?.maxTries ?? 0],
     [NIGHTLY.maxNewPerRun, NIGHTLY.afterCanary.candidatesPerRun, NIGHTLY.afterCanary.draftsPerRun, undefined, NIGHTLY.afterCanary.projectTries]);
 });

@@ -136,7 +136,9 @@ function main(argv) {
     // After the canary the run widens (R3, 10/12): nightly.afterCanary overrides the canary's source settings.
     const stage = d.canary === false && nightly.afterCanary ? { ...nightly, ...nightly.afterCanary } : nightly;
     const draft = { ...sources.draft, maxPerRun: stage.draftsPerRun, ...(stage.draftVideos === false ? { videos: false } : {}) };
-    if (draft.projects && stage.projectTries) draft.projects = { ...draft.projects, maxTries: stage.projectTries };
+    // projectTries 0: no Audit projects this run (night of 10/12: IT is full, the other departments need videos).
+    if (stage.projectTries === 0) delete draft.projects;
+    else if (draft.projects && stage.projectTries) draft.projects = { ...draft.projects, maxTries: stage.projectTries };
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
       select: { ...sources.select, maxPerRun: stage.candidatesPerRun },
       draft,
