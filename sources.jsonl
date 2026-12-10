@@ -1,0 +1,4 @@
+{"kind":"candidate","date":"2026-12-10","run":"20261210111413","status":"selected","project":"adobe/leonardo","name":"contrast-first-brand-color-palette","description":"Builds an accessible brand color palette in a chat assistant by starting from target WCAG contrast ratios instead of picking shades first.","target":"production"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210111413","project":"git/git","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210111413","project":"activepieces/activepieces","status":"refused-project-layer1","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210111435","project":"adobe/leonardo","selectRun":"20261210111413","name":"contrast-first-brand-color-palette","status":"error-publish","result":"error","target":"production"}
