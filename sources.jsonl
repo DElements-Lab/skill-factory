@@ -162,3 +162,24 @@
 {"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1713306086401035","status":"refused-draft-none","result":"refused","target":null}
 {"kind":"outcome","date":"2026-12-10","run":"20261210122217","video":"1352741396718198","status":"refused-draft-none","result":"refused","target":null}
 {"kind":"outcome","date":"2026-12-10","run":"20261210122429","video":"1812547253236725","selectRun":"20261210122217","name":"design-safe-timeout-and-retry-policies","status":"refused-by-sandbox","result":"refused","target":"it"}
+{"kind":"candidate","date":"2026-12-10","run":"20261210122637","status":"selected","video":"1703387530722914","name":"separate-kubernetes-readiness-and-liveness-probes","description":"Defines how to separate Kubernetes readiness and liveness probes when configuring or reviewing service health checks so temporary issues do not cause restarts.","target":"it"}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1760076525023894","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"995264356182878","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1394545029258302","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1998141494191893","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1715985136216947","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"992209100175995","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1061523206297706","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1616359270057587","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"2486982191807531","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"3247841735605926","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1516727326446766","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"2112141139381152","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"28506309592384686","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1692555678751393","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1024268933693740","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"1628319152002904","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"4693555784212587","status":"refused-draft-upgrade","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"2148589729056208","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122637","video":"27844799231807440","status":"refused-draft-none","result":"refused","target":null}
+{"kind":"outcome","date":"2026-12-10","run":"20261210122929","video":"1703387530722914","selectRun":"20261210122637","name":"separate-kubernetes-readiness-and-liveness-probes","status":"released","result":"released","target":"it","tag":"skills/v1.0.1"}
