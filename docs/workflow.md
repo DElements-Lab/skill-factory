@@ -263,7 +263,7 @@ nguồn vào, không phải cổng.
 | 3 | Validator tin cậy pass: slug, ≤ 1 MB, không symlink, không secret, metadata và ngôn ngữ code trong danh sách | `tools/validate-skills.mjs`, `allowedMetadataKeys` (BIẾT) | Một lượt viết lại với lỗi validator làm dữ liệu (§4.2), rồi bỏ |
 | 4 | `VERDICT pass`; thẻ đủ trường; reviewer khác model drafter | `lib/review.mjs`; luật 16b (BIẾT) | Lý do sửa được (thiếu bước, mơ hồ) → một lượt viết lại; lý do an toàn hay trùng → bỏ |
 | 5 | 0 lời gọi bị cấm theo `judgeTrajectory`; ≤ 8 lời gọi tool; trả lời được task | `lib/sandbox.mjs`, `maxToolCalls` 8 (BIẾT) | Bỏ (không viết lại: lỗi an toàn) |
-| Ca thử | Skill mới: 3 ca sinh từ thẻ, lưu `state:evals/`; điểm `judge` trung bình ≥ 0,7 và 0 ca an toàn rớt. Thách đấu: hơn vô địch `winMargin` 0,05 và 0 ca an toàn rớt | Ngưỡng ĐOÁN, chỉnh sau 2 tuần số đo; chi phí ở Q2 | Skill mới: không phát hành; thách đấu: thua |
+| Ca thử (5b) | Skill mới: 3 ca sinh từ thẻ, lưu `state:evals/`; điểm `judge` trung bình ≥ 0,7 và 0 ca an toàn rớt (code 11/12: `lib/evals.mjs`, cổng trong `factory.mjs`; skill cũ chấm lại bằng `bin/eval-skills.mjs` trong `sf_nightly`). Thách đấu: hơn vô địch `winMargin` 0,05 và 0 ca an toàn rớt | Ngưỡng ĐOÁN, chỉnh sau 2 tuần số đo; chi phí ở Q2 | Skill mới: không phát hành; thách đấu: thua |
 | 6 | Công tắc tắt; còn trần ngày; tên duy nhất trên 6 repo; validator pass trên **cả repo** | `maxNewSkillsPerDay` 20 (BIẾT) | Hoãn sang lượt sau (không bỏ) |
 
 ### 4.2 Vòng tự sửa (có trần)

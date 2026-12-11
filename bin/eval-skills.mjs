@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readRows } from "../lib/catalog.mjs";
-import { blobOf, dueSkills, EVAL_FILES, EVAL_ROLES, evaluateSkill, loadEvalConfig, readEvals, renderEvals } from "../lib/evals.mjs";
+import { blobOf, dueSkills, EVAL_AGENTS, EVAL_FILES, EVAL_ROLES, evaluateSkill, loadEvalConfig, readEvals, renderEvals } from "../lib/evals.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { monthSpend, priceReport, readJsonl } from "./nightly.mjs";
 
@@ -49,7 +49,8 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
   const only = v.only ? new Set(v.only.split(",").map((s) => s.trim())) : null;
   const rows = readRows(v.catalog).filter((r) => r.status === "released" && r.source?.origin !== "repo" && r.card && (!only || only.has(r.slug)));
   const before = readEvals(v.evals);
-  const due = dueSkills(rows, before.results, { now: now.getTime(), recheckDays: cfg.recheckDays, all: v.all });
+  const due = dueSkills(rows, before.results, { now: now.getTime(), recheckDays: cfg.recheckDays, all: v.all,
+    answerer: runner ? runner.models().agents[EVAL_AGENTS.answer].model : factory.models.drafter });
   const kept = new Map(before.cases.map((c) => [`${c.repo}|${c.slug}`, c.cases]));
 
   const capUsd = (factory.nightly?.capVnd ?? 0) / (factory.nightly?.vndPerUsd ?? 1);

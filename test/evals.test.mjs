@@ -102,6 +102,8 @@ test("due: never graded and changed skills first, then the oldest grade past the
   const results = [{ repo: "dept-it", slug: "a", blob: "blob-a", date: "2026-12-12T00:00:00Z" }, { repo: "dept-it", slug: "b", blob: "older", date: "2027-01-29T00:00:00Z" },
     { repo: "dept-it", slug: "c", blob: "blob-c", date: "2027-01-29T00:00:00Z" }];
   assert.deepEqual(dueSkills(rows, results, { now, recheckDays: 28 }).map((r) => r.slug), ["b", "d", "a"]);
+  const by = results.map((r) => ({ ...r, answerer: "model-a" }));
+  assert.deepEqual(dueSkills(rows, by, { now, recheckDays: 28, answerer: "model-b" }).map((r) => r.slug), ["a", "b", "c", "d"], "another model answers now");
   assert.deepEqual(dueSkills(rows, results, { now, recheckDays: 28, all: true }).map((r) => r.slug), ["b", "d", "a", "c"]);
 });
 
