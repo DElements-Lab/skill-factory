@@ -14,7 +14,11 @@ trigger:
     spec:
       type: Custom
       spec:
-        payloadConditions: []
+        # Anything but base64url, an expression of Harness above all, starts no run at all.
+        payloadConditions:
+          - key: <+trigger.payload.payload>
+            operator: Regex
+            value: ^[A-Za-z0-9_-]+={0,2}$
         headerConditions: []
   # Only payload comes from the caller. mode is fixed here, and the codebase branch in the pipeline itself.
   inputYaml: |

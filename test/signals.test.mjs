@@ -11,7 +11,8 @@ import { run, store } from "../bin/signals.mjs";
 import { decodePayload, loadSignalsConfig, readDays, SUMMARY_KEYS } from "../lib/signals.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CONFIG = loadSignalsConfig(readFileSync(join(ROOT, "config/signals.json"), "utf8"));
+// The rules, on four Macs; config/signals.json lists fewer (ha41).
+const CONFIG = { ...loadSignalsConfig(readFileSync(join(ROOT, "config/signals.json"), "utf8")), machines: ["it", "shopee", "tiktok", "content"] };
 const NOW = Date.parse("2026-12-12T01:30:00Z"); // 08:30 in Vietnam
 const SUMMARY = Object.fromEntries(SUMMARY_KEYS.map((k, i) => [k, i + 1]));
 const day = (o = {}) => ({ day: "2026-12-11", machine: "shopee", summary: SUMMARY, skills: { "gws-drive": 3 }, commands: { ffmpeg: 2 }, modules: { openpyxl: 1 }, ...o });
@@ -24,25 +25,28 @@ test("a good payload comes back as checked values; padding is accepted", () => {
   assert.deepEqual(r.days[0], day());
   assert.equal(r.days.length, 2);
   for (const pad of ["", " ", "  "]) { // JSON of three lengths, so base64 ends in 0, 1 and 2 "="
-    const text = JSON.stringify(payload(day({ skills: { [`a${"b".repeat(pad.length)}`]: 1 } })));
+    const text = JSON.stringify(payload(day({ skills: { [`ab${"b".repeat(pad.length)}`]: 1 } })));
     const padded = Buffer.from(text).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
     assert.equal(decodePayload(padded, CONFIG, NOW).days.length, 1);
   }
   // Names that live on Object.prototype are plain names here.
-  assert.deepEqual(Object.keys(decode(payload(day({ skills: { constructor: 1, toString: 2 } }))).days[0].skills), ["constructor", "toString"]);
+  assert.deepEqual(Object.keys(decode(payload(day({ skills: { constructor: 1 } }))).days[0].skills), ["constructor"]);
 });
 
 test("trap payloads: the whole payload is refused, the message names the place and never the value", () => {
   const raw = JSON.stringify(payload(day()));
   const traps = [
     ["phone as a skill", payload(day({ skills: { "0912345678": 1 } })), /days\[0\]\.skills\[0\]: a run of 5/, "0912345678"],
-    ["phone with dots", payload(day({ skills: { "0912.345.678": 1 } })), /skills\[0\]: 9 or more digits/, "0912"],
+    ["phone with dots", payload(day({ skills: { "0912.345.678": 1 } })), /not a plain name/, "0912"],
+    ["phone with dashes", payload(day({ skills: { "0912-345-678": 1 } })), /skills\[0\]: 9 or more digits/, "0912"],
+    ["a person with dots", payload(day({ skills: { "nguyen.van.lan": 1 } })), /not a plain name/, "lan"],
+    ["capitals", payload(day({ skills: { NguyenVanLan: 1 } })), /not a plain name/, "Lan"],
     ["phone in a longer name", payload(day({ skills: { "khach-84912345": 1 } })), /a run of 5/, "84912345"],
     ["a Vietnamese sentence", payload(day({ skills: { "Chị Lan ơi, đơn hàng của em đâu": 1 } })), /not a plain name/, "Lan"],
     ["a name without marks, as a command", payload(day({ commands: { NguyenThiLan: 1 } })), /commands\[0\]: not on the public list/, "Nguyen"],
     ["a name as a module", payload(day({ modules: { tranvanb: 1 } })), /modules\[0\]: not on the public list/, "tranvanb"],
-    ["text as a count", payload(day({ skills: { a: "gọi lại 0912345678" } })), /skills\[0\]: not a whole number/, "0912"],
-    ["a nested object", payload(day({ skills: { a: { note: "Lan" } } })), /skills\[0\]: not a whole number/, "Lan"],
+    ["text as a count", payload(day({ skills: { ab: "gọi lại 0912345678" } })), /skills\[0\]: not a whole number/, "0912"],
+    ["a nested object", payload(day({ skills: { ab: { note: "Lan" } } })), /skills\[0\]: not a whole number/, "Lan"],
     ["a list for a map", payload(day({ skills: ["Lan"] })), /skills: not an object/, "Lan"],
     ["an unknown key", payload({ ...day(), note: "Lan" }), /days\[0\]: unknown key/, "Lan"],
     ["an unknown summary key", payload(day({ summary: { ...SUMMARY, Lan: 1 } })), /summary: unknown key/, "Lan"],
@@ -50,13 +54,14 @@ test("trap payloads: the whole payload is refused, the message names the place a
     ["__proto__ at the top", raw.replace('{"v":1', '{"__proto__":{"Lan":1},"v":1'), /payload: unknown key/, "Lan"],
     ["__proto__ in a day", raw.replace('{"day"', '{"__proto__":{"Lan":1},"day"'), /days\[0\]: unknown key/, "Lan"],
     ["__proto__ as a skill", raw.replace('"gws-drive":3', '"__proto__":3'), /not a plain name/, "__proto__"],
-    ["a key given twice", raw.replace('"gws-drive":3', '"a":"Lan","a":3'), /a key given twice/, "Lan"],
+    ["a key given twice", raw.replace('"gws-drive":3', '"ab":"Lan","ab":3'), /a key given twice/, "Lan"],
+    ["a key given twice behind exponents", raw.replace('"sessions":1', '"sessions":1,"sessions":0').replace('"events":2', '"events":1e7').replace('"tool_calls":4', '"tool_calls":1e7'), /not compact JSON/, "1e7"],
     ["spaces", JSON.stringify(payload(day()), null, 1), /not compact JSON/, "gws"],
     ["not JSON", "Chị Lan 0912345678", /not JSON in UTF-8/, "Lan"],
     ["no summary", (() => { const { summary, ...d } = day(); return payload(d); })(), /days\[0\]: no summary/, "gws"],
-    ["negative", payload(day({ skills: { a: -77 } })), /not a whole number/, "77"],
-    ["too large", payload(day({ skills: { a: 10_000_001 } })), /not a whole number/, "10000001"],
-    ["a fraction", payload(day({ skills: { a: 1.5 } })), /not a whole number/, "1.5"],
+    ["negative", payload(day({ skills: { ab: -77 } })), /not a whole number/, "77"],
+    ["too large", payload(day({ skills: { ab: 10_000_001 } })), /not a whole number/, "10000001"],
+    ["a fraction", payload(day({ skills: { ab: 1.5 } })), /not compact JSON/, "1.5"],
     ["a long name", payload(day({ skills: { ["x".repeat(65)]: 1 } })), /not a plain name/, "xxx"],
     ["an unknown machine", payload(day({ machine: "lan-laptop" })), /machine: not a known machine/, "lan"],
     ["a future day", payload(day({ day: "2026-12-13" })), /days\[0\]\.day: in the future/, "12-13"],
@@ -65,6 +70,7 @@ test("trap payloads: the whole payload is refused, the message names the place a
     ["a path for a day", payload(day({ day: "../../main" })), /not a YYYY-MM-DD/, "main"],
     ["a day twice", payload(day(), day()), /days\[1\]: the same machine and day twice/, "shopee"],
     ["sent in the future", { ...payload(day()), sent: "2026-12-13" }, /sent: in the future/, "12-13"],
+    ["sent three days ago", { ...payload(day()), sent: "2026-12-09" }, /sent: older than 2 days/, "12-09"],
     ["version 2", { ...payload(day()), v: 2 }, /v: not 1/, "2 "],
     ["no days", payload(), /days: not a list with entries/, "[]"],
     ["null", "null", /payload: not an object/, "null"],
@@ -87,9 +93,10 @@ test("trap payloads: the whole payload is refused, the message names the place a
 test("the command: $SF_PAYLOAD only, usage 2, a refusal is exit 1 and says nothing of the value", () => {
   const out = [];
   const go = (argv, p) => run({ argv, env: { SF_PAYLOAD: p }, now: NOW, log: (l) => out.push(l), error: (l) => out.push(l) });
-  assert.equal(go(["check"], b64(payload(day()))), 0);
-  assert.match(out.at(-1), /^ok 2026-12-11 shopee: 1 sessions, 1 skills, 1 commands, 1 modules$/);
-  assert.equal(go(["check"], b64(payload(day({ skills: { "0912345678": 1 } })))), 1);
+  assert.equal(go(["check"], b64(payload(day()))), 1, "shopee is not in config/signals.json (ha41)");
+  assert.equal(go(["check"], b64(payload(day({ machine: "content" })))), 0);
+  assert.match(out.at(-1), /^ok 2026-12-11 content: 1 sessions, 1 skills, 1 commands, 1 modules$/);
+  assert.equal(go(["check"], b64(payload(day({ machine: "content", skills: { "0912345678": 1 } })))), 1);
   assert.doesNotMatch(out.at(-1), /0912/);
   for (const argv of [[], ["store"], ["check", "x"], ["--payload", "x"]]) assert.equal(go(argv, "x"), 2);
 });
@@ -125,20 +132,20 @@ test("store: the first run starts the branch, the same day and Mac is replaced, 
 test("store: at most maxRunsPerDay commits a day", () => {
   const b = bare();
   const config = { ...STORE, maxRunsPerDay: 2 };
-  const put = (n) => store({ remote: b.remote, work: b.work(), days: [day({ skills: { a: n } })], config, now: Date.now() });
+  const put = (n) => store({ remote: b.remote, work: b.work(), days: [day({ skills: { ab: n } })], config, now: Date.now() });
   put(1);
   assert.equal(put(2).runs, 2);
   assert.throws(() => put(3), /run cap: 2 commits on data\/signals today, at most 2; nothing written/);
   assert.equal(put(2).result, "unchanged", "a repeat is still answered");
   assert.equal(b.commits(), 2);
   // Tomorrow there is room again.
-  assert.equal(store({ remote: b.remote, work: b.work(), days: [day({ skills: { a: 4 } })], config, now: Date.now() + 86_400_000 }).result, "pushed");
+  assert.equal(store({ remote: b.remote, work: b.work(), days: [day({ skills: { ab: 4 } })], config, now: Date.now() + 86_400_000 }).result, "pushed");
 });
 
 test("store: another run pushed in between: fetched and done again once, both days kept; a second time fails", () => {
   const b = bare();
   const now = Date.now();
-  const other = (n) => store({ remote: b.remote, work: b.work(), days: [day({ machine: "it", skills: { a: n } })], config: STORE, now });
+  const other = (n) => store({ remote: b.remote, work: b.work(), days: [day({ machine: "it", skills: { ab: n } })], config: STORE, now });
   other(1);
   const r = store({ remote: b.remote, work: b.work(), days: [day()], config: STORE, now, beforePush: (attempt) => attempt === 1 && other(2) });
   assert.deepEqual([r.result, r.attempts, b.commits()], ["pushed", 2, 3]);
@@ -201,7 +208,9 @@ test("trg_sf_signals: a custom webhook for sf_signals only, mode fixed to write,
   assert.match(yaml, /type: Webhook\n\s+spec:\n\s+type: Custom\n/);
   assert.deepEqual([...yaml.matchAll(/- name: (\w+)\n\s+type: String\n\s+value: (.+)$/gm)].map((m) => [m[1], m[2]]),
     [["mode", "write"], ["payload", "<+trigger.payload.payload>"]]);
-  assert.deepEqual(all(/(<\+[^>]*>)/g), ["<+trigger.payload.payload>"], "no other expression");
+  assert.deepEqual(all(/(<\+[^>]*>)/g), ["<+trigger.payload.payload>", "<+trigger.payload.payload>"], "the condition and the input, no other expression");
+  const rule = /key: <\+trigger\.payload\.payload>\r?\n\s+operator: Regex\r?\n\s+value: (\S+)/.exec(yaml);
+  assert.ok(new RegExp(rule[1]).test(b64(payload(day()))) && !new RegExp(rule[1]).test('<+secrets.getValue("x")>'), "only base64url starts a run");
   const spec = JSON.parse(readFileSync(join(ROOT, "infra/harness.json"), "utf8"));
   assert.deepEqual(spec.triggers.filter((t) => t.pipeline === "sf_signals").map((t) => [t.identifier, t.file]), [["trg_sf_signals", "infra/triggers/trg_sf_signals.yaml"]]);
   // The pipeline asks for these two inputs and no third: a payload that breaks out of its place has nothing else to set.

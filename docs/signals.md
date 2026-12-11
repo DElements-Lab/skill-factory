@@ -8,10 +8,17 @@ ngày 11/12; **CHƯA VERIFY** = chưa chạy thật.
 
 | Bước | Ở đâu | Việc |
 |---|---|---|
-| 1 | Mỗi Mac (kit `dept-it`) | Đếm từ log của agent, ghi tệp cục bộ |
-| 2 | Mac IT, mỗi sáng | Gom 4 máy thành một chuỗi JSON, gửi tới URL của trigger `trg_sf_signals` |
+| 1 | Cả 4 Mac (kit `dept-it`) | Đếm từ log của agent, ghi tệp cục bộ |
+| 2 | Mac IT, mỗi sáng | Gom **IT và Content** thành một chuỗi JSON, gửi lại 7 ngày gần nhất tới URL của trigger `trg_sf_signals` |
 | 3 | `sf_signals` (Harness Cloud) | Kiểm lại toàn bộ; sai một chỗ là bỏ cả gói. Đúng thì ghi `signals/<ngày>/<máy>.json` vào nhánh `data/signals` |
 | 4 | `sf_evo` (10:00 giờ VN mỗi ngày) | So 14 ngày gần nhất với Kho công ty, cập nhật issue |
+
+**Giới hạn (ha41, user chốt 11/12/2026): chỉ có số của IT và Content.** Shopee và TikTok nằm ở mạng khác, Mac IT không tới được nếu không có khoá
+Cloudflare Access riêng, và user chọn không tạo khoá đó. Hai máy vẫn đếm tại chỗ; báo cáo của Evo không nói gì về chúng. Muốn thêm: tạo khoá, thêm
+máy vào `machines` của `config/signals.json` trước, rồi vào kit.
+
+**Một ngày không mất khi một lượt hỏng.** Mac gửi lại 7 ngày gần nhất mỗi sáng; bên nhận thay tệp cùng ngày và máy, không đổi gì thì không tạo commit.
+Vì vậy `sf_pause`, trần 6 lượt hay một lần push lỗi chỉ làm mất số nếu kéo dài quá 7 ngày.
 
 Cấu hình: `config/signals.json` (trần lượt ghi mỗi ngày 6, giữ 90 ngày, ngưỡng của Evo, danh sách tên công khai).
 
@@ -25,9 +32,11 @@ Chuỗi JSON gọn, tối đa 60.000 byte, mã base64url, đặt vào biến `pa
 ```
 
 `lib/signals.mjs` từ chối cả gói khi: khoá lạ hoặc thiếu, sai kiểu, JSON không gọn hay có khoá lặp, tên ngoài `[A-Za-z0-9._+-]`, tên có 5 chữ số
-liền nhau hoặc từ 9 chữ số trở lên (số điện thoại viết có dấu chấm), **lệnh hay module không nằm trong danh sách công khai** của
-`config/signals.json`, ngày ở tương lai hoặc cũ hơn 20 ngày, trùng máy và ngày. Lỗi chỉ nêu vị trí (`days[0].skills[2]`), không in giá trị.
+liền nhau hoặc từ 9 chữ số trở lên (số điện thoại viết có dấu gạch), tên skill có chữ hoa hay dấu chấm, **lệnh hay module không nằm trong danh sách công khai** của
+`config/signals.json`, ngày ở tương lai hoặc cũ hơn 20 ngày, `sent` cũ hơn 2 ngày (bấm chạy lại một lượt cũ), trùng máy và ngày. Lỗi chỉ nêu vị trí (`days[0].skills[2]`), không in giá trị.
 
+- **Tên skill không có danh sách** (ha28: tên skill được rời Mac): skill do agent trên Mac tự viết là tín hiệu cần nhất. Rủi ro còn lại: ai đó đặt tên
+  skill theo tên khách thì tên ấy vào Git. Đo 11/12 trên 4 Mac, 14 ngày: 23 tên ngoài Kho, không tên nào là tên người.
 - Danh sách công khai là bản chép của `PUBLIC_TOOLS`, `PUBLIC_MODULES` trong `signals.py` (`dept-it`, `9f200d2`). Thêm tên mới: sửa ở đây trước,
   ở Mac sau; ngược lại thì gói bị từ chối.
 - Bên nhận giữ sạch Git và issue, **không** giữ sạch Harness: gói bị từ chối vẫn nằm trong phần input của lượt chạy, người xem được project
@@ -45,6 +54,7 @@ Content-Type: application/json
 
 - URL có token nên là bí mật: script đọc từ tệp, không đặt vào tham số lệnh (`ps` thấy), không ghi log.
 - Trigger cố định `mode: write`; người gọi chỉ đưa được `payload`. Pipeline chỉ có hai input đó, nhánh code ghi cứng là `main`.
+- **Điều kiện của trigger:** `payload` phải khớp `^[A-Za-z0-9_-]+={0,2}$`, nên một biểu thức `<+…>` không khởi động được lượt nào.
 - **Chèn biểu thức:** `payload` chỉ vào biến môi trường `SF_PAYLOAD`, không có trong chữ của lệnh nào (test canh). Harness có thể tự tính một
   `<+…>` nằm trong payload trước khi bước chạy (CHƯA VERIFY, tài liệu không nói); kể cả ra một secret thì bộ kiểm cũng từ chối vì không phải
   base64url hay JSON đúng mẫu, và không in lại giá trị.
@@ -76,7 +86,8 @@ mkdir -p ~/.config/harness-oss && chmod 700 ~/.config/harness-oss && (umask 077;
    Bật thì Harness đòi thêm API key và lời gọi bị từ chối. Khoá của `infra.mjs` không đọc được mục này (403), nên xem bằng mắt.
 
 Lộ URL: xoá trigger trong Harness, chạy lại `bin/infra.mjs` để có trigger mới (tài liệu: token không đổi được), lấy URL mới. Kẻ có URL chỉ chạy được
-`sf_signals`: tốn credit và ghi số đếm giả trong trần 6 lượt mỗi ngày, không ra chữ lạ nào ngoài tên skill đúng mẫu.
+`sf_signals`: tốn credit, ghi đè số của 20 ngày gần nhất bằng số giả, dùng hết 6 lượt ghi của ngày (số thật đợi tới hôm sau), làm Evo mở tối đa 3
+issue sai mỗi tuần; không ra chữ lạ nào ngoài tên skill đúng mẫu.
 
 **CHƯA VERIFY, cần thử khi trigger đã có:** tài liệu còn nêu một URL `/webhook/custom/v2?…` không có token, chỉ có mã account, org, project,
 pipeline, trigger. Nếu đường đó vẫn nhận thì ai biết các mã này cũng chạy được `sf_signals`, hậu quả như trên.

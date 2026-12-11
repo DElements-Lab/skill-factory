@@ -11,7 +11,8 @@ import { parseRequest } from "../lib/issues.mjs";
 import { loadSignalsConfig, SUMMARY_KEYS } from "../lib/signals.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CONFIG = loadSignalsConfig(readFileSync(join(ROOT, "config/signals.json"), "utf8"));
+// The rules, on four Macs; config/signals.json lists fewer (ha41).
+const CONFIG = { ...loadSignalsConfig(readFileSync(join(ROOT, "config/signals.json"), "utf8")), machines: ["it", "shopee", "tiktok", "content"] };
 const NOW = Date.parse("2026-12-18T03:00:00Z"); // Friday of 2026-W51, 10:00 in Vietnam
 const rec = (d, machine, o = {}) => ({ day: `2026-12-${d}`, machine, skills: {}, commands: {}, modules: {}, ...o,
   summary: { ...Object.fromEntries(SUMMARY_KEYS.map((k) => [k, 0])), ...o.summary } });
@@ -114,6 +115,16 @@ test("issues: at most three new gaps a week, one standing report, a second run f
   assert.deepEqual([g.issues[0].state, g.issues[3].title, g.issues.length], ["closed", "Evo: báo cáo tuần 2026-W52", 6]);
 });
 
+test("issues: two runs at the same time end with one open issue per name and one report", async () => {
+  const g = fakeGitHub();
+  const r = many("ffmpeg", "jq");
+  await Promise.all([syncIssues(g.gh, r, CONFIG), syncIssues(g.gh, r, CONFIG)]);
+  const open = g.issues.filter((i) => i.state === "open").map((i) => i.body.split("\n", 1)[0]);
+  assert.equal(new Set(open).size, open.length);
+  assert.equal(open.length, 3);
+  assert.deepEqual((await syncIssues(g.gh, r, CONFIG)).created, []);
+});
+
 test("issues: a person's issue with the label but no marker is left alone; a lost label or an HTTP error stops the run without the token", async () => {
   const g = fakeGitHub();
   g.issues.push({ number: 1, state: "open", created_at: "2026-12-18T00:00:00Z", title: "mine", body: "text", labels: [{ name: "evo-report" }] });
@@ -126,7 +137,7 @@ test("issues: a person's issue with the label but no marker is left alone; a los
 
 test("the command: report without a network, then issues with the token file; no catalog is an error", async () => {
   const w = mkdtempSync(join(tmpdir(), "sf-evo-"));
-  for (const m of ["it", "shopee"]) {
+  for (const m of ["it", "content"]) {
     mkdirSync(join(w, "signals/2026-12-17"), { recursive: true });
     writeFileSync(join(w, "signals/2026-12-17", `${m}.json`), JSON.stringify({ v: 1, ...rec(17, m, { commands: { ffmpeg: 1 } }) }));
   }

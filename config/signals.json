@@ -1,7 +1,7 @@
 {
-  "_about": "sf_signals and sf_evo (docs/signals.md; user's choices ha26-ha29, ha33 of 11/12). branch: where the counts live. machines: department ids of factory.json that have a Mac. maxJsonBytes, maxAgeDays: limits of one payload. maxRunsPerDay: commits a UTC day on the branch, a leaked sender key cannot write more. keepDays: older day folders are removed from the branch (git history keeps them). evo: a name missing on gapMachines machines or gapDays days inside windowDays is a gap; silentDays finished days without a signal is a silent machine. publicCommands, publicModules: the only command and module names accepted, the same lists as PUBLIC_TOOLS and PUBLIC_MODULES of dept-it programs/harness-ops/macmini/signals/signals.py: add a name here before adding it there, or the whole payload is refused.",
+  "_about": "sf_signals and sf_evo (docs/signals.md; user's choices ha26-ha29, ha33 of 11/12). branch: where the counts live. machines: department ids of factory.json whose Mac the IT Mac can reach; shopee and tiktok are out since ha41 of 11/12 (docs/signals.md 1). maxJsonBytes, maxAgeDays: limits of one payload. maxRunsPerDay: commits a UTC day on the branch, a leaked sender key cannot write more. keepDays: older day folders are removed from the branch (git history keeps them). evo: a name missing on gapMachines machines or gapDays days inside windowDays is a gap; silentDays finished days without a signal is a silent machine. publicCommands, publicModules: the only command and module names accepted, the same lists as PUBLIC_TOOLS and PUBLIC_MODULES of dept-it programs/harness-ops/macmini/signals/signals.py: add a name here before adding it there, or the whole payload is refused.",
   "branch": "data/signals",
-  "machines": ["it", "shopee", "tiktok", "content"],
+  "machines": ["it", "content"],
   "maxJsonBytes": 60000,
   "maxAgeDays": 20,
   "maxRunsPerDay": 6,
