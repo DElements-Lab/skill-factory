@@ -298,11 +298,22 @@ Không có Q4 thì chỉ còn hai dòng cuối (chấm lại trên Cloud và iss
 | Lỗi tạm của một lời gọi | HTTP 5xx, timeout, mất mạng ngắn, 429 **không** phải hết hạn mức | Thử lại tối đa 2 lần, chờ 5 s rồi 20 s (**cần thêm**: hiện `lib/model.mjs` không thử lại, fail closed). Vẫn lỗi → ứng viên đó `error`, lượt chạy tiếp ứng viên khác |
 | Lỗi mạng kéo dài | 2 ứng viên liền lỗi mạng | Dừng lượt sớm, `state` vẫn ghi, lượt sau chạy lại (BIẾT: hành vi có sẵn ở draft) |
 | Hết hạn mức model | 429 `RESOURCE_EXHAUSTED`, `insufficient_quota` | Dừng mọi lời gọi model của lượt (BIẾT); phần đã qua lớp 6 vẫn phát hành; một tin gom |
+| Hết tiền trả trước của Gemini API | 402 `prepayment credits are depleted` | Khác chạm trần tháng: sổ chi vẫn dưới trần, nhưng Google từ chối mọi lời gọi. Draft dừng sau 2 lượt gọi lỗi, lượt đỏ (BIẾT, 11/12). Người nạp tiền ở AI Studio |
 | Chạm trần chi tháng | Sổ chi `state:spend.jsonl` (**cần thêm**) cộng dồn ≥ trần | `prepare` dừng lượt, xanh; một tin "đã dừng vì trần"; tự chạy lại đầu tháng sau. Người chỉ quyết khi muốn vượt |
 | Lỗi một repo đích | Push bị từ chối, validator repo rớt | Repo đó hoãn, repo khác vẫn phát hành (BIẾT: lỗi commit một repo không dừng lượt) |
 | Hai lượt cùng ghi `state` | Push non-fast-forward | Fetch, ghi lại dòng của lượt, push một lần nữa; vẫn lỗi → đỏ |
 | Lỗi cứng | Token không cấp, validator không tải được, cấu hình sai | Đỏ ngay ở `prepare`, không gọi model; một tin gom |
 | Đỏ nhiều lần | 3 lượt đêm liền đỏ | Tự đặt chế độ chỉ `dry` (**cần thêm**: cờ trong `state`), một tin; trở lại `publish` sau một lượt xanh |
+
+### Giữ `sf_pause` tới khi có lượt dry xanh (quyết định 11/12)
+
+- **Vì sao:** lượt dry đầu tiên với danh sách `sources` (execution `gqdlw4uPSA-VHDVbAn9BtA`, 11/12) đọc được cả ba nguồn nhưng đỏ
+  vì 402 ở trên. Sổ chi lúc đó là 3,30 trên 9,51 USD, nên đây là hết tiền trả trước, không phải chạm trần 250.000 VND. Model thật
+  chưa viết skill nào từ trang Drive, mà lịch đêm chạy `mode=publish`.
+- **Luật:** `sf_pause` phải là `true` trước lịch đêm kế tiếp (13/12, 18:00 UTC). Chỉ để `false` lâu dài sau một lượt dry xanh có gọi model.
+- **Mở lại:** `sf_pause` chặn cả lượt dry. Vì vậy sau khi nạp tiền: đặt `false` vào lúc không gần lịch đêm, chạy ngay `sf_nightly` với
+  `mode=dry`, đọc kết quả; đỏ thì đặt lại `true`.
+- **Cũng dừng theo:** `sf_catalog`, `sf_evolve`, `sf_graph_backfill` bỏ qua bước chính và xanh; `sf_tool_ci` thì đỏ. `sf_ci` không bị ảnh hưởng.
 
 **Một tin gom mỗi lượt** (chỉ khi có lỗi cứng, rollback hay dừng vì trần): nhãn lượt, số skill qua từng lớp, mã lỗi,
 link execution. Gửi qua Jarvis; Telegram chỉ trạng thái và số đo (không log, không code).
