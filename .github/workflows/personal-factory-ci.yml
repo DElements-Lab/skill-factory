@@ -19,6 +19,35 @@ jobs:
       - run: node tools/personal-pilot.mjs test
       - run: node tools/validate-skills.mjs .
 
+  local-pc:
+    name: Local portal (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Extract and check the PC source ZIP
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'factory-pc.zip'
+          $install = Join-Path $env:RUNNER_TEMP 'Skill Factory pilot'
+          git archive --format=zip --prefix=skill-factory/ -o $zip HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $install
+          Set-Location (Join-Path $install 'skill-factory')
+          node --test test/personal-startup.test.mjs test/personal-portal.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/personal-pilot.mjs smoke (Join-Path $env:RUNNER_TEMP 'personal-factory-pc-output')
+
   synthetic-pilot:
     needs: test
     if: github.event_name == 'workflow_dispatch' && github.repository == 'DElements-Lab/skill-factory' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch

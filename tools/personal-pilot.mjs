@@ -25,11 +25,11 @@ async function testWithFixtures() {
   try {
     const seed = join(work, "seed");
     const departments = join(work, "departments");
-    await fixtureSkill(join(seed, "skills/it-auto"), "factory-it-demo");
+    await fixtureSkill(join(seed, "skills/common-auto"), "factory-common-demo");
     await fixtureSkill(join(departments, "dept-it/skills/common"), "paygate-engineering");
     await mkdir(join(seed, "bin"));
     await cp(join(repo, "bin/factory.mjs"), join(seed, "bin/factory.mjs"));
-    await writeFile(join(seed, "assignments.conf"), "it-auto system_coder\n");
+    await writeFile(join(seed, "assignments.conf"), "common-auto main\n");
     const result = spawnSync(process.execPath, ["--test"], { cwd: repo, stdio: "inherit", env: {
       PATH: process.env.PATH, HOME: work, USERPROFILE: work, TMPDIR: work, TEMP: work, TMP: work,
       ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}),

@@ -1,8 +1,7 @@
 // Single-user loopback portal. Plan handles expire and are held only in memory.
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createServer } from "node:http";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discoverPersonalRequest } from "../../lib/personal/discover.mjs";
 import { planFromEnvelope } from "../../lib/personal/request.mjs";
@@ -134,7 +133,8 @@ export function createLocalPortal({ catalog = [] } = {}) {
   return server;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const entry = process.argv[1];
+if (entry && existsSync(entry) && realpathSync.native(entry) === realpathSync.native(fileURLToPath(import.meta.url))) {
   const port = Number(process.env.PORT ?? 4173);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("PORT must be between 0 and 65535");
   const catalog = process.env.SKILL_FACTORY_CATALOG ? JSON.parse(readFileSync(process.env.SKILL_FACTORY_CATALOG, "utf8")) : [];

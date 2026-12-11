@@ -6,7 +6,7 @@ one commit and one release tag per target. tiktok goes to dept-mkt-ecom and cont
 (`tagPrefix`); it, common, manager and, until its Mac is ready, shopee stay in this repo, tagged `auto/vX.Y.Z` (`tagPrefixByRepo`).
 The assignment line gives the group to `main` (`installAgent`; manager skills to `manager`). Human-written skills sit next to
 them in the department repos.
-Every step runs as a pipeline on Harness Cloud (`sf_*`, `.harness/`); nothing runs on a Mac. Staff use the skills in
+The shared publishing pipeline runs on Harness Cloud (`sf_*`, `.harness/`). Staff use the skills in
 Gemini web. What ran on the Macs before is in `legacy/` (why, and what still names it: `docs/legacy.md`). Code releases
 of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.
 Plan and decisions: Google Chat space IT DEPT, task "Build automated skill factory on IT Mac mini".
@@ -15,13 +15,17 @@ Rule: a step a script or tool can do is never given to an AI.
 
 ## Member portal (local pilot)
 
-From the repository root on a computer with Node 24, run:
+Sign in to GitHub with access to the private DElements-Lab repository. Open the commit or version link provided by the pilot maintainer and download its source ZIP with **Code → Download ZIP**. Extract it into a new folder named for that version and open PowerShell on Windows or Terminal on macOS in the extracted folder that contains `apps`. Check `node --version` for Node.js 24, then run:
 
 ```sh
 node apps/factory-web/server.mjs
 ```
 
-Open **http://127.0.0.1:4173** on that computer. Choose **Điền mẫu Blender**, then **Phân tích tài liệu**. Review the candidate’s steps and source lines, then choose **Dựng và tải ZIP Preview**. The ZIP contains one `<skill-name>/SKILL.md`. Import it into the intended agent and test the cases on that host. The local portal holds up to 32 recent plans in memory for 30 minutes. Closing the server clears them. The portal runs without a model, cloud database or sign-in.
+Open **http://127.0.0.1:4173** on that computer. Choose **Điền mẫu Blender**, then **Phân tích tài liệu**. Review the candidate’s steps and source lines, then choose **Dựng và tải ZIP Preview**. The ZIP contains one `<skill-name>/SKILL.md`. Import it into the intended agent and test the cases on that host. The local portal holds up to 32 recent plans in memory for 30 minutes. Closing the server clears them. The portal runs without a model, cloud database or sign-in. Keep your Markdown and generated downloads outside the program folder so you can switch versions independently.
+
+To update Factory, stop it with **Ctrl+C**, extract the new GitHub ZIP into a separate folder, and start the same command there. Run the Blender sample after changing versions to check that you can download a Preview. To roll back, stop the new copy and start the previous folder. Analyze your sources again after either switch to get a fresh proposal.
+
+To update an installed skill, save the previous ZIP, rebuild from the same Markdown, and replace the one installed skill in your target agent. Keep backup folders outside the agent's active skill directory. Use the saved ZIP to restore the previous `SKILL.md` if needed.
 
 For your own SOP, paste or select up to eight Markdown files, name the desired `##` workflow heading in your goal, and declare the capabilities available in the target host. Separate multiple requested headings with semicolons. A selected section uses the following form:
 
@@ -38,7 +42,7 @@ Use consecutively numbered actions with one plain-text `Check:` per step. `Requi
 
 By default the pilot starts with an empty catalog. To compare an existing member-visible catalog, set `SKILL_FACTORY_CATALOG` to a local JSON file containing the pinned catalog array from the [request schema](config/personal/request.schema.json) before starting the server. The server owns this catalog for the session. A compatible catalog row can carry a prior Factory skill as `base: {skillText, sha256}`. An append-only Update displays the pinned original and requires explicit approval of its digest. The build preserves the original steps and checks and returns a separate personal ZIP.
 
-The [Personal Factory CI workflow](.github/workflows/personal-factory-ci.yml) runs the tests on pull requests. Its default-branch manual pilot builds the checked-in synthetic Blender example and uploads its ZIP and verification files. To run the same checks locally, use `node tools/personal-pilot.mjs test` and `node tools/personal-pilot.mjs smoke <new-directory-outside-the-repo>`. The shared cloud portal and private member-job worker remain planned.
+The [Personal Factory CI workflow](.github/workflows/personal-factory-ci.yml) runs the tests on pull requests and checks a freshly unpacked copy on Windows and macOS. Its default-branch manual pilot builds the checked-in synthetic Blender example and uploads its ZIP and verification files. To run the same checks locally, use `node tools/personal-pilot.mjs test` and `node tools/personal-pilot.mjs smoke <new-directory-outside-the-repo>`. The shared cloud portal and private member-job worker remain planned.
 
 ## Structured planner interface
 
