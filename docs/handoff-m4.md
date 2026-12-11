@@ -36,6 +36,13 @@ Skill của fashion lấy từ quy trình đăng sản phẩm vì Drive không c
 trong `config/factory.json` hay `modelPrompt` là phải chấm lại từ đầu; sửa luật thư mục và nội dung thì không. Thư mục làm việc có nội dung Drive, nằm ngoài git:
 `.claude/worktrees/drive-work/` của checkout chính.
 
+**Chạy thử từ Drive:** `sf_nightly` dry từ `main` 9786344, lượt `H55XoesaSy-wnifXCYXTkA`, kết thúc **mã 1**, 0 USD. Nguồn `drive-files` đọc được 36/372 file, ra 107 đề tài;
+336 file báo 404 (chưa có quyền). Viết nháp dừng vì Gemini báo 402, nên chưa có skill nào do lượt đêm sinh ra. Log: `nightly-*.log` trong thư mục làm việc ở trên.
+
+**Quyền folder (đọc bằng API 11/12):** 332/372 file nằm ở folder mà `sf-cloud-drive` chưa đọc được: 4. BLUEPRINT ECOM 224, AI FLOW 32, DE PRODUCTION HOUSE 26, SOCIAL NET ADS 13,
+DE Tools 11, VIDEO PRODUCTION AI FLOW 9, 5. BLUEPRIN SOCIAL 6, năm folder khác 11. Chỉ một folder (IT DEV SKILL) được chia sẻ đích danh; phần đọc được còn lại là nhờ folder
+đang mở cho bất kỳ ai có link.
+
 ## CÒN LẠI
 - `sf2` nạp credit Gemini; `sf3` chia sẻ folder cho `sf-cloud-drive`; `sf4` cài App lên scm, fad, fashion, xong thì bỏ ba phòng khỏi `waiting` (xem `docs/sources.md`).
 - Sau `sf2` và `sf3`: một lượt `sf_nightly` dry xanh đọc từ Drive.
