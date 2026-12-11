@@ -47,10 +47,12 @@ tasks:
   - {id: SF-13, phase: "3. Đo, sửa, rút", task: "Cổng kiểm cho công cụ có mã chạy", pic: "AI, IT", where: "Harness Cloud", priority: P3, status: Chưa làm, depends: [SF-08], done_when: "Một công cụ đi qua kiểm và được IT duyệt", checkpoint: CP-4, note: "Chưa bắt đầu."}
   - {id: SF-14, phase: "4. Đưa tới phòng ban", task: "Cách đưa skill vào Gemini web cho nhân viên", pic: Owner, where: "Gemini web", priority: P2, status: Chưa làm, depends: [SF-08], done_when: "Một nhân viên dùng được skill trong Gemini web", checkpoint: CP-5, note: "Đang hoãn từ 10/12."}
   - {id: SF-15, phase: "4. Đưa tới phòng ban", task: "Thu phản hồi của phòng ban về skill đã phát hành", pic: "Phòng ban, IT", where: "Google Chat", priority: P2, status: Chưa làm, depends: [SF-14], done_when: "Mỗi phòng ban nhận skill có ít nhất một phản hồi", checkpoint: CP-5, note: "Chưa bắt đầu."}
+  - {id: SF-16, phase: "0. Nền tảng và quy trình", task: "Kiểm định dạng và an toàn của skill ở mọi repo phòng ban trên Harness Cloud", pic: AI, where: "Harness Cloud, GitHub", priority: P1, status: Đang làm, start: 2026-12-11, depends: [SF-03], done_when: "Mỗi lượt danh mục kiểm đủ 9 repo; repo có skill sai thì lượt báo lỗi", checkpoint: CP-1, note: "11/12 đã chạy (PR #66): 9/9 repo đạt, gồm 5 repo kiểm trên Harness Cloud và 4 repo kiểm tay bằng cùng bộ kiểm. Thử đặt skill sai thì lượt báo lỗi, bỏ ra thì đạt. Còn 4 repo chờ quyền đọc (NEED-02, NEED-04)."}
 needs:
   - {id: NEED-01, client: "Gia hạn dịch vụ AI dùng để viết skill", content: "Bổ sung số dư cho dịch vụ AI của nhà máy, rồi chạy thử ngay", need_by: 2026-12-13, blocks: SF-10, status: Chưa có, note: "Chưa có thì lượt đêm 14/12 không phát hành gì."}
   - {id: NEED-02, client: "Cho phép đọc 6 kho skill cũ", content: "Quyền đọc 6 repo skill cũ", blocks: SF-04, status: Chưa có, note: "Cần cho 43 skill còn lại của danh mục."}
   - {id: NEED-03, content: "Phòng ban đứng tên đặt việc của dự án (sf2)", status: Chưa có}
+  - {id: NEED-04, client: "Cho phép nhà máy đọc và phát hành vào 3 kho của SCM, FAD, Fashion", content: "Cài hai App của nhà máy lên 3 repo dept-scm-logistic, dept-fad-acc, dept-fashion-production", blocks: SF-16, status: Chưa có, note: "Rào bảo vệ của 3 repo đã bật 4/5 luật; luật còn lại cần App được cài trước."}
 issues:
   - {id: BUG-01, problem: "Lượt chạy thử 11/12 lỗi vì dịch vụ AI hết số dư", feature: "Viết và duyệt skill", impact: "Không phát hành được skill mới", severity: Cao, where: "Harness Cloud", status: Chưa xử lý, owner: Owner, task: SF-10, updated: "11/12 chờ bổ sung số dư."}
 bundle:
