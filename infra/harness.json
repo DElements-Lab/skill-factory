@@ -65,6 +65,8 @@
   "pipelines": [
     { "identifier": "sf_ci", "filePath": ".harness/sf_ci.yaml", "description": "node --test on every pull request to main", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_nightly", "filePath": ".harness/sf_nightly.yaml", "description": "Factory run (bin/cloud-nightly.sh): spend cap, canary, select, draft, layers 1-6, state branch; input mode dry or publish", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_signals", "filePath": ".harness/sf_signals.yaml", "description": "Counts from the department Macs (ha26-ha28): checked, then kept on the branch data/signals; started by the IT Mac through the API; input mode dry or write", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_evo", "filePath": ".harness/sf_evo.yaml", "description": "The company's Evo (ha29), no model: gaps, unused skills, silent Macs from data/signals and the catalog, into issues; input mode dry or write", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_revert", "filePath": ".harness/sf_revert.yaml", "description": "By hand: remove a factory skill from a target repo, or restore an earlier copy, with the next release tag", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_probe", "filePath": ".harness/sf_probe.yaml", "description": "By hand, the probes (Q10): kind ruleset (was sf_g3_probe: the writes a target repo's rulesets must refuse), codegraph (was sf_k0), net (was sf_net_diag: proxy and reachability)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
@@ -83,6 +85,7 @@
   ],
   "triggers": [
     { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] },
+    { "identifier": "trg_sf_evo", "pipeline": "sf_evo", "file": "infra/triggers/trg_sf_evo.yaml", "_requires": ["pipeline:sf_evo"] },
     { "identifier": "trg_sf_nightly", "pipeline": "sf_nightly", "file": "infra/triggers/trg_sf_nightly.yaml", "_requires": ["pipeline:sf_nightly"] },
     { "identifier": "trg_sf_catalog", "pipeline": "sf_catalog", "file": "infra/triggers/trg_sf_catalog.yaml", "_requires": ["pipeline:sf_catalog"] }
   ]

@@ -219,6 +219,13 @@ Runtime chỉ Node và bash có sẵn trên Mac; dependency phải vendor và gh
 **PR** vào repo app (không push thẳng, khác dây S); duyệt bằng CI của repo app + người review; cài theo quy trình deploy
 sẵn có của app. Dùng lại S0 (token hẹp), S9 (report), công tắc `sf_pause`. Chờ user chốt có làm không (Q11).
 
+### 2.4 Tín hiệu từ Mac và Evo công ty (ha26–ha29, 11/12)
+- **`sf_signals`** (Mac IT gọi mỗi sáng): số đếm từ 4 Mac → kiểm chặt, sai một chỗ bỏ cả gói → nhánh `data/signals`, giữ 90 ngày, tối đa 6 lượt ghi
+  mỗi ngày. `mode` mặc định `dry`.
+- **`sf_evo`** (trigger `trg_sf_evo`, `0 3 * * *` UTC, 10:00 VN): 14 ngày tín hiệu so với catalog → lệnh, module thiếu; skill ngoài catalog hoặc
+  không dùng; máy mất tín hiệu. Ra một issue báo cáo sửa tại chỗ và tối đa 3 issue mới mỗi tuần. Không gọi model.
+- Khác `sf_evolve` (S10: theo dõi upstream của skill). Gói tin, quyền, việc của chủ hệ thống: `docs/signals.md`.
+
 ---
 
 ## 3. Ít thao tác tay: điểm chạm người
