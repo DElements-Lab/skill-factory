@@ -41,9 +41,9 @@ flowchart LR
   TOOLSRC --> TC --> TR --> TP
 
   subgraph R["Target repos (GitHub, DElements-Lab)"]
-    SF["skill-factory<br/>skills/it|common|manager|shopee-auto, tags auto/v*"]
-    ECOM["dept-mkt-ecom<br/>skills/tiktok-auto, tags skills/v*"]
-    SOC["dept-mkt-social<br/>skills/social-auto, tags skills/v*"]
+    SF["skill-factory, dept-it, dept-hr-admin<br/>skills/{group}-auto, tags auto/v* or skills/v*"]
+    ECOM["dept-mkt-ecom, dept-production<br/>{tiktok,shopee}/skills, teams/{team}/skills, tags skills/v*"]
+    SOC["dept-mkt-social<br/>{tiktok,meta,youtube,shared}/skills, tags skills/v*"]
     ST["skill-factory branch state<br/>published.jsonl, sources.jsonl, graph/, evals/<br/>(planned, §4)"]
   end
   L6 --> SF & ECOM & SOC
@@ -74,7 +74,8 @@ flowchart TB
 
 - Two lines feed the target repos. Skill line: GitHub packs (layer 1, 1b, 1c, 3) and videos or issues (layer 2
   drafter first), then layer 4 reviewer, layer 5 sandbox, layer 6 publish. Tool line: `sf_tool_ci` check, review, release.
-- Published skills land in `skills/<group>-auto/` of a target repo with a release tag. Staff use them in
+- Published skills land in the unit folder of a split repo (`places` in `config/factory.json`), else in
+  `skills/<group>-auto/`, with a release tag. Staff use them in
   Gemini web; the install step is on hold (user, 10/12).
 - One place runs the factory: **Harness Cloud**, on the Gemini API. The IT Mac's launchd job `local.skill-factory` is
   gone (KNOWN, read on the Mac 11/12). As of 10/12: Only `sf_ci` has a trigger (`trg_sf_pr`, on every PR). Every

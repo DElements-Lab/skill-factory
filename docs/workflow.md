@@ -439,8 +439,8 @@ flowchart LR
 4. **Lọc (S2).** Lớp 1b: không trùng blob, tên, TF-IDF với 6 repo. Lớp 1c: 3 hàng xóm, ví dụ một skill hashtag điểm 0,41.
 5. **Duyệt (S4, S5).** Lớp 3 pass. Reviewer Neon: `VERDICT pass`, thẻ chức năng, `NEAR` giải thích khác skill hashtag.
 6. **Chạy thử (S6).** Sandbox Hydrogen theo skill, gọi `read` trong thư mục skill, không gọi `exec` → `judgeTrajectory` pass.
-7. **Phát hành (S7).** `factory --publish` ghi `skills/tiktok-auto/tiktok-caption-writer/` vào `dept-mkt-ecom`; dòng
-   `tiktok-auto main` đã có sẵn (admin đặt một lần, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
+7. **Phát hành (S7).** `factory --publish` ghi `tiktok/skills/tiktok-caption-writer/` vào `dept-mkt-ecom`; dòng
+   `tiktok main` đã có sẵn (admin đặt một lần, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
    (App được bypass `skills-tag-create`). Step `state` đẩy dòng kết quả lên `state`.
 8. **Cài (S8).** ≤ 5 phút sau mirror Mac TikTok thấy tag; `validate-skills` pass; `skills-sync` cài skill vào agent
    được ánh xạ từ `main` trong hồ sơ Mac TikTok.
