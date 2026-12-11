@@ -7,9 +7,12 @@
 #   check   dept-it's tools/validate-skills.mjs (its main, the trusted copy) on every repo with validate: true. A repo that
 #           fails turns the run red at the end, after the catalog is built and written; one not read is a WARNING.
 #   build   bin/catalog.mjs with the state branch's catalog/ as --prev (cards reused by blob).
-#   write   mode write only: catalog/ of the state branch replaced, this run's model spend appended to spend.jsonl, pushed.
-# Env: SF_MODE dry|write, SF_CARDS model|none, SF_READ_KEY, SF_PUBLISH_KEY (write), SF_MODEL_KEY (cards model).
-# Exit 0 done, 1 failed or a repo does not pass the validator.
+#   gemini  bin/gemini-sync.mjs: the skill library of each department (config/gemini.json) built from the same checkouts; in
+#           mode write its Drive file is rewritten when the bytes changed. A library that fails turns the run red at the end.
+#   write   mode write only: catalog/ of the state branch written over, this run's model spend appended to spend.jsonl, pushed.
+# Env: SF_MODE dry|write, SF_CARDS model|none, SF_READ_KEY, SF_PUBLISH_KEY (write), SF_MODEL_KEY (cards model), SF_DRIVE_SA
+# (write: the service account key's JSON, an Editor of the library files).
+# Exit 0 done, 1 failed, a repo does not pass the validator, or a Gemini library was not written.
 set -u
 MODE="${SF_MODE:-dry}"
 CARDS="${SF_CARDS:-model}"
@@ -37,7 +40,7 @@ revoke() {
   node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim();fetch("https://api.github.com/installation/token",{method:"DELETE",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}}).then(r=>console.log("token revoked: HTTP "+r.status),e=>console.log("revoke failed: "+e.message))' "$1"
   rm -f "$1"
 }
-cleanup() { revoke "$tok/catalog-write-token"; revoke "$tok/catalog-read-token"; revoke "$tok/catalog-probe-token"; }
+cleanup() { rm -f "$W/drive-sa.json"; revoke "$tok/catalog-write-token"; revoke "$tok/catalog-read-token"; revoke "$tok/catalog-probe-token"; }
 trap cleanup EXIT
 read_token() { # $1 comma list, $2 out file
   node bin/app-token.mjs --app-id "$read_app" --owner "$owner" --repos "$1" --permissions contents:read --key-env SF_READ_KEY --out "$2"
@@ -65,6 +68,14 @@ if [ "$MODE" = write ]; then
     --key-env SF_PUBLISH_KEY --out "$tok/catalog-write-token" || exit 1
 fi
 unset SF_READ_KEY SF_PUBLISH_KEY
+if [ -n "${SF_DRIVE_SA:-}" ]; then
+  # A Harness file secret may arrive as base64 of the file.
+  case "$SF_DRIVE_SA" in
+    "{"*) (umask 077; printf '%s' "$SF_DRIVE_SA" > "$W/drive-sa.json") ;;
+    *) (umask 077; printf '%s' "$SF_DRIVE_SA" | base64 -d > "$W/drive-sa.json") ;;
+  esac
+fi
+unset SF_DRIVE_SA
 cat > "$W/askpass.sh" <<'EOF'
 #!/bin/sh
 case "$1" in
@@ -119,10 +130,17 @@ node bin/catalog.mjs --out "$W/catalog" --prev "$STATE/catalog" --state "$STATE"
 node -e 'const r=require(process.argv[1]);console.log(JSON.stringify({total:r.total,withCard:r.withCard,missing:r.missing,carried:r.carried,departments:r.departments,cards:{...r.cards,failed:r.cards.failed.length},duplicates:r.duplicates}))' "$W/catalog/catalog-report.json"
 sed -n '1,40p' "$W/catalog/CATALOG.md"
 
+echo "== gemini ($MODE)"
+push=""; [ "$MODE" = write ] && [ -s "$W/drive-sa.json" ] && push="--push --key $W/drive-sa.json"
+gemini=ok
+node bin/gemini-sync.mjs --catalog "$W/catalog" --out "$W/gemini" $push "$@" || gemini=failed
+[ "$MODE" = dry ] || [ -n "$push" ] || { echo "no Drive key: the Gemini libraries were not written"; gemini=failed; }
+
 if [ "$MODE" = write ]; then
   echo "== write"
-  rm -rf "$STATE/catalog"
-  cp -R "$W/catalog" "$STATE/catalog"
+  # Written over, not replaced: review-report.json and merge-queue.json (dates first seen) belong to sf_nightly.
+  mkdir -p "$STATE/catalog"
+  cp -R "$W/catalog/." "$STATE/catalog/"
   git -C "$STATE" add -A catalog spend.jsonl
   if git -C "$STATE" diff --cached --quiet; then
     echo "state: catalog unchanged"
@@ -134,7 +152,9 @@ if [ "$MODE" = write ]; then
   fi
 fi
 
+if [ "$gemini" != ok ]; then echo "FAILED a Gemini library (see == gemini)" >&2; fi
 if [ -n "$bad" ]; then
   echo "FAILED the validator:$bad (see == check)" >&2
   exit 1
 fi
+[ "$gemini" = ok ]

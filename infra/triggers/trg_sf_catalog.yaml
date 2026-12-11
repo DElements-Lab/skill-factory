@@ -3,7 +3,7 @@ trigger:
   identifier: trg_sf_catalog
   enabled: true
   stagesToExecute: []
-  description: "sf_catalog in mode write, an hour before each sf_nightly (00:00 Asia/Ho_Chi_Minh Monday, Wednesday, Friday)"
+  description: "sf_catalog in mode write, an hour before each sf_nightly and after it (00:00 and 04:00 Asia/Ho_Chi_Minh Monday, Wednesday, Friday)"
   tags: {}
   orgIdentifier: ${harness.org}
   projectIdentifier: ${harness.project}
@@ -15,8 +15,9 @@ trigger:
       type: Cron
       spec:
         type: UNIX
-        # 17:00 UTC Sunday, Tuesday, Thursday = 00:00 Monday, Wednesday, Friday in Vietnam (UTC+7); sf_nightly is at 18:00.
-        expression: 0 17 * * 0,2,4
+        # 17:00 UTC Sunday, Tuesday, Thursday = 00:00 Monday, Wednesday, Friday in Vietnam (UTC+7); sf_nightly is at 18:00
+        # and may take two hours; 21:00 puts the night's new skills in the catalog and in the Gemini libraries.
+        expression: 0 17,21 * * 0,2,4
   inputYaml: |
     pipeline:
       identifier: sf_catalog

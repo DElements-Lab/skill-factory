@@ -1,0 +1,16 @@
+{
+  "_about": "Department skill libraries for Gemini web (bin/gemini-sync.mjs, docs/gemini-web-skills.md §4, P1). libraries: one per department; skill: the name of the Gemini skill a person adds once; fileId: the Drive file that skill reads, rewritten by sf_catalog (null: built, not written; all are in the project's Drive folder 10_GEMINI; make the file once, then put its id here and never change it, the skill is tied to it). shared: departments whose skills go into every library. title and about are read by staff and by Gemini when it chooses the skill: Vietnamese, plain, no double quotes. maxDescription: Gemini's limit is 1024.",
+  "maxBytes": 1000000,
+  "maxDescription": 1024,
+  "shared": ["common"],
+  "libraries": [
+    { "department": "it", "skill": "it-skills", "title": "Phòng IT", "about": "duyệt thiết kế API, webhook, thanh toán Stripe và VietQR, giám sát Prometheus, Kubernetes, chính sách phân quyền, luật YARA, thử nghiệm AI, giao diện web", "fileId": "1S7Hdxhy3_m83J145Ko1RsdnJ9wNaHDig" },
+    { "department": "shopee", "skill": "shopee-skills", "title": "Nhóm Shopee", "about": "tối ưu SEO sản phẩm, theo dõi affiliate, lên kế hoạch phiên live, xử lý điểm phạt và giao hàng, viết phiếu giao việc Shopee", "fileId": "1Bk3JAxh2OVQaodUSjzI92pJs1R0zQywR" },
+    { "department": "content", "skill": "social-skills", "title": "Nhóm Social Content", "about": "viết brief kịch bản video hướng dẫn cho mạng xã hội", "fileId": "1Rj3G65kMM29v4MKXBtRxn4CGZ_LTpcNT" },
+    { "department": "hr", "skill": "hr-skills", "title": "Phòng HR và Admin", "about": "xem xét khiếu nại phiếu lương, tìm bản ghi công gây chênh lệch và soạn trả lời", "fileId": "15Q2J7miZ6fRGQ1Yv5u85in8qItLCNmwI" },
+    { "department": "production", "skill": "production-skills", "title": "Production House", "about": "viết kịch bản video ngắn từ bài viết, phân tích video mẫu theo từng cảnh, brief phong cách motion, chọn bảng màu thương hiệu", "fileId": "1zwiaCg9MWechlEA7MiC_SClPuFvXM1mX" },
+    { "department": "scm", "skill": "scm-skills", "title": "Phòng SCM và Logistics", "about": "phân loại đơn hàng kẹt trước khi giao, giao việc và hạn xử lý cho từng nhóm đơn", "fileId": "1fvLNn9r-gB_VLnSEPW-bjMFKoFYpgn8o" },
+    { "department": "fad", "skill": "fad-skills", "title": "Phòng Tài chính Kế toán", "about": "đối soát doanh thu giữa báo cáo bán hàng, quảng cáo và sổ kế toán", "fileId": "1_BGVxhtTFO-whMdpT_ttfIBhY_BEBzd4" },
+    { "department": "fashion", "skill": "fashion-skills", "title": "Phòng Fashion Production", "about": "kiểm thông số may mặc, chất liệu và bảng size trước khi bàn giao mẫu", "fileId": "1Gk6kWELQq70ZVMgazyy7ZU5TXY-fTiX7" }
+  ]
+}

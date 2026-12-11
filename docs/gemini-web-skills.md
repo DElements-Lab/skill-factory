@@ -8,6 +8,18 @@ Viết 10/12/2026 cho mốc R1 do Jarvis giao. User, nguyên văn:
 Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`, phía Google (§1–7) và phía từng máy Windows, macOS (§8). Không gồm tool có mã (dây T), Gemini CLI, Antigravity.
 Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admin console, không tạo skill, Gem hay agent thật.
 
+**Trạng thái 11/12/2026: P1 đã dựng và đo trên Gemini web thật** (yêu cầu mới ngày 11/12 thay quyết định tạm dừng ngày 10/12 bên dưới).
+- Chạy: `bin/gemini-sync.mjs` + `lib/gemini.mjs` + `config/gemini.json`, là bước `gemini` của `bin/cloud-catalog.sh`
+  (không thêm pipeline `sf_gemini_sync`: cùng checkout, cùng quyền đọc). 8 file `<phòng>-library.md` ở folder Drive
+  `10_GEMINI` của dự án; 8 skill thư viện riêng tư trong Gemini của tuong.le@delements.co, chưa chia sẻ.
+- **H1 ĐÚNG (đo 11/12)**: sửa nội dung file Drive, chat mới hỏi ngay sau đó trả đúng nhãn bản mới, không ai bấm gì.
+- Chọn mục (H3, mẫu nhỏ): 4/4 câu đọc được hết trả đúng mục, trong đó 3 câu khi mới có thư viện IT (16 mục), 1 câu khi đủ 8 thư viện; 1 câu
+  không liên quan không bị gán skill; 1 câu Shopee đọc dở lúc còn đang viết nên không tính.
+- Vào thư viện: 30 skill (it 16, shopee 5, production 4, năm phòng còn lại 1). Bỏ skill cần lệnh, tool, MCP hay file kèm;
+  lý do từng skill ở `gemini-report.json`.
+- Còn chờ user: cho sf-cloud-drive quyền Editor ở `10_GEMINI`; chia sẻ 8 skill cho phòng ban (H2, H7 chưa đo).
+- Giao diện: gắn file phải chọn "Google Drive" trong "Add files"; thông báo "File added" che nút Create vài giây.
+
 **Trạng thái 10/12/2026: tạm dừng.** User chốt, nguyên văn: "tập trung hoàn thiện hệ thống tới bước đẩy skill lên
 github, còn bước cài về gemini thì tính sau". Tồn đọng:
 - Pilot P1 (§4, §7) chờ G1–G9 của nhà máy xong.
