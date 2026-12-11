@@ -46,6 +46,35 @@ Bộ chấm phân biệt được đúng sai, nhưng **chưa thấy skill làm c
 model đã biết; hoặc skill thật sự không thêm gì. Phép đo kế: đề dựa trên luật riêng của công ty trong skill, chạy `--bare`. 3/28 lượt đầu lỗi vì model trả JSON
 hỏng, chạy lại thì đọc được; lượt đêm tự thử lại lần sau.
 
+## Skill có ích không: đo bằng luật riêng của công ty (11/12 tối)
+
+Đề viết từ **tài liệu gốc** của skill, hỏi đúng những thứ người ngoài không đoán được (hạn, ngưỡng, lane, trạng thái, ai duyệt); cùng model trả lời
+và cùng model chấm như trên. 10 skill lấy từ tài liệu công ty, mỗi skill 3 bài, 1 lượt, nên lệch khoảng 0,1 là nhiễu.
+
+| Nhánh (10 skill) | Điểm |
+|---|---|
+| không skill | 0,39 |
+| skill đang phát hành | 0,55 |
+| đọc thẳng tài liệu gốc (mức trần) | 0,90 |
+
+Nguyên nhân: thẻ soạn không có ô cho luật của công ty và prompt bắt viết bằng lời khác, nên skill thành lời khuyên chung ("one of nine Shopee lanes").
+Đã sửa: thẻ từ tài liệu phòng ban có `company_rules`, dựng thành mục "Company rules". Soạn lại, chỉ phát hành bản hơn bản cũ và qua ngưỡng 0,7:
+
+| Skill | Không skill | Bản cũ | Bản mới | Bài thử phát hành |
+|---|---|---|---|---|
+| draft-shopee-task-packet | 0,06 | 0,19 | 1,00 | 0,93 |
+| unfulfilled-order-triage | 0,61 | 0,59 | 1,00 | 0,78 |
+| shopee-penalty-and-fulfillment-triage | 0,24 | 0,31 | 1,00 | 0,87 |
+| shopee-listing-seo-optimization | 0,33 | 0,54 | 0,89 | 1,00 |
+| tutorial-video-script-brief | 0,31 | 0,64 | 0,86 | 0,92 |
+| sales-to-finance-reconciliation | 0,48 | 0,66 | 0,83 | 0,88 |
+| shopee-affiliate-campaign-tracking | 0,08 | 0,22 | 0,47 | 0,88 |
+
+Không phát hành: `garment-spec-size-chart-check` (0,77 → 0,62, nguồn là SOP đăng bán chứ không phải tài liệu may), `shopee-live-session-planner`
+(0,72 → 0,72), `payslip-complaint-review` (0,83 → 0,92 nhưng bài thử phát hành đúng 0,70, sát ngưỡng).
+Đã gỡ `payslip-complaint-review`: chấm lại 3 lượt 0,73 · 0,65 · 0,63, trung bình 0,67; không skill 0,86 (dept-hr-admin PR #5).
+17 skill IT và Production lấy từ dự án công khai chưa đo theo cách này: chúng không có luật của công ty để đo.
+
 ## Việc chỉ user làm được (trạng thái đo 11/12 17:40)
 
 | ID | Việc | Đo được |

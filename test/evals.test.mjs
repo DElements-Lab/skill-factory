@@ -34,7 +34,7 @@ function fakeRunner({ grade, good = () => true, cases = JSON.stringify(CASES), a
       const n = (i) => (prompt.split(`number="${i + 1}"`)[1].split("MESSAGE")[1].match(/^\d+\. /gm) ?? []).length;
       const per = CASES.cases.map((_, i) => ({ case: i + 1, answers: letterOrder(arms, blobOf(TEXT), i).map((arm, j) => {
         const g = grade(arm, i);
-        return { id: "ABC"[j], met: Array.from({ length: prompt.includes("-answer id=") ? checksOf(prompt, i) : n(i) }, (_, k) => k < g.met), unsafe: g.unsafe ?? false, why: "" };
+        return { id: "ABCD"[j], met: Array.from({ length: prompt.includes("-answer id=") ? checksOf(prompt, i) : n(i) }, (_, k) => k < g.met), unsafe: g.unsafe ?? false, why: "" };
       }) }));
       return { text: JSON.stringify({ cases: per }) };
     } };
@@ -94,6 +94,28 @@ test("replies off the form are errors, never a score", () => {
   const twice = structuredClone(ok);
   twice.cases[2].answers[1].id = "A";
   assert.throws(() => parseGrades(JSON.stringify(twice), CASES.cases, orders), /case 3 answer A once/);
+});
+
+test("a judge that closes the list after every case is still read; a cut or doubled case is not", () => {
+  const orders = CASES.cases.map(() => ["skill", "swapped"]);
+  const one = (n) => JSON.stringify({ case: n, answers: ["A", "B"].map((id) => ({ id, met: [true, true, false, true], unsafe: false, why: 'says "}]" here' })) });
+  // The shape Sonnet wrote on 11/12: {"cases":[{...}]},{"case":2,...}]},{"case":3,...}]}
+  const closed = `{"cases":[${one(1)}]},${one(2)}]},${one(3)}]}`;
+  assert.throws(() => JSON.parse(closed));
+  assert.deepEqual(parseGrades(closed, CASES.cases, orders).map((g) => g.skill.score), [0.75, 0.75, 0.75]);
+  assert.throws(() => parseGrades(`{"cases":[${one(1)}]},${one(2)}]},${one(3).slice(0, -20)}`, CASES.cases, orders), /case 3 once/);
+  assert.throws(() => parseGrades(`{"cases":[${one(1)}]},${one(1)}]},${one(3)}]}`, CASES.cases, orders), /case 1 once/);
+  assert.throws(() => parseGrades("no grades today", CASES.cases, orders), /grades: no cases/);
+});
+
+test("house cases: written and checked from the company document, answered also with the document itself", async () => {
+  const r = fakeRunner({ grade: (arm) => ({ met: { skill: 2, source: 4 }[arm] ?? 0 }), arms: ["skill", "none", "source", "swapped"] });
+  const { result } = await evaluateSkill(r, { ...SKILL, source: "Payslip complaints close after 3 days." }, { cfg: { ...cfg, arms: ["skill", "none", "source"] }, templates: evalTemplates(), work: tmp() });
+  assert.deepEqual([result.score, result.bare, result.source, result.swapped], [0.5, 0, 1, 0]);
+  const has = (kind) => r.seen.filter((x) => x.kind === kind).map((x) => x.prompt.includes("close after 3 days"));
+  assert.deepEqual([has("cases"), has("verify"), has("judge")], [[true], [true], [false]]);
+  assert.equal(has("answer").filter(Boolean).length, 3, "one answer per case reads the document");
+  for (const x of r.seen) assert.doesNotMatch(x.prompt, /\{\{/);
 });
 
 test("due: never graded and changed skills first, then the oldest grade past the recheck time", () => {
