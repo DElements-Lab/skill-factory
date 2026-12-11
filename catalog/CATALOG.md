@@ -146,7 +146,7 @@ Production House staff: video production (scripts, shot lists, editing), graphic
 |---|---|---|
 | dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md | dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md | same file |
 
-## BA/PM review (2026-12-10T18:28:15.090Z, review-criteria/1)
+## BA/PM review (2026-12-11T00:47:05.543Z, review-criteria/1)
 
 Verdicts: 40 pass, 29 warn, 3 fail (fail: a block criterion failed; warn: a warn criterion failed).
 A criterion with no threshold yet runs as info: counted, not deciding. Model criteria come in M4, "used" with sf_evolve.
