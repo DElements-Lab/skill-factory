@@ -482,18 +482,15 @@
 {"from":"artefact:IT-skills/skills/webflow/webflow-site-building/SKILL.md","to":"step:gotchas common errors","kind":"has_step","order":7}
 {"from":"artefact:IT-skills/skills/webflow/webflow-site-building/SKILL.md","to":"step:references","kind":"has_step","order":8}
 {"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:steps","kind":"has_step","order":2}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:limits","kind":"has_step","order":4}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:example","kind":"has_step","order":5}
-{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:limits","kind":"has_step","order":4}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:git","kind":"calls"}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:harness","kind":"calls"}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"step:create","kind":"has_step","order":1}
@@ -1057,30 +1054,35 @@
 {"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:gotchas common errors","kind":"has_step","order":7}
 {"from":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","to":"step:references","kind":"has_step","order":8}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","to":"step:steps","kind":"has_step","order":2}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","to":"step:limits","kind":"has_step","order":4}
 {"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","to":"tool:harness","kind":"calls"}
 {"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-production/teams/graphic/skills/contrast-first-brand-palette/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
 {"from":"artefact:dept-production/teams/graphic/skills/contrast-first-brand-palette/SKILL.md","to":"step:steps","kind":"has_step","order":2}
 {"from":"artefact:dept-production/teams/graphic/skills/contrast-first-brand-palette/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
@@ -1106,6 +1108,7 @@
 {"from":"artefact:dept-production/teams/video-production-house/skills/reference-video-shot-breakdown/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
 {"from":"artefact:dept-production/teams/video-production-house/skills/reference-video-shot-breakdown/SKILL.md","to":"step:limits","kind":"has_step","order":4}
 {"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
-{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:steps","kind":"has_step","order":2}
-{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
-{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:limits","kind":"has_step","order":4}
+{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","to":"step:limits","kind":"has_step","order":5}
