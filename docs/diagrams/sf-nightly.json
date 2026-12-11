@@ -1,0 +1,246 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Một lượt đêm: từ nguồn tới skill được phát hành",
+    "output": "sf-nightly.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Lịch, nguồn"
+        },
+        "backend": {
+          "label": "Bước tự động"
+        },
+        "security": {
+          "label": "Cổng kiểm, điểm dừng"
+        },
+        "database": {
+          "label": "Nơi lưu"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "pre",
+      "label": "Mở lượt"
+    },
+    {
+      "id": "make",
+      "label": "Lọc, viết"
+    },
+    {
+      "id": "gate",
+      "label": "Cổng kiểm"
+    },
+    {
+      "id": "out",
+      "label": "Phát hành"
+    },
+    {
+      "id": "exc",
+      "label": "Ngoại lệ",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "Chuẩn bị",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "p1",
+      "label": "Lọc và viết",
+      "fromCol": 2,
+      "toCol": 3
+    },
+    {
+      "id": "p2",
+      "label": "Kiểm và giao",
+      "fromCol": 4,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "cat",
+    "pause",
+    "select",
+    "draft",
+    "script",
+    "review",
+    "trial",
+    "publish"
+  ],
+  "nodes": [
+    {
+      "id": "cat",
+      "lane": "pre",
+      "col": 0,
+      "type": "external",
+      "label": "00:00 thứ 2, 4, 6",
+      "sublabel": "dựng danh mục skill"
+    },
+    {
+      "id": "pause",
+      "lane": "pre",
+      "col": 1,
+      "type": "security",
+      "label": "01:00 xem công tắc",
+      "sublabel": "chạy hay dừng"
+    },
+    {
+      "id": "select",
+      "lane": "make",
+      "col": 2,
+      "type": "backend",
+      "label": "Lọc ứng viên",
+      "sublabel": "giấy phép · trùng lặp"
+    },
+    {
+      "id": "draft",
+      "lane": "make",
+      "col": 3,
+      "type": "backend",
+      "label": "Viết skill",
+      "sublabel": "Gemini"
+    },
+    {
+      "id": "script",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "Script kiểm",
+      "sublabel": "cấu trúc · luật cấm"
+    },
+    {
+      "id": "review",
+      "lane": "gate",
+      "col": 4,
+      "type": "security",
+      "label": "AI duyệt",
+      "sublabel": "khác model viết"
+    },
+    {
+      "id": "trial",
+      "lane": "gate",
+      "col": 5,
+      "type": "security",
+      "label": "Chạy thử",
+      "sublabel": "tool giả · ca mẫu"
+    },
+    {
+      "id": "publish",
+      "lane": "out",
+      "col": 5,
+      "type": "backend",
+      "label": "Phát hành",
+      "sublabel": "commit và tag"
+    },
+    {
+      "id": "repo",
+      "lane": "out",
+      "col": 4,
+      "type": "database",
+      "label": "Repo phòng ban",
+      "sublabel": "GitHub công ty"
+    },
+    {
+      "id": "halt",
+      "lane": "exc",
+      "col": 1,
+      "type": "security",
+      "label": "Dừng lượt",
+      "sublabel": "không tính là lỗi"
+    },
+    {
+      "id": "drop",
+      "lane": "exc",
+      "col": 4,
+      "type": "security",
+      "label": "Bỏ ứng viên",
+      "sublabel": "ghi lý do vào lịch sử"
+    }
+  ],
+  "edges": [
+    {
+      "from": "cat",
+      "to": "pause"
+    },
+    {
+      "from": "pause",
+      "to": "select"
+    },
+    {
+      "from": "select",
+      "to": "draft"
+    },
+    {
+      "from": "draft",
+      "to": "script"
+    },
+    {
+      "from": "script",
+      "to": "review"
+    },
+    {
+      "from": "review",
+      "to": "trial",
+      "label": "đạt"
+    },
+    {
+      "from": "trial",
+      "to": "publish",
+      "label": "đạt"
+    },
+    {
+      "from": "publish",
+      "to": "repo"
+    },
+    {
+      "from": "pause",
+      "to": "halt",
+      "label": "tắt",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "review",
+      "to": "drop",
+      "label": "rớt",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Khi nào chạy",
+      "items": [
+        "Thứ 2, 4, 6: danh mục lúc 00:00, nhà máy lúc 01:00",
+        "Người không cần bấm gì"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Rớt thì sao",
+      "items": [
+        "Bỏ ứng viên, ghi lý do, không hỏi người",
+        "Lượt sau không xét lại bản đã rớt"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Người vào khi nào",
+      "items": [
+        "Nạp tiền Gemini khi sắp hết",
+        "Muốn dừng cả nhà máy",
+        "Muốn gỡ một skill đã phát hành"
+      ]
+    }
+  ]
+}

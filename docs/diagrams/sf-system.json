@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Nhà máy skill: sơ đồ hệ thống",
+    "output": "sf-system.html",
+    "quality_profile": "showcase",
+    "subtitle": "Nét liền: đang chạy · Nét đứt: chạy thử hoặc dự kiến · 11/12/2026",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": {
+          "label": "Nguồn, người, dịch vụ"
+        },
+        "backend": {
+          "label": "Bước tự động"
+        },
+        "security": {
+          "label": "Cổng kiểm"
+        },
+        "database": {
+          "label": "Nơi lưu"
+        },
+        "cloud": {
+          "label": "Chạy thử"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "pause",
+      "type": "security",
+      "label": "Công tắc",
+      "sublabel": "dừng cả nhà máy",
+      "pos": [
+        40,
+        100
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "Danh mục skill",
+      "sublabel": "dựng trước mỗi lượt",
+      "pos": [
+        330,
+        100
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "external",
+      "label": "Nguồn vào",
+      "sublabel": "video · Audit · tài liệu",
+      "pos": [
+        40,
+        260
+      ]
+    },
+    {
+      "id": "select",
+      "type": "backend",
+      "label": "Lọc",
+      "sublabel": "giấy phép · trùng lặp",
+      "pos": [
+        330,
+        260
+      ]
+    },
+    {
+      "id": "draft",
+      "type": "backend",
+      "label": "Viết skill",
+      "sublabel": "AI viết, script kiểm",
+      "pos": [
+        640,
+        260
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "external",
+      "label": "Gemini API",
+      "sublabel": "hai model khác nhau",
+      "pos": [
+        940,
+        260
+      ]
+    },
+    {
+      "id": "evolve",
+      "type": "cloud",
+      "label": "Cải tiến skill cũ",
+      "sublabel": "chạy thử, chưa phát hành",
+      "pos": [
+        40,
+        420
+      ]
+    },
+    {
+      "id": "sandbox",
+      "type": "security",
+      "label": "Chạy thử",
+      "sublabel": "tool giả · ca mẫu",
+      "pos": [
+        330,
+        420
+      ]
+    },
+    {
+      "id": "review",
+      "type": "security",
+      "label": "Duyệt",
+      "sublabel": "script rồi AI khác",
+      "pos": [
+        640,
+        420
+      ]
+    },
+    {
+      "id": "publish",
+      "type": "backend",
+      "label": "Phát hành",
+      "sublabel": "commit và tag",
+      "pos": [
+        330,
+        580
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "Lịch sử",
+      "sublabel": "sổ chi · kết quả từng lượt",
+      "pos": [
+        940,
+        580
+      ]
+    },
+    {
+      "id": "revert",
+      "type": "backend",
+      "label": "Gỡ, khôi phục",
+      "sublabel": "người bấm chạy",
+      "pos": [
+        40,
+        740
+      ]
+    },
+    {
+      "id": "repos",
+      "type": "database",
+      "label": "Repo phòng ban",
+      "sublabel": "GitHub công ty",
+      "pos": [
+        330,
+        740
+      ]
+    },
+    {
+      "id": "staff",
+      "type": "external",
+      "label": "Nhân viên",
+      "sublabel": "dùng trong Gemini web",
+      "pos": [
+        640,
+        740
+      ],
+      "icon": "person"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Harness Cloud",
+      "wraps": [
+        "catalog",
+        "select",
+        "draft",
+        "sandbox",
+        "review",
+        "publish"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "pause",
+      "to": "catalog",
+      "label": "cho chạy"
+    },
+    {
+      "from": "catalog",
+      "to": "select",
+      "label": "so trùng"
+    },
+    {
+      "from": "sources",
+      "to": "select",
+      "label": "ứng viên",
+      "variant": "emphasis"
+    },
+    {
+      "from": "select",
+      "to": "draft",
+      "label": "đạt"
+    },
+    {
+      "from": "draft",
+      "to": "gemini",
+      "label": "gọi model"
+    },
+    {
+      "from": "draft",
+      "to": "review",
+      "label": "bản nháp"
+    },
+    {
+      "from": "review",
+      "to": "sandbox",
+      "label": "đạt"
+    },
+    {
+      "from": "sandbox",
+      "to": "publish",
+      "label": "đạt",
+      "variant": "emphasis"
+    },
+    {
+      "from": "publish",
+      "to": "state",
+      "label": "ghi sổ"
+    },
+    {
+      "from": "publish",
+      "to": "repos",
+      "label": "skill, tag",
+      "variant": "emphasis"
+    },
+    {
+      "from": "revert",
+      "to": "repos",
+      "label": "bản trước"
+    },
+    {
+      "from": "repos",
+      "to": "staff",
+      "label": "đưa vào",
+      "variant": "dashed"
+    },
+    {
+      "from": "evolve",
+      "to": "select",
+      "label": "bản mới",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Nguyên tắc",
+      "items": [
+        "Việc script làm được thì không giao AI",
+        "Model duyệt khác model viết",
+        "Rớt cổng nào thì dừng ở đó, không hỏi người"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Đã có",
+      "items": [
+        "10/12: phát hành 24 lượt skill lên 3 repo",
+        "IT 15, Ecom 5, Production 4",
+        "Mọi bước chạy trên Harness Cloud, không dùng Mac"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Giới hạn",
+      "items": [
+        "Trần chi Gemini 250.000 đồng một tháng, đặt ở phía Google",
+        "Có trần số skill phát hành mỗi ngày",
+        "Công tắc dừng toàn bộ"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Chưa xong",
+      "items": [
+        "Đưa skill vào Gemini web: đang hoãn",
+        "Cải tiến skill cũ: mới chạy thử",
+        "Lượt thử sáng 11/12 dừng vì hết tiền trả trước"
+      ]
+    }
+  ]
+}
