@@ -30,8 +30,9 @@ Also refuse a skill when:
    words. Sharing a topic or a tool is not enough: refuse only when an agent that has the installed skill would gain no
    new task, check or result. Start the reason with "duplicate-function: " and that skill's name.
 10. It is vague: it does not say when to use it, or gives no concrete steps, checks or expected result to follow.
-11. It holds customer or shop names, prices, fees, contract or SLA terms, account ids, phone numbers, emails, internal
+11. It holds customer or shop names, prices, fees, terms agreed with a customer or supplier, account ids, phone numbers, emails, internal
     links or other personal data copied from a company document, or asks the person to paste such data into a chat.
+    The department's own working rules are allowed: its deadlines, thresholds, codes, lanes, statuses and roles.
 
 If you are not sure about any point, answer "uncertain: yes". An uncertain skill is refused.
 
