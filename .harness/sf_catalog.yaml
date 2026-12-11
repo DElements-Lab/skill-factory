@@ -8,8 +8,9 @@
 #    repos with validate: true (one that fails ends the run red, after the write), bin/catalog.mjs, and in mode write the
 #    state branch pushed.
 # Inputs: mode dry (default: nothing pushed, the catalog is in the log) or write; cards model (default) or none.
-# The trigger trg_sf_catalog runs mode write an hour before sf_nightly.
-# Secrets: sf_app_read_key, sf_app_publish_key (write: skill-factory's state branch only), sf_model_key_gemini.
+# After the build, bin/gemini-sync.mjs rewrites the Drive file behind each department's Gemini skill (config/gemini.json).
+# The trigger trg_sf_catalog runs mode write an hour before sf_nightly and again after it, so new skills reach Gemini the same night.
+# Secrets: sf_app_read_key, sf_app_publish_key (write: skill-factory's state branch only), sf_model_key_gemini, sf_drive_sa.
 pipeline:
   name: sf_catalog
   identifier: sf_catalog
@@ -80,6 +81,7 @@ pipeline:
                       SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
                       SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
+                      SF_DRIVE_SA: <+secrets.getValue("sf_drive_sa")>
                       NODE_OPTIONS: --use-env-proxy
                     command: bash bin/cloud-catalog.sh
                   # 12 partial clones and about 6 model turns of up to 300 s on the first run; later runs card new blobs only.
