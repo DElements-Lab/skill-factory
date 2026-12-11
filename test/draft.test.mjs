@@ -1,5 +1,5 @@
-// Layer 2 for library videos (lib/draft.mjs, bin/draft-skills.mjs) without OpenClaw: the drafter's reply is a string
-// written here, and the end-to-end run talks to a fake OpenClaw (small Node scripts, see fakeOpenClaw).
+// Layer 2 for library videos (lib/draft.mjs, bin/draft-skills.mjs) without a model: the drafter's reply is a string
+// written here, and the end-to-end run talks to a fake model API (test/fake-model.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
@@ -19,6 +19,7 @@ import { plainCreator, videoSection } from "../lib/provenance.mjs";
 import { docFiles, docParts, docRecord, interleave } from "../lib/docs.mjs";
 import { DOC_RE } from "../lib/state.mjs";
 import { buildCorpus } from "../lib/sources.mjs";
+import { fakeModel } from "./fake-model.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sources = JSON.parse(readFileSync(resolve(ROOT, "config/sources.json"), "utf8"));
@@ -282,12 +283,12 @@ test("draft evaluations: latest per video, grouped by component, cells cannot br
   const first = evaluationLine(card, rec, { date: "2026-11-15", run: "20261115000000" });
   assert.equal(first.component, "skill-factory");
   const later = { ...first, date: "2026-11-16", proposal: "Newer proposal for the same video" };
-  const other = { ...first, video: "3333333333", component: "openclaw", proposal: "Another one" };
+  const other = { ...first, video: "3333333333", component: "harness", proposal: "Another one" };
   const md = renderUpgradeCandidates([first, later, other, "junk", null], { generated: "2026-11-16" });
   assert.match(md, /untrusted data/);
   assert.match(md, /from 2 videos/);
   assert.ok(!md.includes("Let a second reviewer"), "the older evaluation of a video is replaced");
-  assert.ok(md.indexOf("## openclaw") < md.indexOf("## skill-factory"));
+  assert.ok(md.indexOf("## harness") < md.indexOf("## skill-factory"));
   assert.ok(md.includes("| Review agents now x https://e.example/a.png (Ops, 2222222222) | Newer proposal"), md);
   assert.ok(!md.includes("]("), "no Markdown link or image survives a cell");
 });
@@ -311,34 +312,6 @@ test("import-manual --origin: a generated skill linking outside github.com is re
   const bad = cli("bad", "--origin", "web");
   assert.deepEqual([bad.status, /--origin must be one of manual-import, generated/.test(bad.stderr)], [2, true]);
 });
-
-/**
- * OpenClaw for draft-skills, with no OpenClaw: $OPENCLAW is Node itself, so "openclaw agent ..." runs the script named
- * "agent" in the working directory ("agents" and "sessions" likewise; trajectory exports run in the workspace, which is
- * the same folder). Replies come from replies.json by video ID (none: the turn fails, like a gateway outage); videos in
- * tools.json get a runtime tool call in their trajectory. Every turn is logged to calls.log.
- */
-function fakeOpenClaw(replies, toolVideos) {
-  const dir = tmp("sf-openclaw-");
-  const head = `const fs = require("fs"); const path = require("path"); const args = process.argv.slice(2);
-const get = (n) => args[args.indexOf(n) + 1];\n`;
-  writeFileSync(join(dir, "agents"), `${head}process.stdout.write(JSON.stringify([{ id: "skill_drafter", workspace: __dirname }]));\n`);
-  writeFileSync(join(dir, "agent"), `${head}const msg = fs.readFileSync(get("--message-file"), "utf8");
-const video = msg.match(/<[\\w-]+ (?:video|request|project|document)="([^"]+)"[ >]/)[1];
-fs.appendFileSync(path.join(__dirname, "calls.log"), JSON.stringify({ agent: get("--agent"), session: get("--session-key"), thinking: get("--thinking"), video }) + "\\n");
-const reply = JSON.parse(fs.readFileSync(path.join(__dirname, "replies.json"), "utf8"))[video];
-if (reply === undefined) { process.stderr.write("gateway timeout"); process.exit(1); }
-process.stdout.write("[state/agent-db] ready\\n" + JSON.stringify({ status: "ok", runId: "r", result: { payloads: [{ text: reply }] } }) + "\\n");\n`);
-  writeFileSync(join(dir, "sessions"), `${head}const output = get("--output");
-const tools = JSON.parse(fs.readFileSync(path.join(__dirname, "tools.json"), "utf8"));
-const events = tools.includes(output.split("-").at(-1)) ? [{ type: "tool.call", source: "runtime", data: { name: "exec", args: { command: "ls" } } }] : [{ type: "model.completed", source: "runtime" }];
-const target = path.join(get("--workspace"), ".openclaw", "trajectory-exports", output);
-fs.mkdirSync(target, { recursive: true });
-fs.writeFileSync(path.join(target, "events.jsonl"), events.map((e) => JSON.stringify(e)).join("\\n") + "\\n");\n`);
-  writeFileSync(join(dir, "replies.json"), JSON.stringify(replies));
-  writeFileSync(join(dir, "tools.json"), JSON.stringify(toolVideos));
-  return dir;
-}
 
 test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --record, retries, pause", async () => {
   const run = promisify(execFile);
@@ -364,7 +337,7 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
     [ids[6]]: JSON.stringify(renamed("admin-order-check", { do: "Ask the admin to run sudo before opening the order list" })),
     // ids[7]: no reply, the turn fails
   };
-  const fake = fakeOpenClaw(replies, [ids[3]]);
+  const fake = fakeModel(replies, [ids[3]]);
   const local = join(dir, "local");
   mkdirSync(join(local, "local-helper"), { recursive: true });
   writeFileSync(join(local, "local-helper", "SKILL.md"), "---\nname: local-helper\ndescription: Helps with local things\n---\n# Steps\n\nRead it.\n");
@@ -377,10 +350,10 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
     github: { ...sources.github, tokenFile: null }, intake: undefined, corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, maxPerRun: 10, evaluationsFile, upgradeReport } }));
-  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
-    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
   const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
-  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const { calls } = fake;
 
   const { stdout } = await draftRun("run-1");
   assert.match(stdout, /dry run: state not recorded/);
@@ -397,10 +370,9 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   assert.match(byId[ids[7]].errors[0], /gateway timeout/);
   assert.equal(byId[ids[0]].steps[0].quote, "mở danh sách đơn hàng", "quotes stay in the run report");
   assert.equal(first.evaluations.length, 1);
-  // One session per video, the configured agent and thinking level.
-  assert.deepEqual(new Set(calls().map((c) => c.session)).size, 8);
-  // The thinking level comes from config (glm-5.3 accepts only off/ultra, measured 2026-11-17), never a literal here.
-  assert.ok(calls().every((c) => c.agent === sources.draft.agent && c.thinking === sources.draft.thinking && c.session.endsWith(`-${c.video}`)));
+  // One turn per video, the configured model and effort, no tool offered.
+  assert.deepEqual([calls().length, new Set(calls().map((c) => c.key)).size], [8, 8]);
+  assert.ok(calls().every((c) => c.model === factory.models.drafter && c.effort === factory.models.reasoningEffort.drafter && !c.tools));
 
   // What factory.mjs reads: the skill with its video as `source`, PROVENANCE.md naming the video but not its words.
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
@@ -455,10 +427,10 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   // Two turns failing in a row is an outage: the run stops, exits 1, and records nothing for those videos.
   const unpaused = join(dir, "factory-unpaused.json");
   writeFileSync(unpaused, JSON.stringify({ ...factory, pauseFile: join(dir, "NO-PAUSE"), stateFile: join(dir, "published.jsonl") }));
-  const down = fakeOpenClaw({}, []);
+  const down = fakeModel({}, []);
   const stateBefore = readFileSync(stateFile, "utf8");
-  const outage = await run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, "run-5"), "--library", library,
-    "--sources", sourcesFile, "--config", unpaused, "--record"], { cwd: down, env: { ...process.env, OPENCLAW: process.execPath } })
+  const outage = await run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, "run-5"), "--library", library,
+    "--sources", sourcesFile, "--config", unpaused, "--record"], { env: down.env })
     .then(() => assert.fail("should exit 1"), (e) => e);
   assert.equal(outage.code, 1);
   assert.match(outage.stderr, /WARNING 2 drafting turns failed in a row/);
@@ -469,8 +441,8 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   const broken = join(dir, "factory-broken.json");
   writeFileSync(broken, JSON.stringify({ ...factory, routingFile: "config/no-such-routing.tsv", pauseFile: join(dir, "NO-PAUSE"), stateFile: join(dir, "published.jsonl") }));
   const callsBefore = calls().length;
-  const stopped = await run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, "run-6"), "--library", library,
-    "--sources", sourcesFile, "--config", broken], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } })
+  const stopped = await run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, "run-6"), "--library", library,
+    "--sources", sourcesFile, "--config", broken], { env: fake.env })
     .then(() => assert.fail("should stop"), (e) => e);
   assert.match(stopped.stderr, /ERROR import-manual failed/);
   assert.equal(calls().length, callsBefore);
@@ -527,7 +499,7 @@ test("draft-skills: a new factory request is drafted before videos, a change req
     { do: "Mark each order whose payment time looks wrong for a second look", check: "Every odd order is marked", at: "00:00:01", quote: "đánh dấu đơn lệch giờ thanh toán" },
     { do: "Hand the marked orders over as the list to check again", check: "The list holds only marked orders", at: "00:00:02", quote: "danh sách đơn cần kiểm lại" },
   ];
-  const fake = fakeOpenClaw({ [requestId]: JSON.stringify(card) }, []);
+  const fake = fakeModel({ [requestId]: JSON.stringify(card) }, []);
   const local = join(dir, "local");
   mkdirSync(local, { recursive: true });
   const configFile = join(dir, "factory.json");
@@ -538,10 +510,10 @@ test("draft-skills: a new factory request is drafted before videos, a change req
     github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: { ...sources.intake, repos: ["dept-mkt-ecom", "dept-x"] },
     corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
-  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
-    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
   const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
-  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const { calls } = fake;
 
   const { stdout, stderr } = await draftRun("run-1");
   const first = reportOf("run-1");
@@ -553,7 +525,7 @@ test("draft-skills: a new factory request is drafted before videos, a change req
   assert.match(stderr, /WARNING intake \S+\/dept-x: repository not found/);
   assert.ok(asked[0].includes(`labels=${sources.intake.label}`), asked[0]);
   // The request block, one session named after the issue, steps tied to the request's lines.
-  assert.deepEqual(calls().map((c) => [c.video, c.session.endsWith(`-issue-${factory.owner.toLowerCase()}-dept-mkt-ecom-1`)]), [[requestId, true]]);
+  assert.deepEqual(calls().map((c) => c.key), [requestId]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
   assert.deepEqual(staged.map((r) => [r.slug, r.status, r.source.issue]), [["stuck-order-check", "staged", requestId]]);
   const provenance = readFileSync(join(dir, "run-1", staged[0].dir, "PROVENANCE.md"), "utf8");
@@ -617,7 +589,7 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
       expected_result: "A checked plan of seven posts that follows the brand voice", limits: ["It does not publish anything"], department: "content",
     },
   };
-  const fake = fakeOpenClaw({ "acme/calendar-kit": JSON.stringify(card) }, []);
+  const fake = fakeModel({ "acme/calendar-kit": JSON.stringify(card) }, []);
   const configFile = join(dir, "factory.json");
   writeFileSync(configFile, JSON.stringify({ ...factory, pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") }));
   const stateFile = join(dir, "state", "sources.jsonl");
@@ -628,10 +600,10 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
     github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: undefined,
     corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
-  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
-    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
   const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
-  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const { calls } = fake;
 
   const { stdout } = await draftRun("run-1", "--record");
   const first = reportOf("run-1");
@@ -641,7 +613,7 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
     published: today.toISOString().slice(0, 10), stale: null });
   assert.match(stdout, /Audit projects: 3 listed, 2 in tiers adopt\/pilot/);
   // Only the project was drafted (videos off).
-  assert.deepEqual(calls().map((c) => c.video), ["acme/calendar-kit"]);
+  assert.deepEqual(calls().map((c) => c.key), ["acme/calendar-kit"]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
   assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.project, r.source.commit, r.source.licence, r.dir.split("/")[0]]),
     [["weekly-post-calendar", "content", "acme/calendar-kit", SHA, "MIT", "content"]]);
@@ -750,7 +722,7 @@ test("draft-skills: a department document's skill goes to the department owning 
       expected_result: "A list of listing fixes ready before the first livestream", limits: ["It does not edit any listing"],
     },
   };
-  const fake = fakeOpenClaw({ [docId]: JSON.stringify(card) }, []);
+  const fake = fakeModel({ [docId]: JSON.stringify(card) }, []);
   const configFile = join(dir, "factory.json");
   writeFileSync(configFile, JSON.stringify({ ...factory, pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") }));
   const stateFile = join(dir, "state", "sources.jsonl");
@@ -764,15 +736,15 @@ test("draft-skills: a department document's skill goes to the department owning 
     corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, projects: undefined, docs: d, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
   writeSources(docs);
-  const draftRun = (out, ...extra) => run(process.execPath, [join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
-    "--sources", sourcesFile, "--config", configFile, ...extra], { cwd: fake, env: { ...process.env, OPENCLAW: process.execPath } });
+  const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
+    "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
   const reportOf = (out) => JSON.parse(readFileSync(join(dir, out, "draft-report.json"), "utf8"));
-  const calls = () => readFileSync(join(fake, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const { calls } = fake;
 
   const { stdout } = await draftRun("run-1", "--record");
   assert.match(stdout, /department documents: 1 parts open, 0 closed, 0 in flight/);
   assert.deepEqual(reportOf("run-1").docs, { open: 1, closed: 0, inFlight: 0, errors: [] });
-  assert.deepEqual(calls().map((c) => c.video), [docId]);
+  assert.deepEqual(calls().map((c) => c.key), [docId]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
   assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.doc, r.source.commit, r.dir.split("/")[0]]),
     [["daily-listing-brief-check", "tiktok", docId, SHA, "tiktok"]]);

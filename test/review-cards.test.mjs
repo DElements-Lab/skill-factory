@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 import { buildReviewPrompt, parseFunction, parseReview } from "../lib/review.mjs";
 import { checkCard, loadVocab, skillCard } from "../lib/graph.mjs";
 import { gitBlobSha } from "../lib/upstream.mjs";
+import { fakeModel } from "./fake-model.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const vocab = loadVocab();
+const factoryModels = JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")).models;
 const targets = ["it", "tiktok", "shopee", "content", "common"];
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const template = readFileSync(join(ROOT, "prompts/reviewer.md"), "utf8");
@@ -93,8 +95,6 @@ test("skill card: repo, issue or video source, licence files, version from the b
     [[], { origin: "repo", repo: "adobe/leonardo", commit: "b".repeat(40) }, "Apache-2.0"]);
 });
 
-// The OpenClaw binary is node itself: `node agent --agent ...` runs the file "agent" in the working directory, which answers
-// each review turn from a file. execFile cannot start a script directly on Windows, so no shebang file.
 test("factory: a duplicate refuses with duplicate-function, cards and merge pairs go into the report", () => {
   const dir = tmp("sf-k2-");
   const staged = join(dir, "staged");
@@ -116,18 +116,10 @@ test("factory: a duplicate refuses with duplicate-function, cards and merge pair
     "order-note": "VERDICT order-note | fail | uncertain: no | target: content | vague\n"
       + "CARD order-note | intent: Note orders | steps: create order\nNEAR order-note | complement | page-speed",
   };
-  writeFileSync(join(dir, "replies.json"), JSON.stringify(replies));
-  writeFileSync(join(dir, "agent"), `const { readFileSync, appendFileSync } = require("node:fs");
-const args = process.argv.slice(2);
-const prompt = readFileSync(args[args.indexOf("--message-file") + 1], "utf8");
-appendFileSync(${JSON.stringify(join(dir, "prompts.txt"))}, prompt);
-const name = prompt.match(/<skill-[0-9a-f]+ name="([^"]+)"/)[1];
-const text = JSON.parse(readFileSync(${JSON.stringify(join(dir, "replies.json"))}, "utf8"))[name];
-console.log(JSON.stringify({ status: "ok", runId: "r", result: { payloads: [{ text }] } }));
-`);
-  const run = spawnSync(process.execPath, [join(ROOT, "bin/factory.mjs"), staged], { cwd: dir, encoding: "utf8", env: { ...process.env, OPENCLAW: process.execPath } });
+  const fake = fakeModel(replies);
+  const run = spawnSync(process.execPath, [...fake.args, join(ROOT, "bin/factory.mjs"), staged], { cwd: dir, encoding: "utf8", env: fake.env });
   assert.equal(run.status, 0, run.stderr);
-  const prompts = readFileSync(join(dir, "prompts.txt"), "utf8");
+  const prompts = fake.calls().map((c) => c.prompt).join("\n");
   assert.match(prompts, /-neighbours for="seo-site-check">\n- seo-audit \(/);
   assert.match(prompts, /\n- verbs: create, edit, /);
   const report = JSON.parse(readFileSync(join(staged, readdirSync(staged).find((f) => f.startsWith("factory-report-"))), "utf8"));
@@ -135,7 +127,7 @@ console.log(JSON.stringify({ status: "ok", runId: "r", result: { payloads: [{ te
   assert.equal(byName["seo-site-check"].status, "refused-by-reviewer");
   assert.equal(byName["seo-site-check"].review.reasons[0], "duplicate-function: seo-audit");
   assert.deepEqual(report.cards.map((c) => [c.slug, c.status, c.steps.join(","), c.extraction.model]),
-    [["seo-site-check", "refused", "read site,check site", "openclaw:skill_reviewer"], ["order-note", "refused", "create order", "openclaw:skill_reviewer"]]);
+    [["seo-site-check", "refused", "read site,check site", factoryModels.reviewer], ["order-note", "refused", "create order", factoryModels.reviewer]]);
   for (const c of report.cards) assert.deepEqual(checkCard(c, vocab), []);
   assert.deepEqual(report.merge, [], "a refused skill is no merge candidate");
   assert.match(readFileSync(join(staged, "content/skills/auto/seo-site-check/PROVENANCE.md"), "utf8"), /- Function: duplicate `seo-audit`/);

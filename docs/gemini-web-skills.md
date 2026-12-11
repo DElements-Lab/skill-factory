@@ -178,7 +178,7 @@ Chi tiết:
   độ dài `description`.
   Khoá frontmatter thêm (`version`, `author` trong `allowedMetadataKeys`): Gemini bỏ qua hay báo lỗi thì ĐOÁN (H4). Với
   P1, frontmatter từng skill chỉ nằm trong file thư viện, không upload, nên không vướng.
-- **Chữ dành riêng cho Claude hay OpenClaw là vô nghĩa trong Gemini**: `allowed-tools`, `$1`/`$ARGUMENTS`, "chạy Bash",
+- **Chữ dành riêng cho agent dòng lệnh là vô nghĩa trong Gemini**: `allowed-tools`, `$1`/`$ARGUMENTS`, "chạy Bash",
   "đọc file trong thư mục skill", agent `main`, `exec`. Lớp 4 (reviewer) thêm một tiêu chí cho làn Gemini. Render từ chối
   skill còn các chữ này và ghi lý do vào report.
 - **Script, `programs/`**: ngoài phạm vi (user chỉ lấy skill chữ). Để biết: skill upload được nhận `.py`, `.sh`,
@@ -187,10 +187,10 @@ Chi tiết:
 - **Độ dài**: Gemini đọc file thư viện mỗi lần dùng skill. Ước (ĐOÁN): 50 skill × 3 KB ≈ 150 KB. Ngưỡng tách thư viện
   đặt sau khi đo H3.
 
-## 6. Chạy thử (S6, lớp 5) theo Gemini thay cho Claude/OpenClaw
+## 6. Chạy thử (S6, lớp 5) theo Gemini thay cho agent dòng lệnh
 
 - Hiện nay (BIẾT, docs/workflow.md §2.1 S6): `skill_sandbox` chạy Hydrogen với tool giả `read`/`exec`, chấm bằng
-  `judgeTrajectory`. Ca thử này mô phỏng agent OpenClaw, không mô phỏng Gemini web.
+  `judgeTrajectory`. Ca thử này mô phỏng agent dòng lệnh, không mô phỏng Gemini web.
 - Bộ chọn chế độ của Gemini web ghi "4 Hydrogen" (mặc định), "4 Neon", "4 Carbon" (BIẾT, đo trên giao diện 10/12/2026).
   Nhà máy đang gọi `gemini-4-hydrogen` và `gemini-4-neon` qua API (BIẾT, `config/factory.json`). Model trong app và model
   của API là một: ĐOÁN, vì app còn thêm prompt hệ thống và tool riêng.
