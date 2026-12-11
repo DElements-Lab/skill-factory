@@ -25,7 +25,7 @@ Mọi dây đi qua cùng một khung 9 bước:
 
 | # | Bước | Dây S (skill: chỉ `SKILL.md`) | Dây T (tool: có mã chạy được) | Dây C (code, sau này) |
 |---|---|---|---|---|
-| 1 | Nguồn vào | Thư viện video (Drive), repo GitHub (`repoSources`, Audit), issue `factory`, tiến hoá | Repo Audit `adopt` không đứng một mình, issue "tool", thư mục `tools/auto-<tên>/` | Issue hoặc yêu cầu sửa app (chờ chốt) |
+| 1 | Nguồn vào | Thư viện video (Drive), danh sách `sources` (trang Audit trên Vercel, file knowledge trên Drive, tài liệu phòng ban; `docs/sources.md`), issue `factory`, tiến hoá | Repo Audit `adopt` không đứng một mình, issue "tool", thư mục `tools/auto-<tên>/` | Issue hoặc yêu cầu sửa app (chờ chốt) |
 | 2 | Lọc | Lớp 1 (link, giấy phép, repo bị từ chối), 1b (trùng mặt chữ), 1c (trùng cấu trúc) | Lớp 1 giấy phép, 1c (CodeGraph + cấu trúc) | Chưa thiết kế |
 | 3 | Tạo | Lớp 2 drafter (video, issue) hoặc lấy nguyên bản (repo) | Chép từ nguồn hoặc người viết; `TOOL.json` | Agent viết code (chờ chốt) |
 | 4 | Duyệt | Lớp 3 script + validator; lớp 4 reviewer (model) | Lớp 3 sha256/kích thước/không nhị phân; lớp 4 reviewer đọc code | PR + review |
@@ -66,9 +66,11 @@ trần · số đo ghi lại.
 - **Vào → ra:**
   - Thư viện video Facebook đã lưu trên Drive (bản ghi + transcript), chia `repo` / `long` / `short`
     (BIẾT, `lib/drive.mjs`, README). `repo` → lọc (S2); `long` → tạo (S3).
-  - `repoSources`: ba loại file trong thư mục IT Knowledge (research master, source master, analysis delta)
-    (BIẾT, `config/sources.json`).
-  - Audit: `data/audit.json` của repo private `github-skill-audit`, đọc bằng App đọc; cột `tier` cho điểm
+  - Danh sách `sources` (BIẾT, `config/sources.json`, `lib/adapters/`, cách thêm nguồn: `docs/sources.md`): mỗi nguồn một mục có
+    kiểu, địa chỉ, lịch, luật phòng ban. Đang có: trang Audit trên Vercel (`vercel-audit`), file knowledge trên Drive
+    (`drive-knowledge`), tài liệu trong repo phòng ban (`github-docs`). Log in số ứng viên theo từng nguồn.
+  - `repoSources` (dây chép SKILL.md của `select-skills`, đang tắt: `candidatesPerRun` 0) để trống. Khi có mục vai trò
+    `priority` thì cột `tier` của Audit cho điểm
     `adopt` 4 · `pilot` 3 · `watch` 2 · `unknown` 1 · `reject` 0; repo từ `adopt` (`candidateAt` 4) thành ứng viên
     (BIẾT, `lib/audit.mjs`, `select.priority`; user chốt 09/12).
   - Issue có nhãn `factory` trên `dept-mkt-ecom`, `dept-mkt-social` (BIẾT, `lib/issues.mjs`, `intake`). Plan §12
@@ -353,8 +355,8 @@ pipeline). Nguồn JSON nằm cạnh. Chữ của khung xem (Export, Legend…) 
 flowchart LR
   subgraph SRC["1 Nguồn vào"]
     V["Thư viện video<br/>(Drive)"]
-    R["repoSources<br/>(IT Knowledge)"]
-    A["Audit<br/>github-skill-audit"]
+    R["File knowledge<br/>(Drive công ty)"]
+    A["Trang Audit<br/>(Vercel)"]
     I["Issue nhãn factory<br/>(chờ bật)"]
   end
   subgraph CLOUD["Harness Cloud · skill_factory"]
@@ -393,8 +395,8 @@ flowchart TD
   S0{"sf_pause?"} -- "true" --> X(["dừng, xanh"])
   S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator kit/v*, fetch state"]
   PR --> G["graph: bộ trích cấu trúc<br/>node có blob đổi"]
-  G --> SEL["select: Audit, repoSources, video repo<br/>lớp 1, 1b, 1c"]
-  SEL --> DR["draft: video long, issue<br/>drafter Hydrogen"]
+  G --> SEL["select: video repo (đang tắt)<br/>lớp 1, 1b, 1c"]
+  SEL --> DR["draft: issue, danh sách sources,<br/>video long · drafter Hydrogen"]
   DR --> FA["factory: lớp 3, 4 Neon, 5 Hydrogen, 6<br/>mode=publish mới commit + tag"]
   FA --> STATE["state: đẩy JSON lines + graph/<br/>(chạy cả khi step trước lỗi)"]
 ```

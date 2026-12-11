@@ -92,12 +92,14 @@ export function runWarnings(files) {
       if (missing) out.push(`library not used: ${String(missing).slice(0, 200)}`);
     } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
   }
-  // The Audit (R4, 10/12): not readable, or older than draft.projects.maxAgeDays, is said on the run.
+  // A source of the list (lib/adapters/) not read, or with something to say (an Audit older than its maxAgeDays, R4).
   for (const f of files.filter((p) => p.endsWith("draft-report.json"))) {
     try {
-      const p = JSON.parse(readFileSync(f, "utf8"))?.projects;
-      if (p?.error) out.push(`Audit not used: ${String(p.error).slice(0, 200)}`);
-      if (p?.stale) out.push(String(p.stale).slice(0, 200));
+      for (const s of JSON.parse(readFileSync(f, "utf8"))?.sources ?? []) {
+        if (s.error) out.push(`source ${s.id} not read: ${String(s.error).slice(0, 200)}`);
+        // A folder of a hundred files may warn a hundred times; the run's own log has them all.
+        out.push(...(s.warnings ?? []).slice(0, 3).map((w) => String(w).slice(0, 200)));
+      }
     } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
   }
   return out;
@@ -136,12 +138,9 @@ function main(argv) {
     // After the canary the run widens (R3, 10/12): nightly.afterCanary overrides the canary's source settings.
     const stage = d.canary === false && nightly.afterCanary ? { ...nightly, ...nightly.afterCanary } : nightly;
     const draft = { ...sources.draft, maxPerRun: stage.draftsPerRun, ...(stage.draftVideos === false ? { videos: false } : {}) };
-    // projectTries 0: no Audit projects this run (night of 10/12: IT is full, the other departments need videos).
-    if (stage.projectTries === 0) delete draft.projects;
-    else if (draft.projects && stage.projectTries) {
-      draft.projects = { ...draft.projects, maxTries: stage.projectTries,
-        ...(stage.projectCategories ? { categories: stage.projectCategories } : {}), ...(stage.projectDepartments ? { departments: stage.projectDepartments } : {}) };
-    }
+    // projectTries 0: no projects this run (night of 10/12: IT is full, the other departments need videos).
+    if (Number.isInteger(stage.projectTries)) draft.maxTries = { ...draft.maxTries, project: stage.projectTries };
+    if (stage.projectDepartments) draft.projectDepartments = stage.projectDepartments;
     const runSources = { ...sources, stateFile: st("sources.jsonl"),
       select: { ...sources.select, maxPerRun: stage.candidatesPerRun },
       draft,

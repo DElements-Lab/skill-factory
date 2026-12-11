@@ -22,9 +22,11 @@ import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSk
 import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { workspaceOf } from "../lib/agent.mjs";
-import { docFiles, docParts, docRecord, interleave } from "../lib/docs.mjs";
+import { interleave } from "../lib/docs.mjs";
+import { readSources, sourceLines } from "../lib/adapters/index.mjs";
+import { driveSession } from "../lib/drive.mjs";
 import { docSection, duplicateSection, issueSection, plainCreator, plainReason, projectSection, videoSection } from "../lib/provenance.mjs";
-import { auditProjects, projectRecord } from "../lib/projects.mjs";
+import { projectRecord } from "../lib/projects.mjs";
 import { loadRejected } from "../lib/checks.mjs";
 import { expandHome } from "../lib/publish.mjs";
 import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadSources, preflightImport,
@@ -36,10 +38,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Turns that fail one after the other are an outage (gateway, model), not the videos' fault: the run stops, and the
 // failures of that streak are not recorded, so the videos keep their error count.
 const OUTAGE_STREAK = 2;
-// Audit projects looked at per run (licence, rejected list, README), at most this many per drafting try, before giving
-// up on finding `projects.maxTries` that pass layer 1: each costs two or three GitHub reads, no AI.
+// Projects looked at per run (licence, rejected list, README), at most this many per drafting try, before giving
+// up on finding `maxTries.project` that pass layer 1: each costs two or three GitHub reads, no AI.
 const PROJECT_CHECKS_PER_TRY = 3;
-const DAY_MS = 86_400_000;
 const die = (msg, code = 1) => {
   console.error(`ERROR ${msg}`);
   process.exit(code);
@@ -65,7 +66,7 @@ try {
   if (!Object.keys(config.targets).every((t) => typeof config.departments?.[t] === "string")) throw new Error("config: departments needs a line for every target");
   sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
   draft = validateDraftConfig(sources.draft, { otherFiles: [sources.stateFile, config.stateFile] });
-  if (draft.projects?.departments?.some((d) => typeof config.departments[d] !== "string")) throw new Error("draft.projects.departments: not all department ids");
+  if (draft.projectDepartments?.some((d) => typeof config.departments[d] !== "string")) throw new Error("draft.projectDepartments: not all department ids");
 } catch (err) {
   die(message(err));
 }
@@ -97,86 +98,42 @@ try {
       { owner: config.owner, keys: known.keys });
   }
   const requests = (intake?.picked ?? []).map((x) => ({ record: issueRecord(x), retry: x.retry }));
-  // Then projects the Audit rates (R1/R5, 10/12): tried best first until one becomes a skill or `maxTries` turns are
-  // spent. An Audit that cannot be read is a warning: requests and videos go on.
-  let projects = null;
+  // Then the source list (`sources`, lib/adapters/): projects first, tried best first, then documents, until the room is
+  // used or `maxTries` turns are spent. Every source due today is read and counted; one that fails is a warning.
+  const token = () => (sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null);
   let gh = null;
-  if (draft.projects && !paused && limit > requests.length) {
-    projects = { counts: null, rows: [], checked: 0, error: null, published: null, stale: null };
-    try {
-      const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
-      gh = githubClient({ ...sources.github, token });
-      const { body } = await readGithubFile({ ...sources.github, token, maxBytes: sources.drive.maxBytes }, draft.projects.github, draft.projects.path, draft.projects.ref);
-      Object.assign(projects, auditProjects(body.toString("utf8"), { tiers: draft.projects.tiers, keys: known.keys }));
-      // A run for some departments only (night of 10/12): Audit categories near their work, and projects an earlier
-      // such run deferred (their skill was for a department that had enough) wait for a run without the restriction.
-      const cats = draft.projects.categories;
-      const deps = draft.projects.departments;
-      const before = projects.rows.length;
-      projects.rows = projects.rows.filter(({ slug, row }) => (!cats || cats.includes(row.category))
-        && !(deps && known.keys.get(projectKey(slug))?.last === "deferred"));
-      projects.skipped = before - projects.rows.length;
-      // R4: the Audit is meant to be rebuilt weekly; an old one is still used, and said (runs.jsonl, the digest).
-      const age = projects.published ? Math.floor((now - Date.parse(`${projects.published}T00:00:00Z`)) / DAY_MS) : null;
-      if (draft.projects.maxAgeDays && (age === null || age > draft.projects.maxAgeDays)) {
-        projects.stale = age === null ? "Audit has no readable published date" : `Audit is ${age} days old (published ${projects.published}), older than ${draft.projects.maxAgeDays}`;
-      }
-    } catch (err) {
-      projects.error = message(err);
-    }
-  }
+  let session = null;
+  const github = () => (gh ??= githubClient({ ...sources.github, token: token() }));
+  const { candidates: found, report: read } = paused ? { candidates: [], report: [] } : await readSources(sources.sources ?? [], {
+    keys: known.keys, now, departments: Object.keys(config.targets), targets: config.targets, github,
+    githubFile: async (slug, path, ref) => (await readGithubFile({ ...sources.github, token: token(), maxBytes: sources.drive.maxBytes }, slug, path, ref)).body,
+    drive: () => (session ??= driveSession({ ...sources.drive, keyFile: expandHome(sources.drive.keyFile) })),
+  });
+  for (const l of sourceLines(read)) console.log(l);
+  // A run for some departments only (night of 10/12): projects whose category is near none of them, and projects an
+  // earlier such run deferred (their skill was for a department that had enough), wait for a run without the restriction.
+  const deps = draft.projectDepartments;
+  const allProjects = found.filter((c) => c.kind === "project");
+  const projects = allProjects.filter((c) => !deps || (!c.deferred && c.departments.some((d) => deps.includes(d))));
+  let checked = 0;
+  // Departments in turn, and within one its sources in turn, so a run spreads over those that still need skills.
+  const docs = interleave(Object.values(Object.groupBy(found.filter((c) => c.kind === "doc"), (c) => c.record.target))
+    .map((list) => interleave(Object.values(Object.groupBy(list, (c) => c.source)))));
   const rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
   /** Layer 1 on one project and what the drafter reads: the Audit notes and the README at the default branch's head. */
   const projectInput = async (slug, row) => {
     if (rejected.has(slug)) return { refused: "on the rejected list" };
-    const info = await repoInfo(gh, slug);
+    const info = await repoInfo(github(), slug);
     if (!info.missing && [info.slug, ...(info.forkOf ?? [])].some((r) => rejected.has(r))) return { refused: "it or its parent is on the rejected list" };
     const gate = licenceGate(info, { licences: sources.licences, maxIdleDays: sources.maxIdleDays, now });
     if (gate) return { refused: gate };
-    const branch = await gh.api(`/repos/${info.fullName}/branches/${encodeURIComponent(info.defaultBranch)}`);
+    const branch = await github().api(`/repos/${info.fullName}/branches/${encodeURIComponent(info.defaultBranch)}`);
     const commit = branch?.commit?.sha;
     if (typeof commit !== "string") throw new Error("default branch not readable");
-    const readme = await gh.api(`/repos/${info.fullName}/readme?ref=${commit}`);
+    const readme = await github().api(`/repos/${info.fullName}/readme?ref=${commit}`);
     const text = readme?.content ? Buffer.from(readme.content, readme.encoding === "base64" ? "base64" : "utf8").toString("utf8") : "";
-    return { record: projectRecord({ slug, row, info, commit, readme: text.slice(0, draft.projects.maxReadmeChars) }) };
+    return { record: projectRecord({ slug, row, info, commit, readme: text.slice(0, draft.maxReadmeChars) }) };
   };
-  // Then the departments' own documents (10/12): each part a turn, its skill for the department owning the repo. A
-  // source whose target is not that repo's in factory.json is a config error; an unreadable repo is a warning.
-  let docs = null;
-  if (draft.docs && draft.docs.maxTries > 0 && !paused && limit > requests.length) {
-    docs = { parts: [], open: 0, closed: 0, inFlight: 0, errors: [] };
-    const token = sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null;
-    gh ??= githubClient({ ...sources.github, token });
-    const byTarget = new Map();
-    for (const s of draft.docs.sources) {
-      if (config.targets[s.target] !== s.repo) throw new Error(`docs: target ${s.target} does not publish to ${s.repo}`);
-      try {
-        const ref = draft.docs.ref ?? "main";
-        const branch = await gh.api(`/repos/${draft.docs.owner}/${s.repo}/branches/${encodeURIComponent(ref)}`);
-        const commit = branch?.commit?.sha;
-        if (typeof commit !== "string") throw new Error("branch not readable");
-        const tree = await gh.api(`/repos/${draft.docs.owner}/${s.repo}/git/trees/${commit}?recursive=1`);
-        for (const path of docFiles(tree?.tree ?? [], { paths: s.paths, minChars: draft.docs.minChars })) {
-          const { body } = await readGithubFile({ ...sources.github, token, maxBytes: sources.drive.maxBytes }, `${draft.docs.owner}/${s.repo}`, path, commit);
-          const parts = docParts(body.toString("utf8"), draft.docs);
-          parts.forEach((lines, i) => {
-            const record = docRecord({ owner: draft.docs.owner, repo: s.repo, path, n: i + 1, of: parts.length, commit, target: s.target, lines });
-            const st = known.keys.get(docKey(record.doc));
-            if (st?.closed) docs.closed++;
-            else if (st?.inFlight) docs.inFlight++;
-            else {
-              docs.open++;
-              if (!byTarget.has(s.target)) byTarget.set(s.target, []);
-              byTarget.get(s.target).push({ record, retry: Boolean(st?.lastSelected) });
-            }
-          });
-        }
-      } catch (err) {
-        docs.errors.push(`${s.repo}: ${message(err, 200)}`);
-      }
-    }
-    docs.parts = interleave([...byTarget.values()].map((g) => g.sort((a, b) => Number(b.retry) - Number(a.retry))));
-  }
   const { picked: videos, counts } = draft.videos === false ? { picked: [], counts: { open: 0, closed: 0, inFlight: 0, noTranscript: 0 } }
     : pickRecords(records, known.keys, { maxPerRun: Math.max(0, limit - requests.length) });
 
@@ -186,7 +143,7 @@ try {
   let outage = null;
   let runner = null;
   const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
-  if (requests.length || projects?.rows.length || docs?.parts.length || videos.length) {
+  if (requests.length || (limit > 0 && (projects.length || docs.length)) || videos.length) {
     // Before any AI turn, so a wrong token, corpus folder, import-manual config (routing, rules, rejected list) or agent
     // stops the run while nothing is spent or recorded.
     if (sources.corpus.targetRepos) loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "");
@@ -217,11 +174,11 @@ try {
     let going = true;
     for (const r of requests) if (!(going = await turnOf(r))) break;
     let projectSkills = 0;
-    if (going && projects?.rows.length) {
+    if (going && projects.length) {
       let tries = 0;
-      for (const { slug, row, retry } of projects.rows) {
-        if (projectSkills >= limit - requests.length || tries >= draft.projects.maxTries || projects.checked >= PROJECT_CHECKS_PER_TRY * draft.projects.maxTries) break;
-        projects.checked++;
+      for (const { slug, row, retry } of projects) {
+        if (projectSkills >= limit - requests.length || tries >= draft.maxTries.project || checked >= PROJECT_CHECKS_PER_TRY * draft.maxTries.project) break;
+        checked++;
         const stub = { videoId: null, issue: null, project: slug, title: slug, creator: "", language: "unknown", transcript: [] };
         const base = { key: projectKey(slug), retry, card: null, errors: [], tools: [], reply: "", cut: false };
         let input;
@@ -238,17 +195,17 @@ try {
         tries++;
         if (!(going = await turnOf({ record: input.record, retry }))) break;
         const last = results.at(-1);
-        if (last.status === DRAFTED && draft.projects.departments && !draft.projects.departments.includes(last.card.skill.department)) {
-          [last.status, last.reason] = ["deferred-department-full", `for ${last.card.skill.department}, not one of ${draft.projects.departments.join(", ")} this run`];
+        if (last.status === DRAFTED && deps && !deps.includes(last.card.skill.department)) {
+          [last.status, last.reason] = ["deferred-department-full", `for ${last.card.skill.department}, not one of ${deps.join(", ")} this run`];
         }
         if (last.status === DRAFTED) projectSkills++;
       }
     }
     let docSkills = 0;
-    if (going && docs?.parts.length) {
+    if (going && docs.length) {
       let tries = 0;
-      for (const d of docs.parts) {
-        if (projectSkills + docSkills >= limit - requests.length || tries >= draft.docs.maxTries) break;
+      for (const d of docs) {
+        if (projectSkills + docSkills >= limit - requests.length || tries >= draft.maxTries.doc) break;
         tries++;
         if (!(going = await turnOf(d))) break;
         if (results.at(-1).status === DRAFTED) docSkills++;
@@ -273,7 +230,7 @@ try {
       x.tableTarget = x.target ?? null;
       x.target = x.card.skill.department;
     }
-    // A document's skill goes to the department owning the document, whatever the routing table says.
+    // A document's skill goes to the department its source maps it to, whatever the routing table says.
     for (const x of drafted.filter((y) => y.record.doc && y.status === "staged")) {
       x.tableTarget = x.target ?? null;
       x.target = x.record.target;
@@ -331,9 +288,7 @@ try {
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
-    projects: projects && { counts: projects.counts, checked: projects.checked, error: projects.error, published: projects.published, stale: projects.stale,
-      ...(projects.skipped ? { skipped: projects.skipped } : {}) },
-    docs: docs && { open: docs.open, closed: docs.closed, inFlight: docs.inFlight, errors: docs.errors },
+    sources: read, projects: { checked, skipped: allProjects.length - projects.length },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
       tools: intake.tools.map((x) => ({ issue: x.issue, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
@@ -377,15 +332,7 @@ try {
     for (const r of intake.tools) console.log(`${"tool-request".padEnd(24)} ${r.issue}: left for sf_tool_ci (T1)`);
     for (const r of intake.skipped) console.log(`${"skipped-request".padEnd(24)} ${r.issue}: ${r.reason}`);
   }
-  if (docs) {
-    console.log(`department documents: ${docs.open} parts open, ${docs.closed} closed, ${docs.inFlight} in flight`);
-    for (const e of docs.errors) console.log(`WARNING document source not read: ${e}`);
-  }
-  if (projects) {
-    const c = projects.counts;
-    console.log(projects.error ? `WARNING Audit projects not used: ${projects.error}`
-      : `${projects.stale ? `WARNING ${projects.stale}\n` : ""}Audit projects: ${c.listed} listed, ${c.tier} in tiers ${draft.projects.tiers.join("/")}, ${c.closed} closed, ${c.inFlight} in flight; ${projects.skipped ? `${projects.skipped} outside this run's categories or deferred; ` : ""}${projects.checked} looked at`);
-  }
+  if (allProjects.length) console.log(`projects: ${projects.length} open for this run, ${allProjects.length - projects.length} for other departments or deferred, ${checked} looked at`);
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
   const badLines = state.unreadable + known.ignored;
   console.log(`${inFlight} selections on their way to the factory; daily room ${room}, run limit ${limit}; corpus ${corpus.length} existing skills`
