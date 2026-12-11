@@ -1,0 +1,41 @@
+# Export of Harness pipeline sf_net_diag (inline, never in git before), 2026-12-11, the day it was deleted.
+# Replaced by .harness/sf_probe.yaml, kind net. Not registered anywhere; kept to read, not to run.
+pipeline:
+  stages:
+    - name: diag
+      steps:
+        - name: probe_host
+          timeout: 5m
+          run:
+            shell: sh
+            script: |-
+              echo "== proxy env (names only) =="
+              awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
+              echo "== files naming a proxy =="
+              grep -lis proxy /etc/environment /etc/profile.d/* /etc/apt/apt.conf.d/* /etc/docker/daemon.json "$HOME/.docker/config.json" "$HOME/.curlrc" 2>/dev/null || true
+              echo "== git config keys =="
+              git config --show-origin --name-only --get-regexp 'proxy|^http\.' || true
+              echo "== http_code/connect_code exit: default path vs no proxy =="
+              for h in https://github.com https://api.github.com https://registry.npmjs.org https://www.google.com https://app.harness.io; do
+                a=$(curl -sI -o /dev/null -m 15 -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                b=$(curl -sI -o /dev/null -m 15 --noproxy '*' -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                echo "$h default=$a direct=$b"
+              done
+              r=$(GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/git/git.git HEAD 2>&1; echo "e$?")
+              echo "git ls-remote: $(printf '%s' "$r" | tail -n 1) has407=$(printf '%s' "$r" | grep -c 407)"
+        - name: probe_container
+          timeout: 5m
+          run:
+            container:
+              image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+              connector: dockerhub_anon_sf
+            shell: sh
+            script: |-
+              echo "== proxy env (names only) =="
+              awk 'BEGIN{for(k in ENVIRON) if (tolower(k) ~ /proxy/) print k, "userinfo=" (ENVIRON[k] ~ /@/ ? "yes" : "no")}'
+              git config --show-origin --name-only --get-regexp 'proxy|^http\.' || true
+              for h in https://github.com https://registry.npmjs.org https://app.harness.io; do
+                a=$(curl -sI -o /dev/null -m 15 -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                b=$(curl -sI -o /dev/null -m 15 --noproxy '*' -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
+                echo "$h default=$a direct=$b"
+              done
