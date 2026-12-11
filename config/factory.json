@@ -1,12 +1,14 @@
 {
   "owner": "DElements-Lab",
   "targets": {
-    "it": "skill-factory",
+    "it": "dept-it",
     "tiktok": "dept-mkt-ecom",
-    "shopee": "skill-factory",
+    "shopee": "dept-mkt-ecom",
     "content": "dept-mkt-social",
     "common": "skill-factory",
-    "manager": "skill-factory"
+    "manager": "skill-factory",
+    "hr": "dept-hr-admin",
+    "production": "dept-production"
   },
   "departments": {
     "it": "IT staff: backend and database engineering, payment gateways, security and incident response, infrastructure and DevOps, data work.",
@@ -14,9 +16,11 @@
     "shopee": "MKT Shopee staff: Shopee shop listings and product content, promotions and vouchers, buyer chat, shop performance reports.",
     "content": "MKT Content staff: content for all channels: video editing, design, copywriting, content calendars, SEO, marketing plans.",
     "common": "Work that two or more of the departments above do in the same way.",
-    "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning."
+    "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning.",
+    "hr": "HR and Admin staff: recruiting (job posts, screening, interviews), onboarding, contracts and HR records, payroll and leave, internal policies and announcements, office admin and purchasing.",
+    "production": "Production House staff: video production (scripts, shot lists, editing), graphic design for brand and campaigns, music and voice for videos, production schedules and client briefs."
   },
-  "groups": { "it": "it", "tiktok": "tiktok", "shopee": "shopee", "content": "social", "common": "common", "manager": "manager" },
+  "groups": { "it": "it", "tiktok": "tiktok", "shopee": "shopee", "content": "social", "common": "common", "manager": "manager", "hr": "hr", "production": "production" },
   "autoGroup": "auto",
   "tagPrefix": "skills/v",
   "tagPrefixByRepo": { "skill-factory": "auto/v" },
@@ -57,9 +61,10 @@
   "pauseFile": "~/.config/skill-factory/PAUSE",
   "stateFile": "~/.local/state/skill-factory/published.jsonl",
   "nightly": {
-    "_about": "sf_nightly on Harness Cloud (bin/nightly.mjs; docs/workflow.md §3-§5; user's choices Q2, Q3 of 10/12). prices: USD per 1M tokens, Standard tier, read 2026-12-10 (docs/agent-models.md), thinking billed as output; a model not listed is priced at the dearest one.",
-    "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 4, "draftsPerRun": 2, "maxNewPerRun": 6,
-    "canaryDays": 7, "canaryMax": 1, "redRunsToDry": 3,
+    "_about": "sf_nightly on Harness Cloud (bin/nightly.mjs; docs/workflow.md §3-§5; user's choices Q2, Q3 of 10/12). prices: USD per 1M tokens, Standard tier, read 2026-12-10 (docs/agent-models.md), thinking billed as output; a model not listed is priced at the dearest one. Canary (R5, 10/12): Audit projects only, so candidatesPerRun 0 (no upstream SKILL.md copied as is) and draftVideos false. After the canary (R3, 10/12) up to maxNewPerRun 10 new skills a run, with afterCanary's source settings: more project tries and drafting turns, videos back on; upstream SKILL.md files stay off, a repository is not a skill (R5). Night of 10/12 (user: at least 10 skills per department tonight) published in bulk and ended the canary (canaryDays 0); from then on 3 nights a week, up to 10 new skills a run, all departments, upstream SKILL.md candidates off (all refused that night).",
+    "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 0, "draftsPerRun": 2, "draftVideos": false, "maxNewPerRun": 10,
+    "afterCanary": { "candidatesPerRun": 0, "draftsPerRun": 12, "draftVideos": true, "projectTries": 20 },
+    "canaryDays": 0, "canaryMax": 1, "redRunsToDry": 3,
     "prices": { "gemini-4-carbon": { "in": 4.0, "out": 20.0 }, "gemini-4-neon": { "in": 3.0, "out": 15.0 }, "gemini-4-hydrogen": { "in": 1.5, "out": 7.5 } }
   }
 }

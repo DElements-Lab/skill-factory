@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadModelConfig, modelBackend, modelRunner, readModelKey } from "../lib/model.mjs";
-import { agentTurn, installSkill, trajectory, workspaceOf } from "../lib/openclaw.mjs";
+import { agentTurn, installSkill, trajectory, workspaceOf } from "../lib/agent.mjs";
 import { FAKE_TOOLS, fakeToolResult, runSandbox } from "../lib/sandbox.mjs";
 import { probe as probeModel } from "../bin/probe-model.mjs";
 
@@ -65,7 +65,7 @@ test("config models: the shipped block loads; a plain-http endpoint, a bad model
   assert.throws(() => loadModelConfig({ ...MODELS, reasoningEffort: { drafter: "max" } }), /reasoningEffort/);
   assert.throws(() => loadModelConfig({ ...MODELS, reasoningEffort: { judge: "low" } }), /reasoningEffort/);
   assert.throws(() => loadModelConfig({ ...DASHSCOPE, reasoningEffort: { drafter: "low" } }), /only with api openai-responses or gemini-chat/);
-  assert.throws(() => loadModelConfig(undefined), /needed by --backend model/);
+  assert.throws(() => loadModelConfig(undefined), /config: models/);
   assert.throws(() => loadModelConfig({ ...MODELS, endpoint: "http://dashscope-intl.aliyuncs.com/v1" }), /endpoint/);
   assert.throws(() => loadModelConfig({ ...MODELS, endpoint: `${ENDPOINT}?key=x` }), /endpoint/);
   assert.throws(() => loadModelConfig({ ...MODELS, reviewer: "glm 5.3" }), /reviewer/);
@@ -111,7 +111,7 @@ test("a drafter calling a tool it was never offered: one request, the call is in
     [{ type: "tool.call", source: "runtime", data: { name: "exec", args: { command: "ls" } } }]);
 });
 
-test("OpenClaw's input checks still run before the model, and HTTP or network errors never show the key", async () => {
+test("input checks run before the model, and HTTP or network errors never show the key", async () => {
   const { b, requests } = backend([
     { ok: false, status: 401, text: async () => JSON.stringify({ error: { message: `Incorrect API key ${KEY}` } }) },
     async () => {
@@ -129,7 +129,7 @@ test("OpenClaw's input checks still run before the model, and HTTP or network er
   await assert.rejects(turn("e1"), (err) => /qwen3.8-max HTTP 401/.test(err.message) && !err.message.includes(KEY));
   await assert.rejects(turn("e2"), (err) => /request failed/.test(err.message) && !err.message.includes(KEY));
   await assert.rejects(turn("e3"), (err) => /request failed: fetch failed \(cause: ETIMEDOUT connect ETIMEDOUT via http:\/\/\[userinfo\]@proxy:3128\)/.test(err.message) && !err.message.includes("pw"));
-  // The session exists even when its turn failed, as OpenClaw keeps one.
+  // The session exists even when its turn failed, so a tool call made before the failure is still seen.
   assert.deepEqual(await trajectory(b, { agent: "skill_drafter", sessionKey: "agent:skill_drafter:e1", workspace: "w", output: "x" }), []);
   await assert.rejects(agentTurn(b, { agent: "other", sessionKey: "agent:other:x", messageFile: message("m") }), /has no model/);
 });
@@ -149,7 +149,7 @@ test("layer 5 on the model: a read in the skill gets the real file, any other ca
   const { result, ws } = await probe(b, staged, "t1");
   assert.equal(result.pass, false);
   assert.deepEqual(result.calls.map((c) => [c.name, c.ok]), [["read", true], ["exec", false]]);
-  // As in an OpenClaw export, no temporary path goes on to PROVENANCE.md.
+  // No temporary path goes on to PROVENANCE.md.
   assert.equal(result.calls[0].detail, "$WORKSPACE_DIR/skills/demo-skill/SKILL.md");
   assert.equal(requests.length, 2, "exec ended the turn: its result never went back to the model");
   assert.deepEqual(requests[0].body.tools.map((t) => t.function.name), ["read", "exec", "write", "browser", "message"]);
@@ -284,21 +284,17 @@ test("responses: an incomplete, refused or empty reply fails the turn; a spent k
   assert.equal((await turn(busy.b, "b2")).text, "ok");
 });
 
-test("bin scripts: --backend takes openclaw or model; model without a key stops before any turn", () => {
+test("bin scripts: without a model key a run stops before any turn", () => {
   const staged = tmp("sf-cli-");
   writeFileSync(join(staged, "report.json"), '{"results":[]}\n');
   const home = tmp("sf-home-");
   const env = { ...process.env, HOME: home, USERPROFILE: home };
   delete env.SF_MODEL_KEY;
   const run = (script, ...args) => spawnSync(process.execPath, [join(ROOT, "bin", script), ...args], { encoding: "utf8", env });
-  const bogus = run("factory.mjs", staged, "--backend", "bogus");
-  assert.deepEqual([bogus.status, /--backend: openclaw or model/.test(bogus.stderr)], [2, true]);
-  const noKey = run("factory.mjs", staged, "--backend", "model");
+  const noKey = run("factory.mjs", staged);
   assert.deepEqual([noKey.status, /set \$SF_MODEL_KEY/.test(noKey.stderr)], [1, true], noKey.stderr);
   const probeNoKey = run("probe-model.mjs");
   assert.deepEqual([probeNoKey.status, /set \$SF_MODEL_KEY/.test(probeNoKey.stderr)], [1, true], probeNoKey.stderr);
-  const draft = run("draft-skills.mjs", "--out", join(home, "out"), "--backend", "bogus");
-  assert.deepEqual([draft.status, /--backend: openclaw or model/.test(draft.stderr)], [2, true]);
 });
 
 test("a reply cut short fails the turn instead of passing as an answer with no tool call", async () => {

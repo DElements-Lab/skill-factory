@@ -6,7 +6,7 @@ Proposal only: changing models is a money decision (K5), the user approves the t
 
 ## 1. Agents in the factory
 
-Every model call goes through `lib/model.mjs` (`--backend model`, Harness Cloud) with three roles,
+Every model call goes through `lib/model.mjs` (Harness Cloud) with three roles,
 `drafter`, `reviewer`, `sandbox`, set in `config/factory.json` `models`. Today all three are `gemini-4-neon`
 on the Gemini API (`api: gemini-chat`), effort `drafter: low`, `reviewer: medium`, `sandbox`: none set, so the
 API default applies (GUESS: Gemini 3+ default is high thinking).
@@ -16,15 +16,14 @@ API default applies (GUESS: Gemini 3+ default is high thinking).
 | `drafter` (`skill_drafter`) | layer 2, `bin/draft-skills.mjs`, `lib/draft.mjs` | Writes a SKILL.md card from a video transcript or a "new" issue | `prompts/drafter.md` + transcript (max 24,000 chars) → one JSON card | none | in 8K, out 3K | up to `draft.maxPerRun` 5 per `sf_nightly`; **not in any Cloud pipeline yet** (waits for the video tool, G1 09/12) |
 | `reviewer` (`skill_reviewer`) | layer 4, `bin/factory.mjs` (`sf_nightly` step `factory_dry`) | Adversarial review of one skill (`review.batchSize` 1), plus its function card and 3 neighbours (K2): `VERDICT`, `CARD`, `NEAR` | `prompts/reviewer.md` + skill files + neighbours → 3 lines | none | in 8K, out 3K (measured on the `auto-hello` sample: 1,246 in / 41 out) | one per candidate; up to `select.maxPerRun` 20 per run |
 | tool reviewer (same `reviewer` role) | `bin/tool-ci.mjs review`, `sf_tool_ci` | Reviews every file of a tool, writes its `CARD`/`NEAR` | `prompts/tool-reviewer.md` + tool files → verdict + card | none | in 25K, out 3K | one per tool PR (GUESS 4 a month) |
-| `sandbox` (`skill_sandbox`) | layer 5, `lib/sandbox.mjs` | Plays the Mac agent: reads the installed skill and calls the fake tools; the verdict is `judgeTrajectory` (a script, no model) | task prompt → tool calls → answer | fake tools, at most `maxToolCalls` 8 | in 20K (about 4 turns), out 3–4K | one per candidate that passes layer 4 |
+| `sandbox` (`skill_sandbox`) | layer 5, `lib/sandbox.mjs` | Plays an agent following the skill: reads the installed skill and calls the fake tools; the verdict is `judgeTrajectory` (a script, no model) | task prompt → tool calls → answer | fake tools, at most `maxToolCalls` 8 | in 20K (about 4 turns), out 3–4K | one per candidate that passes layer 4 |
 | probe (`probe_drafter`, `probe_reviewer`, `probe_sandbox`) | `bin/probe-model.mjs`, `sf_nightly` step `probe` | One short turn per role: is the API reachable, does a tool turn round-trip | fixed tiny prompts | `sandbox` one `read` | 54–887 in, 2–28 out (measured 09/12) | every `sf_nightly` run |
 | `judge` (planned) | `sf_evolve` V2 | Scores champion vs challenger on the eval cases | eval case + both outputs → score | none | in 6K, out 1.5K | 4 runs × 30 a month (plan §4.1) |
 | `cards` (planned) | `sf_graph_backfill` K4 | Extracts function cards for already published skills | skill → card | none | in 6K, out 1K | once, batches of 20 |
 
 Not model agents of the factory:
 - Harness platform AI: none. Every step of `.harness/sf_*.yaml` is a `Run` step that runs a Node script.
-- The Mac side (`--backend openclaw`, the default): the OpenClaw agents (`main`, `system_coder`, the factory's own)
-  use the models set in OpenClaw on each Mac, not `factory.json`.
+- Agents on the Macs: none since 11/12 (`docs/legacy.md`).
 
 ## 2. Benchmarks read (2026-12-10)
 
@@ -87,11 +86,9 @@ through layers 4 and 5, 4 tool reviews; 26,300 VND per USD as in the plan's "250
 ## 4. Check of 2026-12-10 (after the user asked to verify the model)
 
 - Where each agent calls a model, and the config it reads: `docs/system-map.md` §3. Role, model and effort come only
-  from `config/factory.json` `models` (`lib/model.mjs` `loadModelConfig`, `modelRunner`); the Mac path (OpenClaw)
-  reads none of it.
+  from `config/factory.json` `models` (`lib/model.mjs` `loadModelConfig`, `modelRunner`).
 - **Fixed in PR #26:** the per-run caps are no longer lowered in `config/sources.json`. `select.maxPerRun` and
-  `draft.maxPerRun` also drive the IT Mac's nightly dry run (launchd 01:00, OpenClaw models, not the Gemini key), so
-  lowering them throttled the Mac for no saving. The Cloud cap of 4 + 2 per run belongs to the Cloud pipeline input
+  `draft.maxPerRun` then also drove the IT Mac's nightly dry run (gone since, `docs/legacy.md`). The Cloud cap of 4 + 2 per run belongs to the Cloud pipeline input
   (`max_new`, plan G2) when `sf_nightly` starts running select and draft; until then a Cloud run reviews one sample.
 - **Fixed in PR #26:** on 429, Gemini answers `status: RESOURCE_EXHAUSTED` (G1 run #3). The code stopped the run only
   on OpenAI's spend-limit codes, so after a Gemini spend cap every later candidate still sent one failing request.

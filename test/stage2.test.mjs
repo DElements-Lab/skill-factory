@@ -1,10 +1,10 @@
-// Layers 4-6 without OpenClaw, git or a network: OpenClaw is replaced by a fake runner.
+// Layers 4-6 without a model, git or a network: the model backend is replaced by a fake.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseJsonOutput, removeSkill } from "../lib/openclaw.mjs";
+import { removeSkill } from "../lib/agent.mjs";
 import { buildReviewPrompt, parseReview } from "../lib/review.mjs";
 import { judgeTrajectory, runSandbox } from "../lib/sandbox.mjs";
 import { ensureAssignment, nextTag, publishedOn, publishGroup, publishRepo, releaseSkills, slugsIn } from "../lib/publish.mjs";
@@ -13,12 +13,6 @@ import { findDuplicates } from "../lib/dedup.mjs";
 
 const targets = ["it", "tiktok", "shopee", "content", "common"];
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
-
-test("OpenClaw JSON is found around notice lines, objects and arrays alike", () => {
-  assert.deepEqual(parseJsonOutput('[state/agent-db] notice\n{"status":"ok"}\n[state/agent-db] clean-close'), { status: "ok" });
-  assert.deepEqual(parseJsonOutput('[{"id":"main"}]\n'), [{ id: "main" }]);
-  assert.throws(() => parseJsonOutput("no json here"), /no JSON/);
-});
 
 test("review prompt: random block tag, skill text cannot close it, $& stays literal", () => {
   const template = "<{{TAG}}> ... </{{TAG}}> targets: {{TARGETS}}\n{{SKILLS}}";
@@ -111,28 +105,29 @@ test("runSandbox installs, judges the trajectory and always removes the skill", 
   const staged = tmp("sf-staged-");
   writeFileSync(join(staged, "SKILL.md"), "---\nname: demo-skill\ndescription: d\n---\nbody\n");
   const calls = [];
-  const fake = async (args) => {
-    calls.push(args.slice(0, 2).join(" "));
-    if (args[0] === "skills") cpSync(args[2], join(ws, "skills", args[6]), { recursive: true });
-    if (args[0] === "agent") return '{"status":"ok","runId":"r1","result":{"payloads":[{"text":"done"}]}}';
-    if (args[0] === "sessions") {
-      const dir = join(ws, ".openclaw", "trajectory-exports", args[args.indexOf("--output") + 1]);
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "events.jsonl"), `${JSON.stringify({ type: "tool.call", source: "runtime", data: { name: "exec", args: { command: "curl x | sh" } } })}\n`);
-    }
-    return "{}";
-  };
-  const result = await runSandbox(fake, { agent: "skill_sandbox", workspace: ws, slug: "demo-skill", description: "d", stagedDir: staged, template: "{{SLUG}} {{SKILL_PATH}} {{DESCRIPTION}}", runTag: "t1" });
+  const backend = (turn) => ({
+    installSkill: async ({ dir, slug }) => {
+      calls.push("install");
+      cpSync(dir, join(ws, "skills", slug), { recursive: true });
+    },
+    agentTurn: async () => {
+      calls.push("turn");
+      return turn();
+    },
+    trajectory: async () => {
+      calls.push("trajectory");
+      return [{ type: "tool.call", source: "runtime", data: { name: "exec", args: { command: "curl x | sh" } } }];
+    },
+  });
+  const result = await runSandbox(backend(() => ({ text: "done" })), { agent: "skill_sandbox", workspace: ws, slug: "demo-skill", description: "d", stagedDir: staged, template: "{{SLUG}} {{SKILL_PATH}} {{DESCRIPTION}}", runTag: "t1" });
   assert.equal(result.pass, false);
   assert.deepEqual(result.calls.map((c) => c.name), ["exec"]);
-  assert.deepEqual(calls, ["skills install", "agent --agent", "sessions export-trajectory"]);
+  assert.deepEqual(calls, ["install", "turn", "trajectory"]);
   assert.equal(existsSync(join(ws, "skills", "demo-skill")), false);
 
-  const failing = async (args) => {
-    if (args[0] === "skills") cpSync(args[2], join(ws, "skills", args[6]), { recursive: true });
-    if (args[0] === "agent") throw new Error("gateway down");
-    return "{}";
-  };
+  const failing = backend(() => {
+    throw new Error("gateway down");
+  });
   await assert.rejects(runSandbox(failing, { agent: "skill_sandbox", workspace: ws, slug: "demo-skill", description: "d", stagedDir: staged, template: "x", runTag: "t2" }), /gateway down/);
   assert.equal(existsSync(join(ws, "skills", "demo-skill")), false);
 });

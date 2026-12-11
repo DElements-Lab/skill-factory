@@ -190,13 +190,13 @@ test("bin/graph.mjs: build then near; usage errors exit 2", () => {
 
 test("sources.json: layer 1c thresholds are both null or both set, functionAt below duplicateAt", () => {
   const real = JSON.parse(readFileSync(join(ROOT, "config/sources.json"), "utf8"));
-  assert.deepEqual([real.dedup.structureAt, real.dedup.functionAt, real.dedup.neighbours], [null, null, 3], "no thresholds before K5 measures them");
+  assert.deepEqual([real.dedup.structureAt, real.dedup.functionAt, real.dedup.neighbours], [0.5, 0.7, 3], "measured in M2 (bin/dedup-measure.mjs)");
   const dir = tmp("sf-graph-sources-");
   const check = (dedup) => () => loadSources(write(join(dir, "sources.json"), JSON.stringify({ ...real, dedup: { ...real.dedup, ...dedup } })));
   assert.doesNotThrow(check({}));
   assert.doesNotThrow(check({ structureAt: 0.6, functionAt: 0.5 }));
   assert.doesNotThrow(check({ structureAt: undefined, functionAt: undefined, neighbours: undefined }));
-  assert.throws(check({ functionAt: 0.5 }), /dedup\.structureAt/);
+  assert.throws(check({ structureAt: null }), /dedup\.structureAt/);
   assert.throws(check({ structureAt: 0.6, functionAt: 0.8 }), /functionAt below duplicateAt/);
   assert.throws(check({ structureAt: 0, functionAt: 0.5 }), /dedup\.structureAt/);
   assert.throws(check({ neighbours: 0 }), /dedup\.neighbours/);

@@ -1,0 +1,36 @@
+trigger:
+  name: trg_sf_catalog
+  identifier: trg_sf_catalog
+  enabled: true
+  stagesToExecute: []
+  description: "sf_catalog in mode write, an hour before each sf_nightly (00:00 Asia/Ho_Chi_Minh Monday, Wednesday, Friday)"
+  tags: {}
+  orgIdentifier: ${harness.org}
+  projectIdentifier: ${harness.project}
+  pipelineIdentifier: sf_catalog
+  pipelineBranchName: main
+  source:
+    type: Scheduled
+    spec:
+      type: Cron
+      spec:
+        type: UNIX
+        # 17:00 UTC Sunday, Tuesday, Thursday = 00:00 Monday, Wednesday, Friday in Vietnam (UTC+7); sf_nightly is at 18:00.
+        expression: 0 17 * * 0,2,4
+  inputYaml: |
+    pipeline:
+      identifier: sf_catalog
+      properties:
+        ci:
+          codebase:
+            build:
+              type: branch
+              spec:
+                branch: main
+      variables:
+        - name: mode
+          type: String
+          value: write
+        - name: cards
+          type: String
+          value: model

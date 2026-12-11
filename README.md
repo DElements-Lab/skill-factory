@@ -6,9 +6,9 @@ one commit and one release tag per target. tiktok goes to dept-mkt-ecom and cont
 (`tagPrefix`); it, common, manager and, until its Mac is ready, shopee stay in this repo, tagged `auto/vX.Y.Z` (`tagPrefixByRepo`).
 The assignment line gives the group to `main` (`installAgent`; manager skills to `manager`). Human-written skills sit next to
 them in the department repos.
-Runs on the IT Mac mini, the only Mac whose write token reaches this repo (and only this repo). Each Mac then installs
-the released skills of the groups in its profile on its own (skills-sync, Harness gate `.harness/validate-skills.yaml`,
-CodeGraph); code releases of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.
+Every step runs as a pipeline on Harness Cloud (`sf_*`, `.harness/`); nothing runs on a Mac. Staff use the skills in
+Gemini web. What ran on the Macs before is in `legacy/` (why, and what still names it: `docs/legacy.md`). Code releases
+of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.
 Plan and decisions: Google Chat space IT DEPT, task "Build automated skill factory on IT Mac mini".
 
 Rule: a step a script or tool can do is never given to an AI.
@@ -72,19 +72,19 @@ Use simple top-level ATX sections for inline Markdown. For documents with Setext
 | Layer | What | Status |
 |---|---|---|
 | 1 | Remove links to repositories the review rejected (`config/rejected-repos.txt`); for skills taken from GitHub, the source repository must not be on that list, must carry an allowed licence (`licences` in `config/sources.json`), not be archived, and have a push within `maxIdleDays`; a licence, copyright or NOTICE file (or a REUSE `LICENSES/` folder) in the skill's folder or any folder above it, other than a copy of one at the root, refuses the skill; the file is pinned by commit and git blob SHA (`lib/upstream.mjs`) | done |
-| 1b | Duplicates, by script before any AI: same file (blob SHA), same normalised name, or name + description too close (TF-IDF cosine ≥ `dedup.duplicateAt`) to a skill in the repos the Macs install from (`dedupRepos`), on this Mac (`corpus.localDirs`), selected earlier, or accepted earlier in the run (`lib/dedup.mjs`) | done |
+| 1b | Duplicates, by script before any AI: same file (blob SHA), same normalised name, or name + description too close (TF-IDF cosine ≥ `dedup.duplicateAt`) to a skill of the company catalog (`catalog/` of the state branch; without one, the repos in `dedupRepos` and the folders in `corpus.localDirs`), selected earlier, or accepted earlier in the run (`lib/dedup.mjs`) | done |
 | 1c | Duplicates by structure, still before any AI: extractor 1 (`lib/graph.mjs`, no model) reads each skill's steps (headings, as "verb object" from `config/graph-vocab.json`), commands, tools, MCP servers and linked domains; the `dedup.neighbours` closest corpus skills (IDF-weighted Jaccard of call targets and of consecutive step pairs) go to the reports with the shared parts. Structure alone never refuses: a skill is refused only when one corpus skill reaches both `dedup.structureAt` and `dedup.functionAt` (description TF-IDF), both `null` until K5 measures them | done (thresholds unset) |
-| 2 | Generated skills: OpenClaw agent `skill_drafter` (no tools, one session per video) returns a JSON card; the script checks it (closed keys, limits, one-line plain text, every step tied to a real quote at its timestamp, no run of transcript words copied) and a fixed template renders SKILL.md (`lib/draft.mjs`). A turn that calls a tool is refused | done (manual imports keep their body) |
-| 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is the agent's exec permissions plus layers 2, 4, 5 | done |
-| 4 | Adversarial review by OpenClaw agent `skill_reviewer` (GLM, exec off), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
-| 5 | Sandbox: the skill is installed on `skill_sandbox` (exec denied), the agent is asked to follow it, and OpenClaw's runtime trajectory decides: only reads inside the skill folder pass (`lib/sandbox.mjs`) | done |
+| 2 | Generated skills: agent `skill_drafter` (`models.drafter` in `config/factory.json`; no tools, one session per video) returns a JSON card; the script checks it (closed keys, limits, one-line plain text, every step tied to a real quote at its timestamp, no run of transcript words copied) and a fixed template renders SKILL.md (`lib/draft.mjs`). A turn that calls a tool is refused | done (manual imports keep their body) |
+| 3 | Script pre-filter on top of the trusted validator: strict frontmatter, hidden characters, code fences, HTML, text rules in `config/rules.tsv` (`lib/checks.mjs`). Text rules can be phrased around: the security boundary is layers 2, 4 and 5 | done |
+| 4 | Adversarial review by agent `skill_reviewer` (`models.reviewer`, no tools), one line per skill. It also reads the files shipped next to SKILL.md, each department's needs (`departments` in `config/factory.json`) and the closest installed skills from layer 1b, refuses duplicates in function and vague skills, and routes skills the table could not place. No verdict at all (reply cut off, gateway failure) is an error the next run retries, not a refusal (`lib/review.mjs`) | done |
+| 5 | Sandbox: the skill is given to `skill_sandbox` (`models.sandbox`, fake tools that do nothing), the agent is asked to follow it, and the record of its tool calls decides: only reads inside the skill folder pass (`lib/sandbox.mjs`) | done |
 | 6 | Pause file, daily limit, names unique across `dedupRepos` (read with the read-only token), trusted validator on the whole repo, bot commit + the repo's next `skills/v*` or `auto/v*` tag (`tagPrefix`, `tagPrefixByRepo`, `lib/publish.mjs`) | done |
 | 7 | After install: re-check and auto-remove | later |
 
 Routing (`config/routing.tsv`): one department matches → that target; several → `common`; none → the AI picks.
 Marketing and SEO terms sit on the MKT Content line, so a pack that names no channel goes to `content` (`social-auto`).
 
-## Use (on the IT Mac, with OpenClaw's Node: `source ~/harness-oss/bin/openclaw-env.sh`)
+## Use (the pipelines run these on Harness Cloud; by hand for tests: Node 24, model key in `$SF_MODEL_KEY`)
 
 ```text
 node --test                                                   # tests, Node 22+, no dependencies
@@ -136,9 +136,8 @@ repository), `long` (no repository, real transcript) and `short`; only `repo` fe
 `repoSources` adds repositories that other files name. Each entry has a `label` and either a Drive `folderId` or a
 local `file`. For a folder, `name` (a regular expression) picks the files and `files` caps how many are read, newest
 first. `unzip` reads only the matching entries of a zip archive. Zip64, encrypted or unknown-compression entries are
-refused, and inflating stops at `drive.maxBytes`. Today the IT Knowledge folder supplies the newest research master,
-the newest source master and the analysis deltas (`analysis.md` in each zip). The folder's other files are not read:
-the source deltas only added caption typos, and the atlas, slides and notes add no repository. A file or source that
+refused, and inflating stops at `drive.maxBytes`. The shipped list is empty: the research files it read are gone from
+the IT Knowledge folder, and sf_nightly copies no upstream SKILL.md (`candidatesPerRun` 0). A file or source that
 cannot be read is reported (`select-report.json` `repoSources`, a `WARNING` line on stderr) and the run goes on with
 the rest. The same goes for a folder where no file matches `name`, a zip without an entry matching `unzip`, and a
 source naming more than `select.maxRepos` repositories (it keeps the first ones). At most `select.maxRepos`
@@ -204,6 +203,11 @@ nothing spent or recorded. Each video gets one turn in a session of its own on
   `draft.upgradeReport`, a page of unverified AI opinion for a person to read; it never becomes a skill.
 - `none`: nothing to learn.
 
+Before the videos come the candidates of the source list (`sources`, `docs/sources.md`): projects of the Audit page on
+Vercel, pages of the knowledge files on the company Drive and the departments' own documents, at most `draft.maxTries`
+turns per kind. The run prints one line per source with its candidates, open, closed and in flight, and
+`draft-report.json` `sources` keeps them; a source that cannot be read is a `WARNING`. One more source is one more entry.
+
 With `--record` every video decided here gets a state line: the staged skill a `candidate` line (the factory closes or
 frees it), the rest an outcome. No skill in it, an upgrade, a tool call, a layer 3 refusal or a duplicate close the
 video for good; a card that fails the checks or a failed turn is an error, drafted again first next run (the same
@@ -214,7 +218,7 @@ are still recorded, and it exits 1. The creator name in PROVENANCE.md keeps lett
 most) and is written as `unknown` when layer 3 refuses it. A video edited in the library after it was decided is not
 drafted again.
 `<new-dir>/draft-report.json` keeps every video's status, the model's reason, the quotes and the raw reply: it stays on
-this Mac. Tests replace OpenClaw with small scripts (`OPENCLAW` set to Node, see `test/draft.test.mjs`).
+the machine of the run. Tests replace the model API with `test/fake-model.mjs`.
 Stop all releases with `touch ~/.config/skill-factory/PAUSE`; the daily limit is `maxNewSkillsPerDay` in `config/factory.json`.
 
 ### Issue requests (Loop A, `intake` in `config/sources.json`)

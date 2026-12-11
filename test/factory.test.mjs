@@ -43,7 +43,7 @@ test("frontmatter: strict grammar, nested metadata keys collected", () => {
 });
 
 test("frontmatter: metadata keys, description length, name slug, rejected repo in the header", () => {
-  assert.ok(fails("# T", "name: demo-skill\ndescription: d\nmetadata:\n  openclaw: x").includes("metadata key not allowed"));
+  assert.ok(fails("# T", "name: demo-skill\ndescription: d\nmetadata:\n  runtime: x").includes("metadata key not allowed"));
   assert.ok(fails("# T", `name: demo-skill\ndescription: ${"d".repeat(1025)}`).includes("description over 1024 characters"));
   assert.ok(fails("# T", "name: Bad_Name\ndescription: d").includes("name is not a valid slug"));
   assert.ok(fails("# T", "name: demo-skill\ndescription: Wrapper for https://github.com/AlessandroZ/LaZagne").includes("rejected repository in frontmatter"));

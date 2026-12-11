@@ -11,8 +11,8 @@
     { "identifier": "sf_model_key_openai", "type": "SecretText", "for": "OpenAI API key of the factory's own OpenAI project; kept for the openai-responses path, no pipeline reads it since 09/12" },
     { "identifier": "sf_model_key_gemini", "type": "SecretText", "for": "sf_nightly and the review step of sf_tool_ci: Gemini API key (models.api gemini-chat), from a Google project with billing: gemini-4-neon has no free tier" },
     { "identifier": "sf_app_publish_key", "type": "SecretFile", "for": "sf_revert, sf_probe (kind ruleset) and the release step of sf_tool_ci (later sf_nightly --publish): private key (PKCS#8 PEM file) of the publishing GitHub App, G3" },
-    { "identifier": "sf_app_read_key", "type": "SecretFile", "for": "sf_probe (kind ruleset) tokens step, sf_nightly, sf_graph_backfill and sf_evolve: private key (PKCS#8 PEM file) of the read GitHub App delements-sf-reader (infra/account.json github.readAppId), G3" },
-    { "identifier": "sf_drive_sa", "type": "SecretFile", "for": "sf_nightly (once its env carries it): key of the service account sf-cloud-drive@neat-nimbus-514204-p2, shared read-only on the Drive library file and the IT Knowledge folder; created by the user (Q9, 10/12)" }
+    { "identifier": "sf_app_read_key", "type": "SecretFile", "for": "sf_probe (kind ruleset) tokens step, sf_nightly, sf_catalog, sf_graph_backfill and sf_evolve: private key (PKCS#8 PEM file) of the read GitHub App delements-sf-reader (infra/account.json github.readAppId), G3" },
+    { "identifier": "sf_drive_sa", "type": "SecretFile", "for": "sf_nightly (env SF_DRIVE_SA): key of the service account sf-cloud-drive@neat-nimbus-514204-p2, shared read-only on the Drive library file and the IT Knowledge folder; created by the user (Q9, 10/12)" }
   ],
   "connectors": [
     {
@@ -69,6 +69,7 @@
     { "identifier": "sf_tool_ci", "filePath": ".harness/sf_tool_ci.yaml", "description": "By hand: check a staged tool (static layers, its tests and sample with the network cut), then release it to a target repo's programs folder", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_probe", "filePath": ".harness/sf_probe.yaml", "description": "By hand, the probes (Q10): kind ruleset (was sf_g3_probe: the writes a target repo's rulesets must refuse), codegraph (was sf_k0), net (was sf_net_diag: proxy and reachability)", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_graph_backfill", "filePath": ".harness/sf_graph_backfill.yaml", "description": "By hand, K4 structure part: the structure graph of the released skills (this repo's skills/ for now), no model, nothing pushed", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
+    { "identifier": "sf_catalog", "filePath": ".harness/sf_catalog.yaml", "description": "Company skill catalog (ha11-ha14): every SKILL.md of config/catalog.json repos, cards, neighbours, into catalog/ of the state branch; input mode dry or write", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] },
     { "identifier": "sf_evolve", "filePath": ".harness/sf_evolve.yaml", "description": "By hand, V1: self-evolution, dry only: refresh jobs from upstream blob changes, weekly cap, evolve-report.json", "_requires": ["connector:${connectors.github}", "connector:${connectors.docker}"] }
   ],
   "userGroups": [
@@ -82,6 +83,7 @@
   ],
   "triggers": [
     { "identifier": "trg_sf_pr", "pipeline": "sf_ci", "file": "infra/triggers/trg_sf_pr.yaml", "_requires": ["pipeline:sf_ci"] },
-    { "identifier": "trg_sf_nightly", "pipeline": "sf_nightly", "file": "infra/triggers/trg_sf_nightly.yaml", "_requires": ["pipeline:sf_nightly"] }
+    { "identifier": "trg_sf_nightly", "pipeline": "sf_nightly", "file": "infra/triggers/trg_sf_nightly.yaml", "_requires": ["pipeline:sf_nightly"] },
+    { "identifier": "trg_sf_catalog", "pipeline": "sf_catalog", "file": "infra/triggers/trg_sf_catalog.yaml", "_requires": ["pipeline:sf_catalog"] }
   ]
 }

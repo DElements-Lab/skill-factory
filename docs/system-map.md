@@ -1,7 +1,6 @@
 # System map: skill factory (skills and tools)
 
-Written 2026-12-10 from code at `main` `c4c54e1`, `infra/harness.json`, the IT Mac profile in harness.io
-(`macmini/machines/it.conf`, `macmini/skill-factory/`) and the plan SKILL-FACTORY.md (bản 2).
+Written 2026-12-10 from code at `main` `c4c54e1`, `infra/harness.json` and the plan SKILL-FACTORY.md (bản 2).
 KNOWN = read in code or config. GUESS = not measured. Models per agent: `docs/agent-models.md`.
 
 ## 1. Diagram
@@ -10,7 +9,8 @@ KNOWN = read in code or config. GUESS = not measured. Models per agent: `docs/ag
 flowchart LR
   subgraph IN["Inputs"]
     LIB["Drive library<br/>video records + transcripts"]
-    GH["GitHub skill packs<br/>(sources.json repoSources)"]
+    GH["GitHub skill packs<br/>(repoSources, empty today)"]
+    SRCS["sources.json sources<br/>Audit page on Vercel, Drive knowledge files,<br/>department docs (docs/sources.md)"]
     ISS["Issues 'factory' label<br/>dept-mkt-ecom, dept-mkt-social"]
     TOOLSRC["tools/auto-NAME/<br/>branch of skill-factory"]
   end
@@ -34,6 +34,7 @@ flowchart LR
 
   GH --> L1 --> L1b --> L1c --> L3
   LIB --> L2
+  SRCS --> L2
   ISS --> L2
   L2 --> L1
   L3 --> L4 --> L5 --> L6
@@ -49,15 +50,13 @@ flowchart LR
   TP --> SF & ECOM & SOC
   L6 -.state.-> ST
 
-  subgraph MAC["Department Macs"]
-    SYNC["skills-sync<br/>installs released tags"]
-    GATE["local Harness OSS<br/>validate-skills"]
-    OC["OpenClaw agents<br/>main, manager, system_coder"]
+  subgraph USE["Staff"]
+    GEM["Gemini web<br/>(how a skill gets there: docs/gemini-web-skills.md)"]
   end
-  SF & ECOM & SOC --> GATE --> SYNC --> OC
+  SF & ECOM & SOC --> GEM
 ```
 
-Pipelines on Harness Cloud (project `skill_factory`) and the Mac job:
+Pipelines on Harness Cloud (project `skill_factory`); no job runs on a Mac (11/12: `legacy/`, `docs/legacy.md`):
 
 ```mermaid
 flowchart TB
@@ -69,21 +68,18 @@ flowchart TB
   HAND --> G3P["sf_probe kind=ruleset"]
   HAND --> BF["sf_graph_backfill: structure graph"]
   HAND --> EV["sf_evolve: refresh jobs, dry"]
-  CRON["launchd 01:00 on the IT Mac (ON, dry)"] --> MACRUN["skill-factory-run.sh dry @ 49f7784<br/>select → factory, draft → factory<br/>(OpenClaw backend)"]
 ```
 
 ## 2. Short text
 
 - Two lines feed the target repos. Skill line: GitHub packs (layer 1, 1b, 1c, 3) and videos or issues (layer 2
   drafter first), then layer 4 reviewer, layer 5 sandbox, layer 6 publish. Tool line: `sf_tool_ci` check, review, release.
-- Published skills land in `skills/<group>-auto/` of a target repo with a release tag. Each Mac checks them with its
-  own validator (local Harness OSS) and skills-sync installs them on the OpenClaw agent of the assignment line.
-- Two places run the factory today:
-  - **IT Mac**, launchd `local.skill-factory` every night at 01:00, mode `dry`, code pinned at `49f7784`,
-    backend OpenClaw (models set in OpenClaw on the Mac, not the Gemini key). KNOWN: `it.conf` line 33.
-  - **Harness Cloud**, backend `model` (Gemini API). Only `sf_ci` has a trigger (`trg_sf_pr`, on every PR). Every
+- Published skills land in `skills/<group>-auto/` of a target repo with a release tag. Staff use them in
+  Gemini web; the install step is on hold (user, 10/12).
+- One place runs the factory: **Harness Cloud**, on the Gemini API. The IT Mac's launchd job `local.skill-factory` is
+  gone (KNOWN, read on the Mac 11/12). As of 10/12: Only `sf_ci` has a trigger (`trg_sf_pr`, on every PR). Every
     other pipeline runs by hand; no cron is on. `sf_nightly` only probes the models and reviews the `auto-hello` sample.
-- Stop switch: Harness variable `sf_pause` (Cloud), file `~/.config/skill-factory/PAUSE` (Mac).
+- Stop switch: Harness variable `sf_pause` (`bin/` scripts run by hand: file `~/.config/skill-factory/PAUSE`).
 - Secrets (`infra/harness.json`): `sf_app_connect_key` (connector App), `sf_model_key_gemini` (in use),
   `sf_model_key_openai` (kept to fall back), `sf_app_publish_key` (declared, not created: G3). Not declared yet:
   `sf_app_read_key` (read App).
@@ -93,14 +89,14 @@ flowchart TB
 
 | Name | Kind | Runs where | Does | In → out | Model / effort (now) | Status |
 |---|---|---|---|---|---|---|
-| `skill_drafter` | agent | `bin/draft-skills.mjs:106` → `lib/draft.mjs:271` | layer 2: SKILL.md card from a video or issue | transcript (≤ 24,000 chars) → JSON card | Cloud: `models.drafter` `gemini-4-neon` low; Mac: OpenClaw (`draft.thinking` off) | Mac: dry nightly; Cloud: not wired |
-| `skill_reviewer` | agent | `bin/factory.mjs:82,150` | layer 4 review + card + near | skill + 3 neighbours → `VERDICT`/`CARD`/`NEAR` | Cloud: `gemini-4-neon` medium; Mac: OpenClaw (GLM per README) | Mac: dry nightly; Cloud: dry on 1 sample |
+| `skill_drafter` | agent | `bin/draft-skills.mjs:106` → `lib/draft.mjs:271` | layer 2: SKILL.md card from a video or issue | transcript (≤ 24,000 chars) → JSON card | `models.drafter` | Cloud `sf_nightly` |
+| `skill_reviewer` | agent | `bin/factory.mjs:82,150` | layer 4 review + card + near | skill + 3 neighbours → `VERDICT`/`CARD`/`NEAR` | `models.reviewer` | Cloud `sf_nightly` |
 | tool reviewer | agent | `bin/tool-ci.mjs:92,97` (role `reviewer`) | layer 4 for a tool | tool files → verdict + card | `gemini-4-neon` medium | not run yet |
-| `skill_sandbox` | agent | `bin/factory.mjs:183` → `lib/sandbox.mjs:97` | layer 5: follow the skill with fake tools | task → tool calls → answer | Cloud: `gemini-4-neon`, effort not set; Mac: OpenClaw (exec denied) | Mac: dry nightly; Cloud: probe only |
+| `skill_sandbox` | agent | `bin/factory.mjs:183` → `lib/sandbox.mjs:97` | layer 5: follow the skill with fake tools | task → tool calls → answer | `models.sandbox` | Cloud `sf_nightly` |
 | `probe_*` | agent | `bin/probe-model.mjs:39,62` | one short turn per role | fixed prompt → "OK" / file word | the three role models | Cloud: every `sf_nightly` |
 | `judge` | agent | not written (V2) | score champion vs challenger | eval case + 2 outputs → score | proposed `gemini-4-neon` medium | not written |
 | `cards` | agent | not written (K4 cards part) | cards of released skills | skill → card | proposed Hydrogen low, Batch | not written |
-| select-skills | worker | `bin/select-skills.mjs` | layers 1, 1b, 1c, 3 on GitHub packs; caps | Drive library + GitHub → staged dir | none | Mac dry nightly |
+| select-skills | worker | `bin/select-skills.mjs` | layers 1, 1b, 1c, 3 on GitHub packs; caps | Drive library + GitHub → staged dir | none | Cloud `sf_nightly` |
 | import-manual | worker | `bin/import-manual.mjs` | stage hand-given or drafted skills | dir → staged dir | none | Cloud `sf_nightly` (sample) |
 | factory (script part) | worker | `bin/factory.mjs` | layers 3, 6, report, publish | staged dir → commit + tag (only with `--publish`) | none | dry everywhere |
 | graph | worker | `bin/graph.mjs` | structure graph, layer 1c by hand | dirs → nodes/edges/cards jsonl | none | in select/draft |
@@ -111,8 +107,7 @@ flowchart TB
 | app-token | worker | `bin/app-token.mjs` | App key → 1-hour token file | key env → token file | none | used by `sf_probe`, `sf_revert` |
 | infra | worker | `bin/infra.mjs` | Harness entities as code | `infra/*.json` → Harness API | none | in use |
 | codegraph-probe, ruleset-probe | worker | `bin/codegraph-probe.mjs`, `bin/ruleset-probe.mjs` | K0 and G3 probes | | none | K0 ran twice; G3 waits |
-| validate-skills | worker | `tools/validate-skills.mjs`; Mac Harness OSS | trusted validator | repo → pass/fail | none | in use on Macs |
-| skill-factory-run.sh | worker (Mac job) | launchd 01:00, IT Mac | runs select → factory, draft → factory | | OpenClaw agents | ON, dry |
+| validate-skills | worker | `tools/validate-skills.mjs` | trusted validator | repo → pass/fail | none | in use (`bin/cloud-nightly.sh` takes dept-it's copy) |
 | skills-sync | worker (Mac job) | each Mac | installs released skills | tags → agent skills | none | ON |
 
 ## 4. Where the Cloud state lives: a branch, not a new repo

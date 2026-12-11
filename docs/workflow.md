@@ -17,20 +17,21 @@ Nguồn: plan `SKILL-FACTORY.md` (repo comic-factory, nhánh `worktree-harness-p
 
 ## 1. Phạm vi và khung chung
 
-Đầu ra của nhà máy luôn là **commit và tag trên GitHub** (repo phòng ban, hoặc `skill-factory` cho nhóm `auto`). Mac
-phòng ban tự kéo về và tự cài; nhà máy không giao thẳng tới Mac (quyết định 04/12 và 08/12, bất biến GH-1).
+Đầu ra của nhà máy luôn là **commit và tag trên GitHub** (repo phòng ban, hoặc `skill-factory` cho nhóm `auto`). Mọi
+bước chạy bằng pipeline trên Harness Cloud; không có việc nào của nhà máy chạy trên Mac, và nhân viên dùng skill trong
+Gemini web (user 11/12; phần đã bỏ: `docs/legacy.md`).
 
 Mọi dây đi qua cùng một khung 9 bước:
 
 | # | Bước | Dây S (skill: chỉ `SKILL.md`) | Dây T (tool: có mã chạy được) | Dây C (code, sau này) |
 |---|---|---|---|---|
-| 1 | Nguồn vào | Thư viện video (Drive), repo GitHub (`repoSources`, Audit), issue `factory`, tiến hoá | Repo Audit `adopt` không đứng một mình, issue "tool", thư mục `tools/auto-<tên>/` | Issue hoặc yêu cầu sửa app (chờ chốt) |
+| 1 | Nguồn vào | Thư viện video (Drive), danh sách `sources` (trang Audit trên Vercel, file knowledge trên Drive, tài liệu phòng ban; `docs/sources.md`), issue `factory`, tiến hoá | Repo Audit `adopt` không đứng một mình, issue "tool", thư mục `tools/auto-<tên>/` | Issue hoặc yêu cầu sửa app (chờ chốt) |
 | 2 | Lọc | Lớp 1 (link, giấy phép, repo bị từ chối), 1b (trùng mặt chữ), 1c (trùng cấu trúc) | Lớp 1 giấy phép, 1c (CodeGraph + cấu trúc) | Chưa thiết kế |
 | 3 | Tạo | Lớp 2 drafter (video, issue) hoặc lấy nguyên bản (repo) | Chép từ nguồn hoặc người viết; `TOOL.json` | Agent viết code (chờ chốt) |
 | 4 | Duyệt | Lớp 3 script + validator; lớp 4 reviewer (model) | Lớp 3 sha256/kích thước/không nhị phân; lớp 4 reviewer đọc code | PR + review |
 | 5 | Chạy thử | Lớp 5 sandbox tool giả + `judgeTrajectory` | Test trong container không mạng; ca mẫu | CI của repo app |
 | 6 | Phát hành | Lớp 6: công tắc, trần ngày, tên duy nhất, validator, commit + tag `skills/v*` / `auto/v*` | Commit `<platform>/programs/auto-<tên>/` + skill đi kèm, cùng tag | PR, không push thẳng (đề xuất) |
-| 7 | Cài | Mac: mirror → Harness OSS `validate-skills` → `skills-sync` → agent theo `assignments.conf` | `skills-sync` chép vào `~/dept-programs/`, skill đi kèm dạy agent gọi | Theo quy trình deploy của app |
+| 7 | Cài | Đưa vào Gemini web (hoãn, user 10/12; `docs/gemini-web-skills.md`) | `skills-sync` chép vào `~/dept-programs/`, skill đi kèm dạy agent gọi | Theo quy trình deploy của app |
 | 8 | Theo dõi | Report từng lượt, state, codegraph, issue phản hồi, lịch sử execution | Như dây S | |
 | 9 | Tiến hoá / gỡ | `sf_evolve` (refresh, improve, merge), `sf_revert` (gỡ, khôi phục) | `sf_tool_ci` bản mới; `sf_revert` | |
 
@@ -65,9 +66,11 @@ trần · số đo ghi lại.
 - **Vào → ra:**
   - Thư viện video Facebook đã lưu trên Drive (bản ghi + transcript), chia `repo` / `long` / `short`
     (BIẾT, `lib/drive.mjs`, README). `repo` → lọc (S2); `long` → tạo (S3).
-  - `repoSources`: ba loại file trong thư mục IT Knowledge (research master, source master, analysis delta)
-    (BIẾT, `config/sources.json`).
-  - Audit: `data/audit.json` của repo private `github-skill-audit`, đọc bằng App đọc; cột `tier` cho điểm
+  - Danh sách `sources` (BIẾT, `config/sources.json`, `lib/adapters/`, cách thêm nguồn: `docs/sources.md`): mỗi nguồn một mục có
+    kiểu, địa chỉ, lịch, luật phòng ban. Đang có: trang Audit trên Vercel (`vercel-audit`), file knowledge trên Drive
+    (`drive-knowledge`), tài liệu trong repo phòng ban (`github-docs`). Log in số ứng viên theo từng nguồn.
+  - `repoSources` (dây chép SKILL.md của `select-skills`, đang tắt: `candidatesPerRun` 0) để trống. Khi có mục vai trò
+    `priority` thì cột `tier` của Audit cho điểm
     `adopt` 4 · `pilot` 3 · `watch` 2 · `unknown` 1 · `reject` 0; repo từ `adopt` (`candidateAt` 4) thành ứng viên
     (BIẾT, `lib/audit.mjs`, `select.priority`; user chốt 09/12).
   - Issue có nhãn `factory` trên `dept-mkt-ecom`, `dept-mkt-social` (BIẾT, `lib/issues.mjs`, `intake`). Plan §12
@@ -102,8 +105,8 @@ trần · số đo ghi lại.
 - **Mục đích:** viết `SKILL.md` từ transcript video hoặc từ issue; skill lấy từ repo thì giữ nguyên bản.
 - **Vào → ra:** transcript (≤ 24.000 ký tự) hoặc nội dung issue (≤ `maxBodyChars` 8.000), **dạng dữ liệu** → thẻ JSON
   → thư mục skill có `SKILL.md` + `PROVENANCE.md` (nguồn, người tạo video, issue).
-- **Ai làm:** agent `skill_drafter`, Cloud: `gemini-4-hydrogen` effort `medium` (BIẾT, `config/factory.json`, PR #26);
-  Mac IT: agent OpenClaw. Skill từ repo: `bin/import-manual.mjs` chép nguyên bản.
+- **Ai làm:** agent `skill_drafter`, Cloud: `gemini-4-hydrogen` effort `medium` (BIẾT, `config/factory.json`, PR #26).
+  Skill từ repo: `bin/import-manual.mjs` chép nguyên bản.
 - **Qua/rớt:** reply bị cắt (`finish_reason`) không coi là trả lời; hai lượt lỗi liền là sự cố mạng → dừng run.
 - **Lỗi → xử lý:** hết hạn mức Gemini (429 `RESOURCE_EXHAUSTED`) → dừng cả lượt, không gọi tiếp (BIẾT,
   `lib/model.mjs` `SPENT`).
@@ -133,8 +136,8 @@ trần · số đo ghi lại.
   `judgeTrajectory`.
 - **Ai làm:** agent `skill_sandbox`, Cloud `gemini-4-hydrogen` effort `low`; chấm là script, không model.
 - **Qua/rớt:** luật cũ của `judgeTrajectory`; quá `maxToolCalls` 8 thì ghi `call-budget` và chấm trên phần đã có.
-- **Cách hỏng đã chấp nhận:** không phải runtime OpenClaw thật; skill chỉ kích hoạt trong OpenClaw có thể lọt. Lớp đỡ:
-  validator trên Mac, trần, `sf_revert`.
+- **Cách hỏng đã chấp nhận:** tool giả không phải agent thật; skill chỉ hỏng khi chạy thật có thể lọt. Lớp đỡ:
+  validator, trần, `sf_revert`.
 
 #### S7. Phát hành (lớp 6)
 - **Mục đích:** đưa skill qua mọi lớp lên repo đích, có commit và tag.
@@ -166,7 +169,9 @@ trần · số đo ghi lại.
 - **Trần:** `maxNewSkillsPerDay` 20 (đếm cả commit bot trong ngày); `max_new` khi chạy tay.
 - **Số đo:** commit, tag, execution id (trailer `Harness-Execution`, ĐOÁN: biểu thức chưa verify).
 
-#### S8. Cài trên Mac (không đổi code Mac)
+#### S8. Cài (hoãn)
+User 11/12: nhân viên chỉ dùng Gemini web, Mac không chạy agent. Cách đưa skill vào Gemini web:
+`docs/gemini-web-skills.md`. Luồng dưới là đường cũ qua Mac, giữ để tra khi gỡ nốt `skills-sync` (kit `harness.io`).
 - **Mục đích:** Mac tự nhận bản mới.
 - **Luồng** (BIẾT, plan §2.1, HUONG-DAN): mirror GitHub → Harness OSS cục bộ 5 phút một lần → tag mới chạy
   `validate-skills` → `skills-sync` lấy **tag cao nhất đã pass**, kiểm lại bằng validator tin cậy, cài vào agent theo
@@ -293,11 +298,23 @@ Không có Q4 thì chỉ còn hai dòng cuối (chấm lại trên Cloud và iss
 | Lỗi tạm của một lời gọi | HTTP 5xx, timeout, mất mạng ngắn, 429 **không** phải hết hạn mức | Thử lại tối đa 2 lần, chờ 5 s rồi 20 s (**cần thêm**: hiện `lib/model.mjs` không thử lại, fail closed). Vẫn lỗi → ứng viên đó `error`, lượt chạy tiếp ứng viên khác |
 | Lỗi mạng kéo dài | 2 ứng viên liền lỗi mạng | Dừng lượt sớm, `state` vẫn ghi, lượt sau chạy lại (BIẾT: hành vi có sẵn ở draft) |
 | Hết hạn mức model | 429 `RESOURCE_EXHAUSTED`, `insufficient_quota` | Dừng mọi lời gọi model của lượt (BIẾT); phần đã qua lớp 6 vẫn phát hành; một tin gom |
+| Hết tiền trả trước của Gemini API | 402 `prepayment credits are depleted` | Khác chạm trần tháng: sổ chi vẫn dưới trần, nhưng Google từ chối mọi lời gọi. Draft dừng sau 2 lượt gọi lỗi, lượt đỏ (BIẾT, 11/12). Người nạp tiền ở AI Studio |
 | Chạm trần chi tháng | Sổ chi `state:spend.jsonl` (**cần thêm**) cộng dồn ≥ trần | `prepare` dừng lượt, xanh; một tin "đã dừng vì trần"; tự chạy lại đầu tháng sau. Người chỉ quyết khi muốn vượt |
 | Lỗi một repo đích | Push bị từ chối, validator repo rớt | Repo đó hoãn, repo khác vẫn phát hành (BIẾT: lỗi commit một repo không dừng lượt) |
 | Hai lượt cùng ghi `state` | Push non-fast-forward | Fetch, ghi lại dòng của lượt, push một lần nữa; vẫn lỗi → đỏ |
 | Lỗi cứng | Token không cấp, validator không tải được, cấu hình sai | Đỏ ngay ở `prepare`, không gọi model; một tin gom |
 | Đỏ nhiều lần | 3 lượt đêm liền đỏ | Tự đặt chế độ chỉ `dry` (**cần thêm**: cờ trong `state`), một tin; trở lại `publish` sau một lượt xanh |
+
+### Nạp tiền Gemini xong phải chạy dry ngay (quyết định 11/12)
+
+- **Vì sao:** lượt dry đầu tiên với danh sách `sources` (execution `gqdlw4uPSA-VHDVbAn9BtA`, 11/12) đọc được cả ba nguồn nhưng đỏ
+  vì 402 ở trên. Sổ chi lúc đó là 3,30 trên 9,51 USD, nên đây là hết tiền trả trước, không phải chạm trần 250.000 VND. Model thật
+  chưa viết skill nào từ trang Drive, mà lịch đêm chạy `mode=publish`.
+- **Luật:** nạp tiền và chạy dry là một việc. Nạp xong thì chạy ngay `sf_nightly` với `mode=dry`, trước lịch đêm kế tiếp
+  (13/12, 18:00 UTC). Dry xanh thì để lịch đêm chạy. Dry đỏ thì lúc đó mới xét đặt `sf_pause`.
+- **Chưa nạp tiền:** lịch đêm đỏ vì 402 và không phát hành gì, nên không cần `sf_pause`.
+- **Vì sao không đặt `sf_pause` sẵn:** nó bỏ qua cả lượt dry, bỏ qua bước chính của `sf_catalog`, `sf_evolve`, `sf_graph_backfill`,
+  và làm `sf_tool_ci` đỏ.
 
 **Một tin gom mỗi lượt** (chỉ khi có lỗi cứng, rollback hay dừng vì trần): nhãn lượt, số skill qua từng lớp, mã lỗi,
 link execution. Gửi qua Jarvis; Telegram chỉ trạng thái và số đo (không log, không code).
@@ -326,16 +343,13 @@ viên vẫn nêu trong space Google Chat; IT chuyển thành issue (plan §3.2.3
 |---|---|---|---|
 | `sf_ci` | Mỗi PR vào `skill-factory` | Harness Cloud | Bật (`trg_sf_pr`) |
 | Lượt đêm dây S (`sf_nightly`) | 3 đêm/tuần `0 18 * * 1,3,5` UTC (01:00 VN) | Harness Cloud | Chạy tay; chỉ dò model + review mẫu `auto-hello` |
-| Lượt đêm trên Mac IT | Hằng đêm 01:00, `dry`, code ghim `49f7784`, OpenClaw | Mac IT | Bật, khô |
 | `sf_evolve` | Tuần `0 19 * * 0` UTC | Harness Cloud | Đăng ký 10/12, chưa chạy, không trigger |
 | `sf_graph_backfill` | Một lần, rồi khi đổi bộ trích | Harness Cloud | Đăng ký 10/12, chưa chạy |
 | `sf_tool_ci`, `sf_revert`, các probe | Chạy tay | Harness Cloud | Đăng ký |
 
-- **Bỏ trùng (M6):** trước khi Cloud phát hành, bỏ dòng `factory` khỏi hồ sơ Mac IT, nếu không hai nhà máy chọn trùng
-  và trần ngày đếm sai.
+- **Bỏ trùng (M6): xong.** Mac IT không còn job `local.skill-factory` (BIẾT, đọc trên Mac 11/12); chỉ Cloud chạy.
 - **Trạng thái:** nhánh mồ côi `state` của `skill-factory` (user 10/12: không tạo repo mới): `published.jsonl`,
   `sources.jsonl`, `graph/` nhóm `-auto`, `evals/`. Rào: ruleset `state-only`, `no-other-branches` (đã tạo 10/12).
-  Mac giữ state cục bộ của nó.
 - **Ngân sách:** Harness 1.000 units/tháng (chung với comic); tiền model trần 250.000 VND/tháng (≈ 9,5 USD). Theo
   `docs/agent-models.md` §3, chỉ vừa trần khi mỗi lượt Cloud chọn 4 ứng viên + 2 bản nháp (≈ 7,7 USD/tháng, ĐOÁN).
 
@@ -353,8 +367,8 @@ pipeline). Nguồn JSON nằm cạnh. Chữ của khung xem (Export, Legend…) 
 flowchart LR
   subgraph SRC["1 Nguồn vào"]
     V["Thư viện video<br/>(Drive)"]
-    R["repoSources<br/>(IT Knowledge)"]
-    A["Audit<br/>github-skill-audit"]
+    R["File knowledge<br/>(Drive công ty)"]
+    A["Trang Audit<br/>(Vercel)"]
     I["Issue nhãn factory<br/>(chờ bật)"]
   end
   subgraph CLOUD["Harness Cloud · skill_factory"]
@@ -371,9 +385,7 @@ flowchart LR
   end
   ST[("skill-factory<br/>nhánh state")]
   GH[("Repo đích<br/>dept-mkt-ecom · dept-mkt-social · skill-factory")]
-  subgraph MAC["Mac phòng ban"]
-    M1["mirror 5 phút"] --> M2["validate-skills<br/>(Harness OSS)"] --> M3["skills-sync<br/>assignments.conf"] --> M4["agent OpenClaw<br/>~/dept-programs"]
-  end
+  M1["Gemini web của nhân viên<br/>(cách đưa vào: hoãn)"]
   V & R & A & I --> P --> F
   F -- "repo" --> C
   V -- "long" --> D
@@ -395,8 +407,8 @@ flowchart TD
   S0{"sf_pause?"} -- "true" --> X(["dừng, xanh"])
   S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator kit/v*, fetch state"]
   PR --> G["graph: bộ trích cấu trúc<br/>node có blob đổi"]
-  G --> SEL["select: Audit, repoSources, video repo<br/>lớp 1, 1b, 1c"]
-  SEL --> DR["draft: video long, issue<br/>drafter Hydrogen"]
+  G --> SEL["select: video repo (đang tắt)<br/>lớp 1, 1b, 1c"]
+  SEL --> DR["draft: issue, danh sách sources,<br/>video long · drafter Hydrogen"]
   DR --> FA["factory: lớp 3, 4 Neon, 5 Hydrogen, 6<br/>mode=publish mới commit + tag"]
   FA --> STATE["state: đẩy JSON lines + graph/<br/>(chạy cả khi step trước lỗi)"]
 ```
@@ -444,8 +456,7 @@ flowchart LR
 |---|---|
 | Lộ khoá App phát hành hoặc tài khoản Harness | Ruleset đường dẫn + tag; khoá chỉ trong Harness, đổi ra token 1 giờ; dừng mức 3 (suspend App) |
 | Skill AI viết tới agent có `exec full` | Gán cho `main` thay `system_coder`; validator trên Mac; trần; `sf_revert` |
-| Lớp 5 giả lọt skill chỉ hỏng trong OpenClaw | Validator Mac, trần ngày, `sf_revert` |
-| Hai nhà máy cùng chạy (Mac IT, Cloud) | M6 trước G5 |
+| Lớp 5 giả lọt skill chỉ hỏng khi chạy thật | Validator, trần ngày, `sf_revert` |
 | Credit Harness hết (chung comic) | Nhịp 3 đêm/tuần, đo ở lượt đầu; backfill chia lô |
 | Tiền model vượt trần | Trần AI Studio; 429 `RESOURCE_EXHAUSTED` dừng lượt (BIẾT); trần ứng viên Cloud (Q2); sổ chi tự dừng (§5) |
 | Chữ trong issue chèn lệnh | Chỉ issue có nhãn của người giữ ghế; đi đủ lớp 3–6 |

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Loop A, second source: knowledge skills drafted from library videos that link no repository ("long" records with a
-// real transcript), and from "new" factory requests filed as issues (lib/issues.mjs), which come first. One turn per video on the OpenClaw agent `draft.agent` (no tools, a session of its own) returns a
+// real transcript), and from "new" factory requests filed as issues (lib/issues.mjs), which come first. One turn per video on the drafter model (`models` in factory.json; no
+// tools, a session of its own) returns a
 // JSON card that lib/draft.mjs checks; a fixed template renders SKILL.md, which then goes through layers 1 and 3
 // (import-manual as a generated skill) and 1b (duplicates) and lands in <out> for factory.mjs (layers 4-6), laid out
 // like select-skills output. A card about one of the company's own systems ("upgrade") becomes a written evaluation,
@@ -10,7 +11,6 @@
 //              the drafted skills) and add upgrade evaluations to draft.evaluationsFile. Default: dry run, the AI turns
 //              run and their results stay in <out>
 //   --library  read the library from a local file instead of Drive (tests, offline checks)
-//   --backend  openclaw (default) or model: Harness Cloud, the drafter is the model API of `models` in factory.json
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,17 +21,26 @@ import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSk
   validateDraftConfig } from "../lib/draft.mjs";
 import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
-import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
-import { duplicateSection, issueSection, plainCreator, videoSection } from "../lib/provenance.mjs";
+import { workspaceOf } from "../lib/agent.mjs";
+import { interleave } from "../lib/docs.mjs";
+import { readSources, sourceLines } from "../lib/adapters/index.mjs";
+import { driveSession } from "../lib/drive.mjs";
+import { docSection, duplicateSection, issueSection, plainCreator, plainReason, projectSection, videoSection } from "../lib/provenance.mjs";
+import { projectRecord } from "../lib/projects.mjs";
+import { loadRejected } from "../lib/checks.mjs";
 import { expandHome } from "../lib/publish.mjs";
-import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadSources, preflightImport } from "../lib/sources.mjs";
-import { appendLines, candidateStates, issueKey, outcomeLines, readState, videoKey } from "../lib/state.mjs";
-import { githubClient } from "../lib/upstream.mjs";
+import { buildCorpus, dailyRoom, importInGroups, loadFactoryConfig, loadLibraryOrNone, loadReadToken, loadSources, preflightImport,
+  readGithubFile } from "../lib/sources.mjs";
+import { appendLines, candidateStates, docKey, issueKey, outcomeLines, projectKey, readState, videoKey } from "../lib/state.mjs";
+import { githubClient, licenceGate, repoInfo } from "../lib/upstream.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Turns that fail one after the other are an outage (gateway, model), not the videos' fault: the run stops, and the
 // failures of that streak are not recorded, so the videos keep their error count.
 const OUTAGE_STREAK = 2;
+// Projects looked at per run (licence, rejected list, README), at most this many per drafting try, before giving
+// up on finding `maxTries.project` that pass layer 1: each costs two or three GitHub reads, no AI.
+const PROJECT_CHECKS_PER_TRY = 3;
 const die = (msg, code = 1) => {
   console.error(`ERROR ${msg}`);
   process.exit(code);
@@ -41,12 +50,11 @@ const option = (name) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const message = (err, max = 200) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, max);
-const keyOf = (record) => (record.issue ? issueKey(record.issue) : videoKey(record.videoId));
+const keyOf = (record) => (record.issue ? issueKey(record.issue) : record.project ? projectKey(record.project)
+  : record.doc ? docKey(record.doc) : videoKey(record.videoId));
 
 const out = option("--out");
-if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>] [--backend openclaw|model]", 2);
-const backend = option("--backend") ?? "openclaw";
-if (!["openclaw", "model"].includes(backend)) die("--backend: openclaw or model", 2);
+if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>]", 2);
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 const configPath = resolve(option("--config") ?? join(ROOT, "config/factory.json"));
 let config;
@@ -58,6 +66,7 @@ try {
   if (!Object.keys(config.targets).every((t) => typeof config.departments?.[t] === "string")) throw new Error("config: departments needs a line for every target");
   sources = loadSources(resolve(option("--sources") ?? join(ROOT, "config/sources.json")));
   draft = validateDraftConfig(sources.draft, { otherFiles: [sources.stateFile, config.stateFile] });
+  if (draft.projectDepartments?.some((d) => typeof config.departments[d] !== "string")) throw new Error("draft.projectDepartments: not all department ids");
 } catch (err) {
   die(message(err));
 }
@@ -89,29 +98,66 @@ try {
       { owner: config.owner, keys: known.keys });
   }
   const requests = (intake?.picked ?? []).map((x) => ({ record: issueRecord(x), retry: x.retry }));
-  const { picked: videos, counts } = pickRecords(records, known.keys, { maxPerRun: limit - requests.length });
-  const picked = [...requests, ...videos];
+  // Then the source list (`sources`, lib/adapters/): projects first, tried best first, then documents, until the room is
+  // used or `maxTries` turns are spent. Every source due today is read and counted; one that fails is a warning.
+  const token = () => (sources.github.tokenFile ? loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "") : null);
+  let gh = null;
+  let session = null;
+  const github = () => (gh ??= githubClient({ ...sources.github, token: token() }));
+  const { candidates: found, report: read } = paused ? { candidates: [], report: [] } : await readSources(sources.sources ?? [], {
+    keys: known.keys, now, departments: Object.keys(config.targets), targets: config.targets, github,
+    githubFile: async (slug, path, ref) => (await readGithubFile({ ...sources.github, token: token(), maxBytes: sources.drive.maxBytes }, slug, path, ref)).body,
+    drive: () => (session ??= driveSession({ ...sources.drive, keyFile: expandHome(sources.drive.keyFile) })),
+  });
+  for (const l of sourceLines(read)) console.log(l);
+  // A run for some departments only (night of 10/12): projects whose category is near none of them, and projects an
+  // earlier such run deferred (their skill was for a department that had enough), wait for a run without the restriction.
+  const deps = draft.projectDepartments;
+  const allProjects = found.filter((c) => c.kind === "project");
+  const projects = allProjects.filter((c) => !deps || (!c.deferred && c.departments.some((d) => deps.includes(d))));
+  let checked = 0;
+  // Departments in turn, and within one its sources in turn, so a run spreads over those that still need skills.
+  const docs = interleave(Object.values(Object.groupBy(found.filter((c) => c.kind === "doc"), (c) => c.record.target))
+    .map((list) => interleave(Object.values(Object.groupBy(list, (c) => c.source)))));
+  const rejected = loadRejected(readFileSync(resolve(ROOT, config.rejectedFile), "utf8"), config.rejectedFile);
+  /** Layer 1 on one project and what the drafter reads: the Audit notes and the README at the default branch's head. */
+  const projectInput = async (slug, row) => {
+    if (rejected.has(slug)) return { refused: "on the rejected list" };
+    const info = await repoInfo(github(), slug);
+    if (!info.missing && [info.slug, ...(info.forkOf ?? [])].some((r) => rejected.has(r))) return { refused: "it or its parent is on the rejected list" };
+    const gate = licenceGate(info, { licences: sources.licences, maxIdleDays: sources.maxIdleDays, now });
+    if (gate) return { refused: gate };
+    const branch = await github().api(`/repos/${info.fullName}/branches/${encodeURIComponent(info.defaultBranch)}`);
+    const commit = branch?.commit?.sha;
+    if (typeof commit !== "string") throw new Error("default branch not readable");
+    const readme = await github().api(`/repos/${info.fullName}/readme?ref=${commit}`);
+    const text = readme?.content ? Buffer.from(readme.content, readme.encoding === "base64" ? "base64" : "utf8").toString("utf8") : "";
+    return { record: projectRecord({ slug, row, info, commit, readme: text.slice(0, draft.maxReadmeChars) }) };
+  };
+  const { picked: videos, counts } = draft.videos === false ? { picked: [], counts: { open: 0, closed: 0, inFlight: 0, noTranscript: 0 } }
+    : pickRecords(records, known.keys, { maxPerRun: Math.max(0, limit - requests.length) });
 
-  // 2. Layer 2: one drafting turn per video.
+  // 2. Layer 2: one drafting turn per request, project and video.
   const results = [];
   let corpus = [];
   let outage = null;
   let runner = null;
   const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
-  if (picked.length) {
+  if (requests.length || (limit > 0 && (projects.length || docs.length)) || videos.length) {
     // Before any AI turn, so a wrong token, corpus folder, import-manual config (routing, rules, rejected list) or agent
     // stops the run while nothing is spent or recorded.
     if (sources.corpus.targetRepos) loadReadToken(sources.github.tokenFile, config.git.tokenFile ?? "");
     preflightImport({ work, configPath, origin: "generated" });
     corpus = await buildCorpus({ sources, config, work, keys: known.keys });
     // A missing model key or config stops here too, before any turn.
-    runner = backend === "model" ? modelRunner(config.models, [[draft.agent, "drafter"]]) : cliRunner();
+    runner = modelRunner(config.models, [[draft.agent, "drafter"]]);
     const workspace = await workspaceOf(runner, draft.agent);
     const template = readFileSync(resolve(ROOT, draft.prompt), "utf8");
     const turns = join(work, "turns");
     mkdirSync(turns, { recursive: true });
     let streak = [];
-    for (const { record, retry } of picked) {
+    /** One drafting turn; false once turns fail in a row (an outage): the rest of the run is skipped. */
+    const turnOf = async ({ record, retry }) => {
       const turn = await draftTurn(runner, {
         agent: draft.agent, workspace, thinking: draft.thinking, template, record, runTag, dir: turns,
         maxTranscriptChars: draft.maxTranscriptChars, quoteMinWords: draft.quoteMinWords, maxCopiedWords: draft.maxCopiedWords,
@@ -120,12 +166,53 @@ try {
       const x = { key: keyOf(record), record, retry, ...turn };
       results.push(x);
       streak = x.status === DRAFT_STATUS.turn ? [...streak, x] : [];
-      if (streak.length >= OUTAGE_STREAK) {
-        outage = `${streak.length} drafting turns failed in a row (last: ${x.errors[0] ?? "no detail"}); the rest of the run is skipped`;
-        for (const s of streak) s.notRecorded = true;
-        break;
+      if (streak.length < OUTAGE_STREAK) return true;
+      outage = `${streak.length} drafting turns failed in a row (last: ${x.errors[0] ?? "no detail"}); the rest of the run is skipped`;
+      for (const s of streak) s.notRecorded = true;
+      return false;
+    };
+    let going = true;
+    for (const r of requests) if (!(going = await turnOf(r))) break;
+    let projectSkills = 0;
+    if (going && projects.length) {
+      let tries = 0;
+      for (const { slug, row, retry } of projects) {
+        if (projectSkills >= limit - requests.length || tries >= draft.maxTries.project || checked >= PROJECT_CHECKS_PER_TRY * draft.maxTries.project) break;
+        checked++;
+        const stub = { videoId: null, issue: null, project: slug, title: slug, creator: "", language: "unknown", transcript: [] };
+        const base = { key: projectKey(slug), retry, card: null, errors: [], tools: [], reply: "", cut: false };
+        let input;
+        try {
+          input = await projectInput(slug, row);
+        } catch (err) {
+          results.push({ ...base, record: stub, status: "error-project-read", reason: message(err) });
+          continue;
+        }
+        if (input.refused) {
+          results.push({ ...base, record: stub, status: "refused-project-layer1", reason: input.refused });
+          continue;
+        }
+        tries++;
+        if (!(going = await turnOf({ record: input.record, retry }))) break;
+        const last = results.at(-1);
+        if (last.status === DRAFTED && deps && !deps.includes(last.card.skill.department)) {
+          [last.status, last.reason] = ["deferred-department-full", `for ${last.card.skill.department}, not one of ${deps.join(", ")} this run`];
+        }
+        if (last.status === DRAFTED) projectSkills++;
       }
     }
+    let docSkills = 0;
+    if (going && docs.length) {
+      let tries = 0;
+      for (const d of docs) {
+        if (projectSkills + docSkills >= limit - requests.length || tries >= draft.maxTries.doc) break;
+        tries++;
+        if (!(going = await turnOf(d))) break;
+        if (results.at(-1).status === DRAFTED) docSkills++;
+      }
+    }
+    const videoRoom = Math.max(0, limit - requests.length - projectSkills - docSkills);
+    if (going) for (const v of videos.slice(0, videoRoom)) if (!(going = await turnOf(v))) break;
   }
 
   // 3-5 work on files only. If one of them fails, the skills of this run are errors (drafted again later) and the
@@ -137,8 +224,19 @@ try {
     // 3. Layers 1 and 3 by import-manual, as generated skills (a link outside github.com refuses them).
     for (const x of drafted) Object.assign(x, { name: x.card.skill.name, text: renderSkill(x.card.skill), label: sourceName(x.record) });
     if (drafted.length) importInGroups(drafted, { work, configPath, origin: "generated" });
+    // A project's skill goes to the department the drafter chose by what it does (R2), not by the routing table; the
+    // table's answer is kept for the report, and factory.mjs notes a reviewer who would route it elsewhere.
+    for (const x of drafted.filter((y) => y.record.project && y.status === "staged")) {
+      x.tableTarget = x.target ?? null;
+      x.target = x.card.skill.department;
+    }
+    // A document's skill goes to the department its source maps it to, whatever the routing table says.
+    for (const x of drafted.filter((y) => y.record.doc && y.status === "staged")) {
+      x.tableTarget = x.target ?? null;
+      x.target = x.record.target;
+    }
 
-    // 4. Layer 1b: duplicates of the department repos, the skills on this Mac, earlier selections and each other.
+    // 4. Layer 1b: duplicates of the department repos, the skills in `corpus.localDirs`, earlier selections and each other.
     const staged = drafted.filter((x) => x.status === "staged");
     const dup = findDuplicates(staged.map((x) => ({ key: x.key, name: x.slug, description: x.card.skill.description, blob: null,
       where: sourceText(x.record) })), corpus, sources.dedup);
@@ -164,20 +262,25 @@ try {
       cpSync(x.stagedDir, dir, { recursive: true });
       const creator = plainCreator(x.record.creator);
       const creatorOk = creator && !scanText(creator, scanOpts).fails.length;
-      appendFileSync(join(dir, "PROVENANCE.md"), (x.record.issue ? issueSection : videoSection)(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null })
-        + duplicateSection(x.similar, sources.dedup.duplicateAt));
+      // The drafter's reason for the department is model text written into an installed file: plain characters, layer 3.
+      const why = x.record.project ? plainReason(x.card.reason) : "";
+      const whyOk = why && !scanText(why, scanOpts).fails.length;
+      const section = x.record.issue ? issueSection : x.record.project ? projectSection : x.record.doc ? docSection : videoSection;
+      appendFileSync(join(dir, "PROVENANCE.md"), section(x.record, x.card.skill, { run: runTag, agent: draft.agent, creator: creatorOk ? creator : null,
+        why: whyOk ? why : null }) + duplicateSection(x.similar, sources.dedup.duplicateAt));
       x.status = "selected";
-      report.push({ ...x.layer3, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
-        source: { ...sourceOf(x.record), selectRun: runTag }, similar: x.similar, neighbours: x.neighbours ?? [] });
+      report.push({ ...x.layer3, target: x.target ?? null, status: "staged", dir: relative(resolve(out), dir).replace(/\\/g, "/"),
+        source: { ...sourceOf(x.record), ...(x.record.project ? { commit: x.record.commit, licence: x.record.licence } : {}),
+          ...(x.record.doc ? { commit: x.record.commit } : {}), selectRun: runTag }, similar: x.similar, neighbours: x.neighbours ?? [] });
     }
   } catch (err) {
     stageError = message(err, 600);
     for (const x of drafted.filter((y) => ["staged", "selected", DRAFTED].includes(y.status))) [x.status, x.reason] = ["error-staging", stageError];
     report.length = 0; // nothing of a half-staged run goes to the factory
   }
-  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", models: runner?.models?.() ?? { backend }, results: report }, null, 2)}\n`);
+  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", models: runner?.models() ?? null, results: report }, null, 2)}\n`);
 
-  // 6. The run report stays on this Mac: quotes, reasons and raw replies are here only, never next to a skill.
+  // 6. The run report stays in <out>, on the machine of the run: quotes, reasons and raw replies are here only, never next to a skill.
   const evaluations = results.filter((x) => x.status === DRAFT_STATUS.upgrade).map((x) => evaluationLine(x.card, x.record, { date, run: runTag }));
   const funnel = {};
   for (const x of results) funnel[x.status] = (funnel[x.status] ?? 0) + 1;
@@ -185,12 +288,13 @@ try {
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
     corpus: corpus.length, funnel, outage, stageError, evaluations,
+    sources: read, projects: { checked, skipped: allProjects.length - projects.length },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
       tools: intake.tools.map((x) => ({ issue: x.issue, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })) },
     videos: results.map((x) => ({
       ...sourceOf(x.record), title: x.record.title, creator: x.record.creator, retry: x.retry, status: x.status, recorded: recordState && !x.notRecorded,
-      reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
+      reason: x.reason ?? null, slug: x.slug ?? null, target: x.target ?? null, tableTarget: x.tableTarget, kind: x.card?.kind ?? null, why: x.card?.reason ?? null,
       errors: x.errors, tools: x.tools, cut: x.cut, steps: x.card?.skill?.steps ?? null, upgrade: x.card?.upgrade ?? null,
       similar: x.similar ?? null, neighbours: x.neighbours ?? null, reply: x.reply,
     })),
@@ -228,13 +332,14 @@ try {
     for (const r of intake.tools) console.log(`${"tool-request".padEnd(24)} ${r.issue}: left for sf_tool_ci (T1)`);
     for (const r of intake.skipped) console.log(`${"skipped-request".padEnd(24)} ${r.issue}: ${r.reason}`);
   }
+  if (allProjects.length) console.log(`projects: ${projects.length} open for this run, ${allProjects.length - projects.length} for other departments or deferred, ${checked} looked at`);
   if (paused) console.log(`paused: ${config.pauseFile} exists, nothing drafted`);
   const badLines = state.unreadable + known.ignored;
   console.log(`${inFlight} selections on their way to the factory; daily room ${room}, run limit ${limit}; corpus ${corpus.length} existing skills`
     + `${badLines ? `; ${badLines} state lines unreadable or unknown` : ""}`);
   for (const x of results) {
     const detail = x.reason ?? (x.errors.join("; ") || (x.tools.length ? `tools called: ${x.tools.join(", ")}` : ""));
-    console.log(`${x.status.padEnd(24)} ${x.record.issue ?? x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
+    console.log(`${x.status.padEnd(24)} ${x.record.issue ?? x.record.project ?? x.record.doc ?? x.record.videoId}${x.slug ? ` ${x.slug} -> ${x.target ?? "unrouted"}` : ""}${detail ? `: ${detail}` : ""}${x.retry ? " (again)" : ""}`);
   }
   const recorded = results.filter((x) => !x.notRecorded).length;
   console.log(recordState ? `recorded ${recorded} videos in ${sources.stateFile}${evaluations.length ? `, ${evaluations.length} evaluations in ${draft.evaluationsFile}` : ""}`

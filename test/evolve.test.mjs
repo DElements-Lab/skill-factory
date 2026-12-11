@@ -26,7 +26,7 @@ const PUBLISHED = [
   { date: "2026-12-02", slug: "gone-skill", repo: "skill-factory", tag: "auto/v1.0.2" },
   { date: "2026-12-02", slug: "hand-skill", repo: "skill-factory", tag: "auto/v1.0.2" },
   { date: "2026-12-03", slug: "video-skill", repo: "dept-mkt-social", tag: "skills/v1.0.1" },
-  { date: "2026-12-03", slug: "stranger", repo: "dept-hr-admin", tag: "skills/v9.0.0" },
+  { date: "2026-12-03", slug: "stranger", repo: "dept-unknown", tag: "skills/v9.0.0" },
 ];
 const STATE = [
   { kind: "candidate", status: "selected", date: "2026-11-30", run: "r", repo: "acme/skills", path: "changed/SKILL.md", blob: A, name: "changed-skill" },
@@ -34,7 +34,7 @@ const STATE = [
   released("same-skill", "dept-mkt-ecom", { repo: "acme/skills", path: "same/SKILL.md", blob: B }),
   released("gone-skill", "skill-factory", { repo: "acme/skills", path: "old/SKILL.md", blob: C }),
   released("video-skill", "dept-mkt-social", { video: "1234567890" }),
-  released("stranger", "dept-hr-admin", { repo: "acme/skills", path: "x/SKILL.md", blob: D }),
+  released("stranger", "dept-unknown", { repo: "acme/skills", path: "x/SKILL.md", blob: D }),
 ];
 
 test("refresh: a changed blob is a job, the same blob none, a file gone upstream is reported, others are skipped", () => {

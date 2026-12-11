@@ -234,7 +234,7 @@ test("repo sources: the config is checked before anything is read", () => {
     return () => loadSources(file);
   };
   const one = (r) => ({ repoSources: [{ label: "notes", folderId: FOLDER, name: "^n$", files: 1, ...r }] });
-  assert.equal(check({})().repoSources.length, 3);
+  assert.deepEqual(check({})().repoSources, [], "the shipped list is empty: the research files are gone from the folder (docs/workflow.md)");
   assert.doesNotThrow(check({ repoSources: undefined }));
   assert.throws(check({ repoSources: {} }), /repoSources must be a list/);
   assert.throws(check(one({ extra: 1 })), /only label, folderId/);

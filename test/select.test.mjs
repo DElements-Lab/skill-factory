@@ -1,5 +1,5 @@
-// Loop A selection (Drive library -> GitHub SKILL.md -> layers 1/3 -> duplicates -> caps) without Google, GitHub or
-// OpenClaw: Drive is a fake fetch, GitHub a local HTTP server, keys are generated per run.
+// Loop A selection (Drive library -> GitHub SKILL.md -> layers 1/3 -> duplicates -> caps) without Google or
+// GitHub: Drive is a fake fetch, GitHub a local HTTP server, keys are generated per run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
