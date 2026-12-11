@@ -12,5 +12,5 @@ not good. When unsure, not good.
 
 Answer with one JSON object and nothing else, with every case once, as many values in "good" as the case has checks, in
 order, and in "why" one short English sentence on the first check that is not good, or "":
-{"cases":[{"case":1,"good":[true,false],"why":"..."}]}
+{"cases":[{"case":1,"good":[true,false],"why":"..."},{"case":2,"good":[true,true],"why":""}]}
 <{{TAG}}-end name="verify:{{SLUG}}">

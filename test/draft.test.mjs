@@ -689,6 +689,29 @@ test("docs: Markdown files of a repo tree, cut at headings into parts of at most
   assert.deepEqual(interleave([[1, 2, 3], ["a"], [10, 20]]), [1, "a", 10, 2, 20, 3]);
 });
 
+test("company rules: only a document's card has them, exact words allowed for a department's own file only", () => {
+  const rule = { rule: "Nếu lệch quá ba mươi phút thì đánh dấu đơn đó để kiểm tra lại", at: "00:00:18", quote: "lệch quá ba mươi phút" };
+  const card = goodSkill();
+  assert.match(checkCard(card, LINES, { ...OPTS, doc: "DElements-Lab/dept-x:SOP.md#1" }).errors[0], /missing company_rules/);
+  card.skill.company_rules = [rule];
+  assert.match(checkCard(card, LINES, OPTS).errors[0], /skill: unknown keys \(1\)/);
+  assert.match(checkCard(card, LINES, { ...OPTS, doc: "drive/abc#1" }).errors.join(), /company_rules\[0\]\.rule: copies 8 or more words/);
+  const own = checkCard(card, LINES, { ...OPTS, doc: "DElements-Lab/dept-x:SOP.md#1" });
+  assert.deepEqual(own.errors, []);
+  assert.match(renderSkill(own.card.skill), /## Company rules\n[^\n]+\n- Nếu lệch quá ba mươi phút/);
+  card.skill.company_rules = [{ ...rule, rule: "See https://example.com/rules for the limit of thirty minutes" }, { ...rule, quote: "một câu không có trong tài liệu" }];
+  assert.match(checkCard(card, LINES, { ...OPTS, doc: "DElements-Lab/dept-x:SOP.md#1" }).errors.join(), /rule: holds a link.*quote: not in the transcript/);
+});
+
+test("a document's quote may come from a table row or a code name; its marks are dropped", () => {
+  const lines = [...LINES, { at: "00:00:41", seconds: 41, text: "| 07 | Affiliate and Review | `kol_affiliate` |" }];
+  const card = goodSkill();
+  card.skill.company_rules = [{ rule: "Lane 07 Affiliate and Review is owned by kol_affiliate.", at: "00:00:41", quote: "| 07 | Affiliate and Review | `kol_affiliate` |" }];
+  const { errors, card: ok } = checkCard(card, lines, { ...OPTS, doc: "DElements-Lab/dept-x:SOP.md#1" });
+  assert.deepEqual(errors, []);
+  assert.doesNotMatch(ok.skill.company_rules[0].quote, /[|`]/);
+});
+
 test("draft-skills: a department document's skill goes to the department owning it, and its part is recorded", async (t) => {
   const run = promisify(execFile);
   const dir = tmp("sf-doc-");
@@ -727,6 +750,7 @@ test("draft-skills: a department document's skill goes to the department owning 
         { do: "Turn the findings into a short list of fixes for the shop admin", check: "The list has one line per fix", at: "00:00:05", quote: "into the daily task sheet for the shop admin" },
       ],
       expected_result: "A list of listing fixes ready before the first livestream", limits: ["It does not edit any listing"],
+      company_rules: [{ rule: "Write the list of fixes into the daily task sheet for the shop admin.", at: "00:00:05", quote: "into the daily task sheet" }],
     },
   };
   const fake = fakeModel({ [docId]: JSON.stringify(card) }, []);
@@ -758,6 +782,7 @@ test("draft-skills: a department document's skill goes to the department owning 
   const provenance = readFileSync(join(dir, "run-1", staged[0].dir, "PROVENANCE.md"), "utf8");
   assert.ok(provenance.includes("from department document `DElements-Lab/dept-mkt-ecom` file `agents/tiktok-system_coder/sop/SOP.md`, part 1, at commit"), provenance);
   assert.match(provenance, /Department `tiktok`: the one that owns the document/);
+  assert.match(readFileSync(join(dir, "run-1", staged[0].dir, "SKILL.md"), "utf8"), /## Company rules\n.*\n- Write the list of fixes into the daily task sheet for the shop admin\.\n/);
   const lines = readFileSync(stateFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepEqual(lines.map((l) => [l.kind, l.status, l.doc]), [["candidate", "selected", docId]]);
   const before = calls().length;

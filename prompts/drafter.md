@@ -33,7 +33,13 @@ can do better in a web chat with the steps you write; the skill is for that depa
 shop names, prices, fees, contract or SLA terms, account ids, phone numbers, emails, internal links or any personal
 data: write placeholders such as <customer> or <price> instead, and never ask the person to paste such data into the
 chat. Setup notes, agent personas, heartbeat or tool settings, and parts with no task of their own are "none". Read
-"video" and "transcript" below as the document and those lines; a document's skill has no "department" field.
+"video" and "transcript" below as the document and those lines; a document's skill has no "department" field. Give it
+"company_rules" instead: what this company decided and an expert from outside could not guess, each a full sentence that
+stands alone and keeps the exact value: deadlines, thresholds, quantities, the full set of codes, lanes or statuses with
+what each means and who owns it, a fixed order, who approves what, what is never done here. Take every rule of the part
+that the skill's task can need, up to 30; one rule may list a whole set. Steps then point at the rules ("pick the lane
+by the company rules"), never at "your own policy". Keep the names of codes and statuses as written. General good
+practice is not a company rule; a part with none gives an empty list, and the bans above hold for rules too.
 
 Decide what the video is and answer with exactly ONE kind:
 - "skill": it teaches a task that the staff of one of these departments do at work, with steps concrete enough to
@@ -47,7 +53,8 @@ Decide what the video is and answer with exactly ONE kind:
 
 Rules for a skill:
 1. Write every field in English and in your own words. Never copy a sentence of the transcript into any field other
-   than "quote": the video carries no licence.
+   than "quote": the video carries no licence. Only "company_rules" of a department's own file (document="owner/repo:...")
+   may repeat its words.
 2. Each step says what to do ("do") and how to tell it went right ("check"). Tie each step to the moment of the video
    it comes from: "at" is the timestamp of that transcript line exactly as shown (hh:mm:ss), and "quote" copies words
    from that line or the next two exactly as spoken, in the original language.
@@ -71,6 +78,7 @@ Answer with the JSON object only: no code fence, no text before or after it. It 
 {"kind":"upgrade","reason":"...","upgrade":{"component":"...","proposal":"...","effort":"S","risk":"...","at":"hh:mm:ss","quote":"..."}}
 {"kind":"none","reason":"..."}
 "reason" says in one line why you chose this kind. A skill drawn from a project adds "department":"<id>" inside "skill",
-after "limits"; a skill from a video or a request never has it.
+after "limits"; a skill from a video or a request never has it. A skill drawn from a document adds
+"company_rules":[{"rule":"...","at":"hh:mm:ss","quote":"..."}] there, each rule tied to its line as a step is.
 
 {{RECORD}}
