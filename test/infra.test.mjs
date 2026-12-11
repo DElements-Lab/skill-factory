@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkPipelineFile, diff, merge, readKey, render, run, targetRulesets } from "../bin/infra.mjs";
+import { checkPipelineFile, diff, merge, readKey, render, run, targetRulesets, waitingRepos } from "../bin/infra.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ACCOUNT = JSON.parse(readFileSync(join(ROOT, "infra/account.json"), "utf8"));
@@ -279,15 +279,22 @@ test("target rulesets: per-repo path lists, the publishing App only on skills-ta
 
 test("targets: only with --only; dry run writes nothing, the real run creates, a second run changes nothing, other rulesets stay", async () => {
   const g = fakeTargets();
+  // One ruleset names the publishing App: on a repository still waiting for the Apps it is the user's step, not a write.
+  const waiting = waitingRepos(JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")));
+  const code = waiting.size ? 3 : 0;
   const plain = await go(["--only", "github"], { g: fakeGh(), env: {} });
   assert.doesNotMatch(plain.out, /targets/);
   const dry = await go(["--dry-run", "--only", "targets"], { g, env: {} });
-  assert.equal(dry.code, 0);
+  assert.equal(dry.code, code);
   assert.equal(g.calls.filter((c) => c.method !== "GET").length, 0);
   assert.match(dry.out, /\+ dept-mkt-social ruleset tags-immutable: would create/);
   const real = await go(["--only", "targets"], { g, env: {} });
-  assert.equal(real.code, 0);
-  assert.match(real.out, /40 change\(s\) made/);
+  assert.equal(real.code, code);
+  assert.match(real.out, new RegExp(`${40 - waiting.size} change\\(s\\) made, ${waiting.size} user step`));
+  for (const repo of waiting) {
+    assert.match(real.out, new RegExp(`USER: ${repo} ruleset skills-tag-create: install the publishing App`));
+    assert.ok(!g.repos[repo].some((r) => r.name === "skills-tag-create"));
+  }
   assert.deepEqual(g.repos["dept-it"].map((r) => r.name).sort(),
     ["default-branch-protect", "sf-push-paths", "skills-tag-create", "someone-else", "tags-immutable", "tags-other-create"]);
   const again = await go(["--only", "targets"], { g, env: {} });
