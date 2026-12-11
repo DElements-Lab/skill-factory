@@ -82,9 +82,8 @@ repository), `long` (no repository, real transcript) and `short`; only `repo` fe
 `repoSources` adds repositories that other files name. Each entry has a `label` and either a Drive `folderId` or a
 local `file`. For a folder, `name` (a regular expression) picks the files and `files` caps how many are read, newest
 first. `unzip` reads only the matching entries of a zip archive. Zip64, encrypted or unknown-compression entries are
-refused, and inflating stops at `drive.maxBytes`. Today the IT Knowledge folder supplies the newest research master,
-the newest source master and the analysis deltas (`analysis.md` in each zip). The folder's other files are not read:
-the source deltas only added caption typos, and the atlas, slides and notes add no repository. A file or source that
+refused, and inflating stops at `drive.maxBytes`. The shipped list is empty: the research files it read are gone from
+the IT Knowledge folder, and sf_nightly copies no upstream SKILL.md (`candidatesPerRun` 0). A file or source that
 cannot be read is reported (`select-report.json` `repoSources`, a `WARNING` line on stderr) and the run goes on with
 the rest. The same goes for a folder where no file matches `name`, a zip without an entry matching `unzip`, and a
 source naming more than `select.maxRepos` repositories (it keeps the first ones). At most `select.maxRepos`
@@ -149,6 +148,11 @@ nothing spent or recorded. Each video gets one turn in a session of its own on
 - `upgrade`: an idea for one of the company's own systems. `--record` appends it to `draft.evaluationsFile` and rewrites
   `draft.upgradeReport`, a page of unverified AI opinion for a person to read; it never becomes a skill.
 - `none`: nothing to learn.
+
+Before the videos come the candidates of the source list (`sources`, `docs/sources.md`): projects of the Audit page on
+Vercel, pages of the knowledge files on the company Drive and the departments' own documents, at most `draft.maxTries`
+turns per kind. The run prints one line per source with its candidates, open, closed and in flight, and
+`draft-report.json` `sources` keeps them; a source that cannot be read is a `WARNING`. One more source is one more entry.
 
 With `--record` every video decided here gets a state line: the staged skill a `candidate` line (the factory closes or
 frees it), the rest an outcome. No skill in it, an upgrade, a tool call, a layer 3 refusal or a duplicate close the

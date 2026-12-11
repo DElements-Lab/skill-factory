@@ -9,7 +9,8 @@ KNOWN = read in code or config. GUESS = not measured. Models per agent: `docs/ag
 flowchart LR
   subgraph IN["Inputs"]
     LIB["Drive library<br/>video records + transcripts"]
-    GH["GitHub skill packs<br/>(sources.json repoSources)"]
+    GH["GitHub skill packs<br/>(repoSources, empty today)"]
+    SRCS["sources.json sources<br/>Audit page on Vercel, Drive knowledge files,<br/>department docs (docs/sources.md)"]
     ISS["Issues 'factory' label<br/>dept-mkt-ecom, dept-mkt-social"]
     TOOLSRC["tools/auto-NAME/<br/>branch of skill-factory"]
   end
@@ -33,6 +34,7 @@ flowchart LR
 
   GH --> L1 --> L1b --> L1c --> L3
   LIB --> L2
+  SRCS --> L2
   ISS --> L2
   L2 --> L1
   L3 --> L4 --> L5 --> L6
