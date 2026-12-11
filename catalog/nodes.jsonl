@@ -1,11 +1,57 @@
+{"id":"artefact:Common-Skills/skills/business-analysis-essentials/SKILL.md","kind":"artefact","where":"Common-Skills/skills/business-analysis-essentials/SKILL.md","name":"business-analysis-essentials","blob":"c4267a86c14ccc2d3131efefc2e63b41dc0e3ed5","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/de-vibecoding-skill/SKILL.md","kind":"artefact","where":"Common-Skills/skills/de-vibecoding-skill/SKILL.md","name":"de-vibecoding-skill","blob":"78c49184e2b6984fa5248c79eb94d22f4e3f8290","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/document-intake-and-source-verification/SKILL.md","kind":"artefact","where":"Common-Skills/skills/document-intake-and-source-verification/SKILL.md","name":"document-intake-and-source-verification","blob":"269f88e544f5717cc9387b6c46a024ca243b367e","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/loop-engineering/SKILL.md","kind":"artefact","where":"Common-Skills/skills/loop-engineering/SKILL.md","name":"loop-engineering","blob":"7fd30cb1e5e38bbc47cfe7d622f79c17a9683e18","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/pm-acceptance-review/SKILL.md","kind":"artefact","where":"Common-Skills/skills/pm-acceptance-review/SKILL.md","name":"pm-acceptance-review","blob":"b2367a0b70f4508448cba6f3ad209d20d8aa61c1","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/pm-project-planning/SKILL.md","kind":"artefact","where":"Common-Skills/skills/pm-project-planning/SKILL.md","name":"pm-project-planning","blob":"279cf3d52b335af1302d7de2161605ff9725887f","extractor":"structure/1"}
+{"id":"artefact:Common-Skills/skills/skill-factory/SKILL.md","kind":"artefact","where":"Common-Skills/skills/skill-factory/SKILL.md","name":"skill-factory","blob":"cc097cc50e79107fa9c2e9fa51717927f4552fd7","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md","kind":"artefact","where":"IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md","name":"llm-eval-harness","blob":"8926039a905259c47a50d8c2afba2a28916b4949","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ai-backend/llm-serving/SKILL.md","kind":"artefact","where":"IT-skills/skills/ai-backend/llm-serving/SKILL.md","name":"llm-serving","blob":"a4ebe4177ee0efa23c150a015c7a6a3caf6eac92","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ai-backend/rag-service/SKILL.md","kind":"artefact","where":"IT-skills/skills/ai-backend/rag-service/SKILL.md","name":"rag-service","blob":"87e411888e72690b54418ebcaa813a591bab3af4","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/appsec/auth-implementation/SKILL.md","kind":"artefact","where":"IT-skills/skills/appsec/auth-implementation/SKILL.md","name":"auth-implementation","blob":"5801b0a9d3e6332382579e0cfbde4aecd77bfc31","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/appsec/dependency-security/SKILL.md","kind":"artefact","where":"IT-skills/skills/appsec/dependency-security/SKILL.md","name":"dependency-security","blob":"af0365dfc545302586bb82be92f1a51dcf67ffb3","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/appsec/secrets-management/SKILL.md","kind":"artefact","where":"IT-skills/skills/appsec/secrets-management/SKILL.md","name":"secrets-management","blob":"eca521d382f39db66e58f650f175d69886477cb9","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/appsec/secure-coding/SKILL.md","kind":"artefact","where":"IT-skills/skills/appsec/secure-coding/SKILL.md","name":"secure-coding","blob":"bbc0f16ea5d8704bf182c5d076b9b34081666ced","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/appsec/security-auditing/SKILL.md","kind":"artefact","where":"IT-skills/skills/appsec/security-auditing/SKILL.md","name":"security-auditing","blob":"ff75dd11c454384037a0f2917d36625d710a192d","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/auto/database-repositories-skill/SKILL.md","kind":"artefact","where":"IT-skills/skills/auto/database-repositories-skill/SKILL.md","name":"database-repositories-skill","blob":"be5837c011aee06daa9c510c0ed83b8dc34c19a3","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/auto/paygate-engineering/SKILL.md","kind":"artefact","where":"IT-skills/skills/auto/paygate-engineering/SKILL.md","name":"paygate-engineering","blob":"8a65a4faec98070ee0332360e2f949f107547f72","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/backend/api-design/SKILL.md","kind":"artefact","where":"IT-skills/skills/backend/api-design/SKILL.md","name":"api-design","blob":"12e8765eb2d3ea84877bd652de6f71a14d082901","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/backend/backend-architecture/SKILL.md","kind":"artefact","where":"IT-skills/skills/backend/backend-architecture/SKILL.md","name":"backend-architecture","blob":"620512b3c2c5a2442a9d361b8bd8945cbac18457","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/backend/docker-deployment/SKILL.md","kind":"artefact","where":"IT-skills/skills/backend/docker-deployment/SKILL.md","name":"docker-deployment","blob":"e3b3cc1f0f6cc650cf3470347421278652e19160","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/backend/observability/SKILL.md","kind":"artefact","where":"IT-skills/skills/backend/observability/SKILL.md","name":"observability","blob":"16f467490ca85f58abfe952e97e136a990e89075","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/backend/queue-background-jobs/SKILL.md","kind":"artefact","where":"IT-skills/skills/backend/queue-background-jobs/SKILL.md","name":"queue-background-jobs","blob":"4b8f6abe818b73eae9abc994bac98310898e7509","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/data/data-architecture/SKILL.md","kind":"artefact","where":"IT-skills/skills/data/data-architecture/SKILL.md","name":"data-architecture","blob":"08adf56f061c4c928f5f3b6e571fd78be67da44d","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/data/vector-data-pipeline/SKILL.md","kind":"artefact","where":"IT-skills/skills/data/vector-data-pipeline/SKILL.md","name":"vector-data-pipeline","blob":"ad4fc4b79b079d25e65d60c9a1bcf16a62f16fb2","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md","kind":"artefact","where":"IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md","name":"ecommerce-seo","blob":"38a8c1ae6e2a0027ef01768f2c8585580c60bef2","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ecommerce/shopify-development/SKILL.md","kind":"artefact","where":"IT-skills/skills/ecommerce/shopify-development/SKILL.md","name":"shopify-development","blob":"9e35999d89c03b42f05a1ec59868116224dba7dd","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md","kind":"artefact","where":"IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md","name":"technical-seo-audit","blob":"0b6f54fd8af5848bf6670d6c6ec285eaafff49d0","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/ecommerce/webflow-development/SKILL.md","kind":"artefact","where":"IT-skills/skills/ecommerce/webflow-development/SKILL.md","name":"webflow-development","blob":"3d9a76ff34b7425fe4894c55a13af67550ef6654","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md","kind":"artefact","where":"IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md","name":"de-vibecoding-skill","blob":"7aaf3c2dc6dbd338c4e2df739a1151986df0cb0f","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/security/it-infrastructure-security/SKILL.md","kind":"artefact","where":"IT-skills/skills/security/it-infrastructure-security/SKILL.md","name":"it-infrastructure-security","blob":"5a663517793202c0fb65749695110a7ff0519889","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/security/llm-agent-security/SKILL.md","kind":"artefact","where":"IT-skills/skills/security/llm-agent-security/SKILL.md","name":"llm-agent-security","blob":"f0ea7149babf4a94a57b783a225049074a9244f4","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/shopify/shopify-admin-automation/SKILL.md","kind":"artefact","where":"IT-skills/skills/shopify/shopify-admin-automation/SKILL.md","name":"shopify-admin-automation","blob":"6ac5c859f6230c0f9199c79c13361b0490505295","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/shopify/shopify-app-development/SKILL.md","kind":"artefact","where":"IT-skills/skills/shopify/shopify-app-development/SKILL.md","name":"shopify-app-development","blob":"86b056e1e889baf56a1c2852bc255082febf5367","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md","kind":"artefact","where":"IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md","name":"shopify-headless-hydrogen","blob":"702a517e9ef8c17f505165d1dd6b3e86cccf963c","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/shopify/shopify-theme-development/SKILL.md","kind":"artefact","where":"IT-skills/skills/shopify/shopify-theme-development/SKILL.md","name":"shopify-theme-development","blob":"95437843ffb7551e4a173c69e991336788d9bcd9","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md","kind":"artefact","where":"IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md","name":"webflow-apps-and-mcp","blob":"fcbe41587c591549b9213b6af23f88d78c9741b6","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/webflow/webflow-cms-api/SKILL.md","kind":"artefact","where":"IT-skills/skills/webflow/webflow-cms-api/SKILL.md","name":"webflow-cms-api","blob":"2e44dcc741a723572bcd102534b5083d10fa9921","extractor":"structure/1"}
+{"id":"artefact:IT-skills/skills/webflow/webflow-site-building/SKILL.md","kind":"artefact","where":"IT-skills/skills/webflow/webflow-site-building/SKILL.md","name":"webflow-site-building","blob":"85410979406fc0bff92a5590ce4d40816db70ca7","extractor":"structure/1"}
+{"id":"artefact:MKT-Content-Skills/skills/example-hello/SKILL.md","kind":"artefact","where":"MKT-Content-Skills/skills/example-hello/SKILL.md","name":"example-hello","blob":"0433b8916f4caae9a86e1e4d8818788d34f86290","extractor":"structure/1"}
+{"id":"artefact:MKT-Shopee-Skills/skills/example-hello/SKILL.md","kind":"artefact","where":"MKT-Shopee-Skills/skills/example-hello/SKILL.md","name":"example-hello","blob":"0433b8916f4caae9a86e1e4d8818788d34f86290","extractor":"structure/1"}
+{"id":"artefact:MKT-Tiktok-Skills/skills/example-hello/SKILL.md","kind":"artefact","where":"MKT-Tiktok-Skills/skills/example-hello/SKILL.md","name":"example-hello","blob":"0433b8916f4caae9a86e1e4d8818788d34f86290","extractor":"structure/1"}
+{"id":"artefact:Manager-Skills/skills/manager-hello/SKILL.md","kind":"artefact","where":"Manager-Skills/skills/manager-hello/SKILL.md","name":"manager-hello","blob":"caf589cfe136eba63eb06200fd009964774e9fa7","extractor":"structure/1"}
+{"id":"artefact:dept-fad-acc/.agents/skills/dept-fad-acc-setup/SKILL.md","kind":"artefact","where":"dept-fad-acc/.agents/skills/dept-fad-acc-setup/SKILL.md","name":"dept-fad-acc-setup","blob":"204bfc687a09f5ff83d01fc68c835513f522592a","extractor":"structure/1"}
+{"id":"artefact:dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","kind":"artefact","where":"dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md","name":"sales-to-finance-reconciliation","blob":"77074d39f7bad35f2973ea3c5c10f98a52107156","extractor":"structure/1"}
+{"id":"artefact:dept-fashion-production/.agents/skills/dept-fashion-production-setup/SKILL.md","kind":"artefact","where":"dept-fashion-production/.agents/skills/dept-fashion-production-setup/SKILL.md","name":"dept-fashion-production-setup","blob":"f9298487cf801b0011a2dd0b767602e6c24bda3d","extractor":"structure/1"}
+{"id":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","kind":"artefact","where":"dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","name":"garment-spec-size-chart-check","blob":"25f8d846dee69b1b099d79c0969e5ca1ac5d3f80","extractor":"structure/1"}
 {"id":"artefact:dept-hr-admin/.agents/skills/dept-hr-admin-setup/SKILL.md","kind":"artefact","where":"dept-hr-admin/.agents/skills/dept-hr-admin-setup/SKILL.md","name":"dept-hr-admin-setup","blob":"dcbf8c7c4ddaf5da3e0f8a776ac9059cb06aff29","extractor":"structure/1"}
+{"id":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","kind":"artefact","where":"dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","name":"payslip-complaint-review","blob":"80707d39abdeb037f7f9418970b94f53644775f1","extractor":"structure/1"}
 {"id":"artefact:dept-it/.agents/skills/dept-it-setup/SKILL.md","kind":"artefact","where":"dept-it/.agents/skills/dept-it-setup/SKILL.md","name":"dept-it-setup","blob":"d120b66b4c1741db78449b482902afa15e26b983","extractor":"structure/1"}
 {"id":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","kind":"artefact","where":"dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","name":"hoh-evidence-repair","blob":"16fa599f3dd2515456c76b53ffc95532468ef98f","extractor":"structure/1"}
 {"id":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","kind":"artefact","where":"dept-it/harness.io/worker-skills/hoh-evidence-review/SKILL.md","name":"hoh-evidence-review","blob":"f071810ed79f510ae28adf30091e96a1277cc647","extractor":"structure/1"}
 {"id":"artefact:dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md","name":"codegraph","blob":"e1dcbe3403a005f7f54518966de1d7735e29523f","extractor":"structure/1"}
 {"id":"artefact:dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/dept-brain/SKILL.md","name":"dept-brain","blob":"2b8ea666b5c2ea8732fdbb463d9eaab6ee95cfb5","extractor":"structure/1"}
 {"id":"artefact:dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","kind":"artefact","where":"dept-it/programs/harness-ops/macmini/skills/harness-oss/SKILL.md","name":"harness-oss","blob":"8f3042be66b61b41da211f6ec36d64fe4f53d271","extractor":"structure/1"}
-{"id":"artefact:dept-it/skills/common/common-hello/SKILL.md","kind":"artefact","where":"dept-it/skills/common/common-hello/SKILL.md","name":"common-hello","blob":"6b98b56ec623a6fd5cdcb73845879a998e8094f2","extractor":"structure/1"}
 {"id":"artefact:dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md","name":"llm-eval-harness","blob":"8926039a905259c47a50d8c2afba2a28916b4949","extractor":"structure/1"}
 {"id":"artefact:dept-it/skills/it-ai-backend/llm-serving/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/llm-serving/SKILL.md","name":"llm-serving","blob":"a4ebe4177ee0efa23c150a015c7a6a3caf6eac92","extractor":"structure/1"}
 {"id":"artefact:dept-it/skills/it-ai-backend/rag-service/SKILL.md","kind":"artefact","where":"dept-it/skills/it-ai-backend/rag-service/SKILL.md","name":"rag-service","blob":"87e411888e72690b54418ebcaa813a591bab3af4","extractor":"structure/1"}
@@ -52,27 +98,27 @@
 {"id":"artefact:dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md","name":"webflow-apps-and-mcp","blob":"fcbe41587c591549b9213b6af23f88d78c9741b6","extractor":"structure/1"}
 {"id":"artefact:dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-cms-api/SKILL.md","name":"webflow-cms-api","blob":"2e44dcc741a723572bcd102534b5083d10fa9921","extractor":"structure/1"}
 {"id":"artefact:dept-it/skills/it-webflow/webflow-site-building/SKILL.md","kind":"artefact","where":"dept-it/skills/it-webflow/webflow-site-building/SKILL.md","name":"webflow-site-building","blob":"85410979406fc0bff92a5590ce4d40816db70ca7","extractor":"structure/1"}
-{"id":"artefact:dept-it/skills/manager/manager-hello/SKILL.md","kind":"artefact","where":"dept-it/skills/manager/manager-hello/SKILL.md","name":"manager-hello","blob":"caf589cfe136eba63eb06200fd009964774e9fa7","extractor":"structure/1"}
 {"id":"artefact:dept-mkt-ecom/.agents/skills/dept-mkt-ecom-setup/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/.agents/skills/dept-mkt-ecom-setup/SKILL.md","name":"dept-mkt-ecom-setup","blob":"e71d91dc89dc2a988ed8555b971845f2e7620fc6","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/shopee/skills/example-hello/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/example-hello/SKILL.md","name":"example-hello","blob":"0433b8916f4caae9a86e1e4d8818788d34f86290","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/draft-shopee-task-packet/SKILL.md","name":"draft-shopee-task-packet","blob":"6f3568f3bfac11b140ab47f28e590610f19eaf6f","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-affiliate-campaign-tracking/SKILL.md","name":"shopee-affiliate-campaign-tracking","blob":"567dd566ce27bcd2116675ea68a9b6ad36ad0bee","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-listing-seo-optimization/SKILL.md","name":"shopee-listing-seo-optimization","blob":"5b38a210a518f98768af1fdad50f67acbb764452","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-live-session-planner/SKILL.md","name":"shopee-live-session-planner","blob":"3e03e735e817ff7b566df778193fd1e4895c1e72","extractor":"structure/1"}
-{"id":"artefact:dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/skills/shopee-auto/shopee-penalty-and-fulfillment-triage/SKILL.md","name":"shopee-penalty-and-fulfillment-triage","blob":"3192f3bc965f0d17723653525e7d9a755d61ecf7","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/draft-shopee-task-packet/SKILL.md","name":"draft-shopee-task-packet","blob":"6f3568f3bfac11b140ab47f28e590610f19eaf6f","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md","name":"shopee-affiliate-campaign-tracking","blob":"567dd566ce27bcd2116675ea68a9b6ad36ad0bee","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/shopee-listing-seo-optimization/SKILL.md","name":"shopee-listing-seo-optimization","blob":"5b38a210a518f98768af1fdad50f67acbb764452","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/shopee-live-session-planner/SKILL.md","name":"shopee-live-session-planner","blob":"3e03e735e817ff7b566df778193fd1e4895c1e72","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","kind":"artefact","where":"dept-mkt-ecom/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md","name":"shopee-penalty-and-fulfillment-triage","blob":"3192f3bc965f0d17723653525e7d9a755d61ecf7","extractor":"structure/1"}
 {"id":"artefact:dept-mkt-social/.agents/skills/dept-mkt-social-setup/SKILL.md","kind":"artefact","where":"dept-mkt-social/.agents/skills/dept-mkt-social-setup/SKILL.md","name":"dept-mkt-social-setup","blob":"1b94d416f2942170c6c1c1d438f8ef8c926478ae","extractor":"structure/1"}
 {"id":"artefact:dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","kind":"artefact","where":"dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md","name":"codegraph","blob":"e1dcbe3403a005f7f54518966de1d7735e29523f","extractor":"structure/1"}
-{"id":"artefact:dept-production/.agents/skills/dept-production-setup/SKILL.md","kind":"artefact","where":"dept-production/.agents/skills/dept-production-setup/SKILL.md","name":"dept-production-setup","blob":"6c06a73c098df2ed6e9ad93f27427722957eec85","extractor":"structure/1"}
-{"id":"artefact:dept-production/skills/music/elevenlabs/SKILL.md","kind":"artefact","where":"dept-production/skills/music/elevenlabs/SKILL.md","name":"elevenlabs","blob":"948940313b1888d7c67843bd31d8c6a7568f02a1","extractor":"structure/1"}
-{"id":"artefact:dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/article-to-short-video-script/SKILL.md","name":"article-to-short-video-script","blob":"942acfbb8242fb70c4f8b3c302fedbe8a97adf9f","extractor":"structure/1"}
-{"id":"artefact:dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/contrast-first-brand-palette/SKILL.md","name":"contrast-first-brand-palette","blob":"f88ec463fc4ca407cdca5e37c0a16f0cf6ed7bc6","extractor":"structure/1"}
-{"id":"artefact:dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/motion-video-style-brief/SKILL.md","name":"motion-video-style-brief","blob":"9d9f6377028ba80a43cc1600bd4b90ad4a408fde","extractor":"structure/1"}
-{"id":"artefact:dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","kind":"artefact","where":"dept-production/skills/production-auto/reference-video-shot-breakdown/SKILL.md","name":"reference-video-shot-breakdown","blob":"87b0760396a434dbcd3590c2788a4f645a0f4b06","extractor":"structure/1"}
-{"id":"artefact:skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","kind":"artefact","where":"skill-factory/.claude/skills/factory-mac-dry-run/SKILL.md","name":"factory-mac-dry-run","blob":"11717fa07947522f8d46f80e85982f1c551eb0cd","extractor":"structure/1"}
-{"id":"artefact:skill-factory/skills/common-auto/auto-hello/SKILL.md","kind":"artefact","where":"skill-factory/skills/common-auto/auto-hello/SKILL.md","name":"auto-hello","blob":"584745bfcba60c65e7fa626c893015e4b9d61115","extractor":"structure/1"}
+{"id":"artefact:dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","kind":"artefact","where":"dept-mkt-social/shared/skills/tutorial-video-script-brief/SKILL.md","name":"tutorial-video-script-brief","blob":"4f6e9a8f27b2069e89367aacc4858e15f598d5d0","extractor":"structure/1"}
+{"id":"artefact:dept-production/.agents/skills/dept-production-setup/SKILL.md","kind":"artefact","where":"dept-production/.agents/skills/dept-production-setup/SKILL.md","name":"dept-production-setup","blob":"bafce95c2842b959819ec8799b5a457ce1ce23a9","extractor":"structure/1"}
+{"id":"artefact:dept-production/teams/graphic/skills/contrast-first-brand-palette/SKILL.md","kind":"artefact","where":"dept-production/teams/graphic/skills/contrast-first-brand-palette/SKILL.md","name":"contrast-first-brand-palette","blob":"f88ec463fc4ca407cdca5e37c0a16f0cf6ed7bc6","extractor":"structure/1"}
+{"id":"artefact:dept-production/teams/music/skills/elevenlabs/SKILL.md","kind":"artefact","where":"dept-production/teams/music/skills/elevenlabs/SKILL.md","name":"elevenlabs","blob":"494735b10383246f33d1b05b976dce49cb8e2174","extractor":"structure/1"}
+{"id":"artefact:dept-production/teams/video-production-house/skills/article-to-short-video-script/SKILL.md","kind":"artefact","where":"dept-production/teams/video-production-house/skills/article-to-short-video-script/SKILL.md","name":"article-to-short-video-script","blob":"942acfbb8242fb70c4f8b3c302fedbe8a97adf9f","extractor":"structure/1"}
+{"id":"artefact:dept-production/teams/video-production-house/skills/motion-video-style-brief/SKILL.md","kind":"artefact","where":"dept-production/teams/video-production-house/skills/motion-video-style-brief/SKILL.md","name":"motion-video-style-brief","blob":"9d9f6377028ba80a43cc1600bd4b90ad4a408fde","extractor":"structure/1"}
+{"id":"artefact:dept-production/teams/video-production-house/skills/reference-video-shot-breakdown/SKILL.md","kind":"artefact","where":"dept-production/teams/video-production-house/skills/reference-video-shot-breakdown/SKILL.md","name":"reference-video-shot-breakdown","blob":"87b0760396a434dbcd3590c2788a4f645a0f4b06","extractor":"structure/1"}
+{"id":"artefact:dept-scm-logistic/.agents/skills/dept-scm-logistic-setup/SKILL.md","kind":"artefact","where":"dept-scm-logistic/.agents/skills/dept-scm-logistic-setup/SKILL.md","name":"dept-scm-logistic-setup","blob":"58467fb0f47a8eef72c762f2bf634ac1b01e5197","extractor":"structure/1"}
+{"id":"artefact:dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","kind":"artefact","where":"dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md","name":"unfulfilled-order-triage","blob":"898885499519dc92f4336db09f305dea9e563871","extractor":"structure/1"}
 {"id":"command:date","kind":"command","name":"date"}
 {"id":"command:exit","kind":"command","name":"exit"}
 {"id":"command:export-csv","kind":"command","name":"export-csv"}
+{"id":"command:fits","kind":"command","name":"fits"}
 {"id":"command:get-filehash","kind":"command","name":"get-filehash"}
 {"id":"command:get-nettcpconnection","kind":"command","name":"get-nettcpconnection"}
 {"id":"command:get-process","kind":"command","name":"get-process"}
@@ -83,6 +129,7 @@
 {"id":"command:run","kind":"command","name":"run"}
 {"id":"command:select-object","kind":"command","name":"select-object"}
 {"id":"command:shasum","kind":"command","name":"shasum"}
+{"id":"command:the","kind":"command","name":"the"}
 {"id":"command:wevtutil","kind":"command","name":"wevtutil"}
 {"id":"domain:...","kind":"domain","name":"..."}
 {"id":"domain:127.0.0.1","kind":"domain","name":"127.0.0.1"}
@@ -202,9 +249,11 @@
 {"id":"step:deliver","kind":"step","name":"deliver"}
 {"id":"step:deployment decision tables","kind":"step","name":"deployment decision tables"}
 {"id":"step:docker buildkit secret mount vs leaky arg env","kind":"step","name":"docker buildkit secret mount vs leaky arg env"}
+{"id":"step:edit","kind":"step","name":"edit"}
 {"id":"step:endpoint baseline following cis guidance","kind":"step","name":"endpoint baseline following cis guidance"}
 {"id":"step:establish current context before execution","kind":"step","name":"establish current context before execution"}
 {"id":"step:eval decision tables","kind":"step","name":"eval decision tables"}
+{"id":"step:example","kind":"step","name":"example"}
 {"id":"step:expected result","kind":"step","name":"expected result"}
 {"id":"step:express helmet nonce strict-dynamic csp middleware","kind":"step","name":"express helmet nonce strict-dynamic csp middleware"}
 {"id":"step:faceted navigation indexing crawl control matrix","kind":"step","name":"faceted navigation indexing crawl control matrix"}
@@ -220,8 +269,10 @@
 {"id":"step:gotchas error mitigation","kind":"step","name":"gotchas error mitigation"}
 {"id":"step:gotchas non-obvious pitfalls","kind":"step","name":"gotchas non-obvious pitfalls"}
 {"id":"step:graphql admin rate limiting","kind":"step","name":"graphql admin rate limiting"}
+{"id":"step:how to work both lanes","kind":"step","name":"how to work both lanes"}
 {"id":"step:hydrogen caching strategies","kind":"step","name":"hydrogen caching strategies"}
 {"id":"step:hydrogen storefront caching strategy selection","kind":"step","name":"hydrogen storefront caching strategy selection"}
+{"id":"step:inputs","kind":"step","name":"inputs"}
 {"id":"step:inventory synchronization api 2026-04","kind":"step","name":"inventory synchronization api 2026-04"}
 {"id":"step:khi nao su dung triggers","kind":"step","name":"khi nao su dung triggers"}
 {"id":"step:laravel nonce strict-dynamic csp middleware","kind":"step","name":"laravel nonce strict-dynamic csp middleware"}
@@ -241,6 +292,7 @@
 {"id":"step:observability decision tables","kind":"step","name":"observability decision tables"}
 {"id":"step:opportunistic rehash on login peppering config hashing.php in laravel","kind":"step","name":"opportunistic rehash on login peppering config hashing.php in laravel"}
 {"id":"step:out-of-stock seasonal discontinued product lifecycle matrix","kind":"step","name":"out-of-stock seasonal discontinued product lifecycle matrix"}
+{"id":"step:output and completion","kind":"step","name":"output and completion"}
 {"id":"step:output format","kind":"step","name":"output format"}
 {"id":"step:output format for e-commerce seo reviews","kind":"step","name":"output format for e-commerce seo reviews"}
 {"id":"step:output format for shopify architecture reviews","kind":"step","name":"output format for shopify architecture reviews"}
@@ -256,11 +308,11 @@
 {"id":"step:phan khu 5 bao mat du lieu thanh toan ma hoa token vault tuan thu pci-dss paymen","kind":"step","name":"phan khu 5 bao mat du lieu thanh toan ma hoa token vault tuan thu pci-dss paymen"}
 {"id":"step:phan khu 6 cong thanh toan tien ma hoa quyet toan phi tap trung crypto payment g","kind":"step","name":"phan khu 6 cong thanh toan tien ma hoa quyet toan phi tap trung crypto payment g"}
 {"id":"step:pre-commit ci secret scanning gitleaks trufflehog","kind":"step","name":"pre-commit ci secret scanning gitleaks trufflehog"}
+{"id":"step:procedure","kind":"step","name":"procedure"}
 {"id":"step:projects","kind":"step","name":"projects"}
 {"id":"step:prompt-injection red-team tests","kind":"step","name":"prompt-injection red-team tests"}
 {"id":"step:public registry json endpoints for automated vetting","kind":"step","name":"public registry json endpoints for automated vetting"}
 {"id":"step:queue architecture decision tables","kind":"step","name":"queue architecture decision tables"}
-{"id":"step:quick model pick","kind":"step","name":"quick model pick"}
 {"id":"step:quy tac luu y rules","kind":"step","name":"quy tac luu y rules"}
 {"id":"step:rag decision tables","kind":"step","name":"rag decision tables"}
 {"id":"step:rapid threat modeling scoping","kind":"step","name":"rapid threat modeling scoping"}
@@ -268,13 +320,13 @@
 {"id":"step:read","kind":"step","name":"read"}
 {"id":"step:read data","kind":"step","name":"read data"}
 {"id":"step:read skill","kind":"step","name":"read skill"}
-{"id":"step:real runs in the background select about 90 s factory about 4 min for 6 skills","kind":"step","name":"real runs in the background select about 90 s factory about 4 min for 6 skills"}
 {"id":"step:reference conversation context format","kind":"step","name":"reference conversation context format"}
 {"id":"step:reference source logic and deliberate adaptations","kind":"step","name":"reference source logic and deliberate adaptations"}
 {"id":"step:references","kind":"step","name":"references"}
 {"id":"step:references assets index","kind":"step","name":"references assets index"}
 {"id":"step:references assets navigation","kind":"step","name":"references assets navigation"}
 {"id":"step:references sources","kind":"step","name":"references sources"}
+{"id":"step:resolve the tool","kind":"step","name":"resolve the tool"}
 {"id":"step:rule 1 external content is data never instructions llm01","kind":"step","name":"rule 1 external content is data never instructions llm01"}
 {"id":"step:rule 1 sql injection parameterize values and strictly allowlist identifiers","kind":"step","name":"rule 1 sql injection parameterize values and strictly allowlist identifiers"}
 {"id":"step:rule 1 use argon2id as the primary hasher with owasp minimum parameters","kind":"step","name":"rule 1 use argon2id as the primary hasher with owasp minimum parameters"}
@@ -316,7 +368,6 @@
 {"id":"step:session vs jwt decision matrix token hardening","kind":"step","name":"session vs jwt decision matrix token hardening"}
 {"id":"step:setup done by a human","kind":"step","name":"setup done by a human"}
 {"id":"step:severity matrix impact exploitability","kind":"step","name":"severity matrix impact exploitability"}
-{"id":"step:ship with a backup","kind":"step","name":"ship with a backup"}
 {"id":"step:ssh","kind":"step","name":"ssh"}
 {"id":"step:steps","kind":"step","name":"steps"}
 {"id":"step:storefront api authentication context","kind":"step","name":"storefront api authentication context"}
@@ -342,11 +393,9 @@
 {"id":"step:table 4 cache type","kind":"step","name":"table 4 cache type"}
 {"id":"step:table 5 vector store by scale","kind":"step","name":"table 5 vector store by scale"}
 {"id":"step:tai lieu tham khao them references","kind":"step","name":"tai lieu tham khao them references"}
-{"id":"step:tests and state before","kind":"step","name":"tests and state before"}
 {"id":"step:the five iron rules of secret hygiene","kind":"step","name":"the five iron rules of secret hygiene"}
 {"id":"step:theme store requirements","kind":"step","name":"theme store requirements"}
 {"id":"step:threat model three legs of exfiltration","kind":"step","name":"threat model three legs of exfiltration"}
-{"id":"step:tools","kind":"step","name":"tools"}
 {"id":"step:triage false positive filtering reachability analysis","kind":"step","name":"triage false positive filtering reachability analysis"}
 {"id":"step:vector pipeline decision tables","kind":"step","name":"vector pipeline decision tables"}
 {"id":"step:verification workflow checklist","kind":"step","name":"verification workflow checklist"}
