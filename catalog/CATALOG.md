@@ -1,8 +1,10 @@
 # Skill catalog
 
-Built by sf_catalog on 2026-12-11T12:46:49.683Z: 116 skills in 14 repos. One row each in catalog.jsonl (this folder);
+Built by sf_catalog on 2026-12-11T12:50:10.071Z: 116 skills in 14 repos. One row each in catalog.jsonl (this folder);
 this page is for reading. Status: released (a department or factory repo), legacy (an old skill repo, read only),
 superseded (an old copy of a released skill; the old repo is not changed).
+
+Not read this run (the read App has no access): dept-scm-logistic, dept-fad-acc, dept-fashion-production, MKT-Content-Skills, MKT-Shopee-Skills, MKT-Tiktok-Skills. Rows of MKT-Content-Skills, MKT-Shopee-Skills, MKT-Tiktok-Skills, dept-fad-acc, dept-fashion-production, dept-scm-logistic are from the previous run.
 
 ## Count
 
@@ -127,10 +129,10 @@ MKT Shopee staff: Shopee shop listings and product content, promotions and vouch
 |---|---|---|---|---|---|---|---|
 | [draft-shopee-task-packet](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/draft-shopee-task-packet/SKILL.md) | dept-mkt-ecom | released | blob-b9823dd2143d | Turns a raw Shopee request into a structured task packet ready to be tracked or handed off. |  | shopee-listing-seo-optimization 0.471, shopee-penalty-and-fulfillment-triage 0.419, tutorial-video-script-brief 0.395 | - |
 | [example-hello](https://github.com/DElements-Lab/MKT-Shopee-Skills/blob/HEAD/skills/example-hello/SKILL.md) | MKT-Shopee-Skills | legacy | blob-0433b8916f4c | Replies with a fixed confirmation line to verify that the example-hello test skill is installed by skills-sync. |  | example-hello 1, example-hello 1, manager-hello 0.407 | - |
-| [shopee-affiliate-campaign-tracking](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md) | dept-mkt-ecom | released | blob-60f59b977191 | Organises a Shopee affiliate booking campaign by checking proposed KOLs, tracking agency deliverables, briefing samples and summarising resu |  | shopee-listing-seo-optimization 0.403, draft-shopee-task-packet 0.392, sales-to-finance-reconciliation 0.387 | - |
+| [shopee-affiliate-campaign-tracking](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-affiliate-campaign-tracking/SKILL.md) | dept-mkt-ecom | released | blob-60f59b977191 | Organises a Shopee affiliate booking campaign by checking proposed KOLs, tracking agency deliverables, briefing samples and summarising resu |  | shopee-listing-seo-optimization 0.403, draft-shopee-task-packet 0.392, shopee-penalty-and-fulfillment-triage 0.365 | - |
 | [shopee-listing-seo-optimization](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-listing-seo-optimization/SKILL.md) | dept-mkt-ecom | released | blob-c7803c001640 | Drafts and reviews Shopee product listings, including titles, descriptions, attributes, hashtags and sale prefixes. | content | draft-shopee-task-packet 0.471, shopee-penalty-and-fulfillment-triage 0.414, shopee-affiliate-campaign-tracking 0.403 | - |
 | [shopee-live-session-planner](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-live-session-planner/SKILL.md) | dept-mkt-ecom | released | blob-3e03e735e817 | Plans a phased Shopee Live run sheet, promotional pacing, host checkout cues, compliance checks, and margin safety in a web chat before goin |  | webhook-design-chat-review 0.391, webhook-service-readiness-review 0.383, reference-video-shot-breakdown 0.383 | - |
-| [shopee-penalty-and-fulfillment-triage](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md) | dept-mkt-ecom | released | blob-9b178d8faf8a | Assesses Shopee penalty risk, triages fulfilment incidents and prepares appeal evidence to protect shop health. |  | draft-shopee-task-packet 0.419, shopee-listing-seo-optimization 0.414, unfulfilled-order-triage 0.377 | - |
+| [shopee-penalty-and-fulfillment-triage](https://github.com/DElements-Lab/dept-mkt-ecom/blob/HEAD/shopee/skills/shopee-penalty-and-fulfillment-triage/SKILL.md) | dept-mkt-ecom | released | blob-9b178d8faf8a | Assesses Shopee penalty risk, triages fulfilment incidents and prepares appeal evidence to protect shop health. |  | draft-shopee-task-packet 0.419, shopee-listing-seo-optimization 0.414, shopee-affiliate-campaign-tracking 0.365 | - |
 
 ## content
 
@@ -141,7 +143,7 @@ MKT Content staff: content for all channels: video editing, design, copywriting,
 | [codegraph](https://github.com/DElements-Lab/dept-mkt-social/blob/HEAD/programs/codegraph/skill/codegraph/SKILL.md) | dept-mkt-social | released | blob-e1dcbe3403a0 | Answers read-only questions about company app code indexed in the local Harness CodeGraph. | tiktok | codegraph 1, hoh-evidence-repair 0.232, harness-oss 0.147 | fail: gemini_web, not_duplicate |
 | [dept-mkt-social-setup](https://github.com/DElements-Lab/dept-mkt-social/blob/HEAD/.agents/skills/dept-mkt-social-setup/SKILL.md) | dept-mkt-social | released | blob-1b94d416f294 | Routes an authorized Marketing Social request to the approved source, skill, and handoff. |  | dept-mkt-ecom-setup 0.414, dept-it-setup 0.36, dept-fad-acc-setup 0.329 | pass |
 | [example-hello](https://github.com/DElements-Lab/MKT-Content-Skills/blob/HEAD/skills/example-hello/SKILL.md) | MKT-Content-Skills | legacy | blob-0433b8916f4c | Replies with a fixed confirmation line to verify that the example-hello test skill is installed by skills-sync. |  | example-hello 1, example-hello 1, manager-hello 0.407 | - |
-| [tutorial-video-script-brief](https://github.com/DElements-Lab/dept-mkt-social/blob/HEAD/shared/skills/tutorial-video-script-brief/SKILL.md) | dept-mkt-social | released | blob-2e5e19589b10 | Turns one how-to topic into a ready-to-shoot short tutorial video brief. | tiktok | draft-shopee-task-packet 0.395, unfulfilled-order-triage 0.371, shopee-affiliate-campaign-tracking 0.364 | - |
+| [tutorial-video-script-brief](https://github.com/DElements-Lab/dept-mkt-social/blob/HEAD/shared/skills/tutorial-video-script-brief/SKILL.md) | dept-mkt-social | released | blob-2e5e19589b10 | Turns one how-to topic into a ready-to-shoot short tutorial video brief. | tiktok | draft-shopee-task-packet 0.395, shopee-affiliate-campaign-tracking 0.364, shopee-listing-seo-optimization 0.351 | - |
 
 ## common
 
@@ -194,7 +196,7 @@ SCM and Logistics staff: purchasing and suppliers, stock and warehouse, order fu
 | skill | repo | status | version | what it does | labels | closest | review |
 |---|---|---|---|---|---|---|---|
 | [dept-scm-logistic-setup](https://github.com/DElements-Lab/dept-scm-logistic/blob/HEAD/.agents/skills/dept-scm-logistic-setup/SKILL.md) | dept-scm-logistic | released | blob-58467fb0f47a | Routes an authorized supply chain and logistics request to the approved source, skill and handoff. |  | dept-it-setup 0.361, dept-fad-acc-setup 0.344, dept-mkt-social-setup 0.313 | - |
-| [unfulfilled-order-triage](https://github.com/DElements-Lab/dept-scm-logistic/blob/HEAD/skills/scm-auto/unfulfilled-order-triage/SKILL.md) | dept-scm-logistic | released | blob-2240e2b214b4 | Sorts orders stuck before shipping into blocker groups, each with a next action, owner and deadline. |  | sales-to-finance-reconciliation 0.401, draft-shopee-task-packet 0.388, shopee-penalty-and-fulfillment-triage 0.377 | - |
+| [unfulfilled-order-triage](https://github.com/DElements-Lab/dept-scm-logistic/blob/HEAD/skills/scm-auto/unfulfilled-order-triage/SKILL.md) | dept-scm-logistic | released | blob-2240e2b214b4 | Sorts orders stuck before shipping into blocker groups, each with a next action, owner and deadline. |  | ui-design-brief-and-review 0.075, sales-to-finance-reconciliation 0.068, draft-shopee-task-packet 0.055 | - |
 
 ## fad
 
@@ -203,7 +205,7 @@ Finance, administration and accounting staff: bookkeeping, invoices and VAT, pay
 | skill | repo | status | version | what it does | labels | closest | review |
 |---|---|---|---|---|---|---|---|
 | [dept-fad-acc-setup](https://github.com/DElements-Lab/dept-fad-acc/blob/HEAD/.agents/skills/dept-fad-acc-setup/SKILL.md) | dept-fad-acc | released | blob-204bfc687a09 | Routes an authorized finance and accounting request to the approved source, skill and handoff. |  | dept-it-setup 0.37, dept-scm-logistic-setup 0.344, dept-mkt-social-setup 0.329 | - |
-| [sales-to-finance-reconciliation](https://github.com/DElements-Lab/dept-fad-acc/blob/HEAD/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md) | dept-fad-acc | released | blob-f33c76fcdaf4 | Bridges sales channel, advertising and Finance figures so every difference has a cause, an owner or an open flag. |  | unfulfilled-order-triage 0.401, shopee-affiliate-campaign-tracking 0.387, shopee-listing-seo-optimization 0.36 | - |
+| [sales-to-finance-reconciliation](https://github.com/DElements-Lab/dept-fad-acc/blob/HEAD/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md) | dept-fad-acc | released | blob-f33c76fcdaf4 | Bridges sales channel, advertising and Finance figures so every difference has a cause, an owner or an open flag. |  | dept-fad-acc-setup 0.131, unfulfilled-order-triage 0.068, shopee-affiliate-campaign-tracking 0.054 | - |
 
 ## fashion
 
@@ -212,7 +214,7 @@ Fashion production staff: garment design and tech packs, fabrics and trims, samp
 | skill | repo | status | version | what it does | labels | closest | review |
 |---|---|---|---|---|---|---|---|
 | [dept-fashion-production-setup](https://github.com/DElements-Lab/dept-fashion-production/blob/HEAD/.agents/skills/dept-fashion-production-setup/SKILL.md) | dept-fashion-production | released | blob-f9298487cf80 | Routes an authorized fashion production request to the approved source, skill and handoff. |  | dept-production-setup 0.347, dept-it-setup 0.335, dept-fad-acc-setup 0.324 | - |
-| [garment-spec-size-chart-check](https://github.com/DElements-Lab/dept-fashion-production/blob/HEAD/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md) | dept-fashion-production | released | blob-25f8d846dee6 | Checks that a garment's fabric, measurements, size chart, colours and variants are complete and proven before handoff to other teams. |  | motion-video-style-brief 0.243, webhook-service-readiness-review 0.217, ui-design-brief-and-review 0.216 | - |
+| [garment-spec-size-chart-check](https://github.com/DElements-Lab/dept-fashion-production/blob/HEAD/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md) | dept-fashion-production | released | blob-25f8d846dee6 | Checks that a garment's fabric, measurements, size chart, colours and variants are complete and proven before handoff to other teams. |  | shopee-listing-seo-optimization 0.077, dept-fashion-production-setup 0.069, motion-video-style-brief 0.058 | - |
 
 ## Same file or same name in two places (37)
 
