@@ -1,0 +1,33 @@
+trigger:
+  name: trg_sf_signals
+  identifier: trg_sf_signals
+  enabled: true
+  stagesToExecute: []
+  description: "The IT Mac posts the Macs' daily counts as {payload} to this trigger's URL; the URL is a secret (docs/signals.md)"
+  tags: {}
+  orgIdentifier: ${harness.org}
+  projectIdentifier: ${harness.project}
+  pipelineIdentifier: sf_signals
+  pipelineBranchName: main
+  source:
+    type: Webhook
+    spec:
+      type: Custom
+      spec:
+        # Anything but base64url, an expression of Harness above all, starts no run at all.
+        payloadConditions:
+          - key: <+trigger.payload.payload>
+            operator: Regex
+            value: ^[A-Za-z0-9_-]+={0,2}$
+        headerConditions: []
+  # Only payload comes from the caller. mode is fixed here, and the codebase branch in the pipeline itself.
+  inputYaml: |
+    pipeline:
+      identifier: sf_signals
+      variables:
+        - name: mode
+          type: String
+          value: write
+        - name: payload
+          type: String
+          value: <+trigger.payload.payload>

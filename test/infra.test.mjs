@@ -230,6 +230,28 @@ test("drift: a changed connector or trigger is put back, keeping server fields; 
   assert.match(h.db.trigger.trg_sf_pr, /pipelineBranchName: main/);
 });
 
+test("a custom webhook trigger: its URL and token are in Harness's replies and never in the output", async () => {
+  const h = fakeHarness();
+  h.db.secret.sf_app_connect_key = true;
+  await go(["--only", "harness"], { h });
+  const url = "https://app.harness.io/gateway/pipeline/api/webhook/custom/T0kenValue/v3?accountIdentifier=a";
+  h.db.trigger.trg_sf_signals = `${h.db.trigger.trg_sf_signals.replace("  enabled: true", `  customWebhookToken: T0kenValue\n  webhookUrl: ${url}\n  enabled: true`)}`;
+  let refuse = false;
+  const f = async (u, init) => {
+    if (refuse && init.method === "PUT") return { status: 400, text: async () => JSON.stringify({ code: "INVALID_REQUEST", message: `bad trigger ${url}` }) };
+    const r = await h.fetch(u, init);
+    if (!/\/triggers\/trg_sf_signals/.test(u) || init.method !== "GET") return r;
+    const j = JSON.parse(await r.text());
+    return { status: 200, text: async () => JSON.stringify({ data: { ...j.data, webhookUrl: url, webhookCurlCommand: `curl ${url}` } }) };
+  };
+  const dry = await go(["--only", "harness", "--dry-run"], { h: { fetch: f } });
+  assert.match(dry.out, /~ trigger trg_sf_signals: would update\n {6}line \d+: "\(not shown\)" -> /);
+  refuse = true;
+  const real = await go(["--only", "harness"], { h: { fetch: f } });
+  assert.match(real.out, /ERROR trigger trg_sf_signals: PUT: HTTP 400 INVALID_REQUEST bad trigger .*webhook\/custom\/\*\*\*\?/);
+  assert.ok(!`${dry.out}${real.out}`.includes("T0kenValue"));
+});
+
 test("GitHub only: no Harness key needed; a missing repository is the user's step", async () => {
   const g = fakeGh({ repo: false });
   const { code, out } = await go(["--only", "github"], { g, env: {} });

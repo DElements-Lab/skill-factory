@@ -1,0 +1,33 @@
+trigger:
+  name: trg_sf_evo
+  identifier: trg_sf_evo
+  enabled: true
+  stagesToExecute: []
+  description: "sf_evo in mode write, every day at 10:00 Asia/Ho_Chi_Minh, after the Macs' counts arrived (user's choice ha29, 11/12)"
+  tags: {}
+  orgIdentifier: ${harness.org}
+  projectIdentifier: ${harness.project}
+  pipelineIdentifier: sf_evo
+  pipelineBranchName: main
+  source:
+    type: Scheduled
+    spec:
+      type: Cron
+      spec:
+        type: UNIX
+        # 03:00 UTC = 10:00 in Vietnam (UTC+7); sf_catalog is at 17:00 UTC and sf_nightly at 18:00.
+        expression: 0 3 * * *
+  inputYaml: |
+    pipeline:
+      identifier: sf_evo
+      properties:
+        ci:
+          codebase:
+            build:
+              type: branch
+              spec:
+                branch: main
+      variables:
+        - name: mode
+          type: String
+          value: write

@@ -21,6 +21,7 @@ Job đêm `local.skill-factory` trên Mac IT: không còn (đọc trên Mac 11/1
 |---|---|
 | `docs/legacy.md`, `test/legacy.test.mjs` | Chính danh sách này và test canh nó |
 | `config/graph-vocab.json` | Từ điển nhận nền tảng được nhắc trong **nội dung skill** (skill cũ trong Kho có nhắc); là dữ liệu, không gọi gì. Bỏ từ này phải tăng `version` và dựng lại toàn bộ graph |
+| `config/signals.json` | Danh sách tên lệnh công khai mà `sf_signals` nhận, phải giống danh sách của `signals.py` trên Mac; là dữ liệu, không gọi gì |
 | `test/review-cards.test.mjs` | Kiểm prompt reviewer liệt kê đúng từ điển trên |
 | `config/review-criteria.json` | Số đo đã ghi ngày 11/12 của câu rq3 |
 | `tools/validate-skills.mjs` | Bản chép validator tin cậy của `dept-it`, phải giống bản gốc; luật ở đó chặn skill sửa cấu hình OpenClaw |

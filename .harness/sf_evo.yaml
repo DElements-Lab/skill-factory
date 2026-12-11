@@ -1,0 +1,74 @@
+# sf_evo: the company's Evo (docs/signals.md; user's choices ha26-ha29 of 11/12), not sf_evolve (which follows upstream
+# skills). Rules only, no model, so nothing is spent of the 10 USD a month set for it.
+# 0. pause: project variable sf_pause "true" skips the run; the run ends green.
+# 1. evo: bin/cloud-evo.sh: the last 14 days of data/signals against the company catalog on the state branch: missing
+#    commands and modules, skills outside the catalog or never used, silent Macs, unread share. Report in this log.
+# Input: mode dry (default: no issue touched) or write (the standing report issue, and at most 3 new gap issues a week).
+# The trigger trg_sf_evo runs mode write every day at 10:00 Vietnam time, after the Macs' counts arrived.
+# Secrets: sf_app_read_key, sf_app_publish_key (write: issues of skill-factory only).
+pipeline:
+  name: sf_evo
+  identifier: sf_evo
+  projectIdentifier: skill_factory
+  orgIdentifier: TL_Delements
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        connectorRef: gh_skill_factory
+        repoName: skill-factory
+        build: <+input>
+  variables:
+    - name: mode
+      type: String
+      description: dry (report in the log) or write (issues of skill-factory)
+      required: true
+      value: <+input>.default(dry).allowedValues(dry,write)
+  stages:
+    - stage:
+        name: evo
+        identifier: evo
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: pause
+                  identifier: pause
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_PAUSE: <+variable.sf_pause>
+                    command: |-
+                      if [ "$SF_PAUSE" = true ]; then echo "paused: project variable sf_pause is true, later steps skipped"; else echo "sf_pause: $SF_PAUSE"; fi
+                  timeout: 2m
+              - step:
+                  type: Run
+                  name: evo
+                  identifier: evo
+                  when:
+                    stageStatus: Success
+                    condition: <+variable.sf_pause> != "true"
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Bash
+                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs
+                    # this to use it (git does by itself).
+                    envVariables:
+                      SF_MODE: <+pipeline.variables.mode>
+                      SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
+                      SF_PUBLISH_KEY: <+secrets.getValue("sf_app_publish_key")>
+                      NODE_OPTIONS: --use-env-proxy
+                    command: bash bin/cloud-evo.sh
+                  timeout: 10m
