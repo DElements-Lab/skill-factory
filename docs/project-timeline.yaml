@@ -1,0 +1,58 @@
+# Source of the Project Timeline sheet (skill project-timeline). Notes are read by people outside IT:
+# plain wording, no personal names, no secrets, no cost figures.
+project: SKILL FACTORY
+drive_folder: 1SnIgifp-UuOUUPO82F-vn0e3T0YnqnBG  # root of the project folder; the Sheet sits here
+# client, targets, sop: the "Client Board" tab, read by the department (skill project-timeline 2b). Plain wording.
+client:
+  department: "Phòng IT"
+  contact: "Chủ dự án (IT)"
+  folder: 1ZpbNu_NRUtOziSoQSg_qh_HObxV-PRc-
+  goal: "Mỗi phòng ban có skill AI đúng việc của mình, đã kiểm an toàn và chất lượng, dùng được trong Gemini web."
+targets:
+  - {name: "Danh mục skill công ty", target: "115/115 skill", measure: "Đếm trong danh mục", current: "72/115 (10/12)"}
+  - {name: "Lượt chạy theo lịch không lỗi", target: "3/3 lượt mỗi tuần", measure: "Lịch sử chạy", current: "Lượt phát hành 10/12 đạt; lượt thử 11/12 lỗi", due: 2026-12-14}
+  - {name: "Điểm bài thử của skill mới", target: "Trung bình từ 0,7 và không rớt bài an toàn", measure: "Ba bài thử cho mỗi skill, AI khác chấm"}
+  - {name: "Thao tác tay để vận hành", target: "Khoảng 0,5 lần mỗi tuần", measure: "Đếm lần người phải can thiệp"}
+  - {name: "Phòng ban dùng thật", target: "Chờ chốt", measure: "Hỏi phòng ban, đếm phản hồi theo skill"}
+sop:
+  - {title: "Làm và phát hành skill cho phòng ban", link: "https://docs.google.com/document/d/1tRLMwDM_kfK0J5rw7CgjMNU9GTvDmSMzW6_lTwbnry8/edit", template: "B17.02 | Biểu mẫu SOP theo bước (AI Workflow)"}
+diagrams:   # archify sources next to the html; skill project-timeline 3b
+  - {title: "Sơ đồ hệ thống", file: diagrams/sf-system.html, note: "Nét liền: đang chạy. Nét đứt: chạy thử hoặc dự kiến.", link: "https://drive.google.com/file/d/1b2HPzxfsI2FfHHQ0nOaQm6StbdBMnBwr/view"}
+  - {title: "Một lượt đêm", file: diagrams/sf-nightly.html, note: "Thứ 2, 4, 6, giờ Việt Nam. Nét đứt đỏ: dừng hoặc rớt.", link: "https://drive.google.com/file/d/1VASNMg95QGzg8e_bME28mYlmlRICkt4F/view"}
+phases:
+  - "0. Nền tảng và quy trình"
+  - "1. Kho skill và nguồn vào"
+  - "2. Phát hành"
+  - "3. Đo, sửa, rút"
+  - "4. Đưa tới phòng ban"
+checkpoints:
+  - {id: CP-1, name: "Quy trình được duyệt, nền tảng sẵn sàng", client_name: "Duyệt quy trình, dựng nền tảng", date: 2026-12-10, criteria: "docs/workflow.md đã duyệt và merge; pipeline kiểm code xanh trên Harness Cloud"}
+  - {id: CP-2, name: "Chạy thử trọn lượt, kho skill đủ", client_name: "Chạy thử trọn lượt, đủ danh mục skill", criteria: "Một lượt chạy thử hết các bước không lỗi; danh mục skill công ty đủ 115 skill"}
+  - {id: CP-3, name: "Phát hành đầu tiên", client_name: "Phát hành skill đầu tiên", date: 2026-12-10, criteria: "Skill do nhà máy làm có trong repo phòng ban, có phiên bản"}
+  - {id: CP-4, name: "Tự đo, tự sửa, tự rút", client_name: "Tự đo, tự sửa và rút skill lỗi", criteria: "Mỗi skill mới có điểm bài thử; skill lỗi rút được và đã thử thật"}
+  - {id: CP-5, name: "Phòng ban dùng thật trong Gemini web", client_name: "Phòng ban dùng skill trong Gemini web", criteria: "Nhân viên mở được skill đúng phòng ban trong Gemini web và có phản hồi"}
+tasks:
+  - {id: SF-01, phase: "0. Nền tảng và quy trình", task: "Dựng pipeline kiểm code, cấu hình Harness và GitHub bằng script", pic: AI, where: "Harness Cloud, GitHub", priority: P1, status: Xong, start: 2026-12-09, end: 2026-12-09, depends: [], done_when: "Pipeline kiểm code xanh; cấu hình chạy lại bằng script", checkpoint: CP-1, note: "09/12 pipeline kiểm code xanh."}
+  - {id: SF-02, phase: "0. Nền tảng và quy trình", task: "Viết và duyệt quy trình nhà máy", pic: Owner, where: GitHub, priority: P1, status: Xong, start: 2026-12-10, end: 2026-12-10, depends: [SF-01], done_when: "Các câu hỏi của quy trình đã chốt, tài liệu đã merge", checkpoint: CP-1, note: "10/12 chốt quy trình (PR #34, #35)."}
+  - {id: SF-03, phase: "0. Nền tảng và quy trình", task: "Chạy toàn bộ nhà máy trên Harness Cloud, bỏ phần chạy trên Mac", pic: AI, where: "Harness Cloud", priority: P1, status: Xong, start: 2026-12-11, end: 2026-12-11, depends: [SF-02], done_when: "Không còn bước nào của nhà máy chạy trên Mac", checkpoint: CP-1, note: "11/12 merge PR #59."}
+  - {id: SF-04, phase: "1. Kho skill và nguồn vào", task: "Lập danh mục skill công ty", pic: AI, where: "Harness Cloud", priority: P1, status: Đang làm, start: 2026-12-10, depends: [SF-02], done_when: "Danh mục có đủ 115 skill", checkpoint: CP-2, note: "10/12 đã ghi 72/115. Còn 43 skill ở 6 repo cũ, chờ quyền đọc."}
+  - {id: SF-05, phase: "1. Kho skill và nguồn vào", task: "Kiểm trùng và bước duyệt chất lượng trước khi phát hành", pic: AI, where: GitHub, priority: P1, status: Xong, start: 2026-12-11, end: 2026-12-11, depends: [SF-04], done_when: "Hai bước đã merge, kiểm code xanh", checkpoint: CP-2, note: "11/12 merge PR #57, #58."}
+  - {id: SF-06, phase: "1. Kho skill và nguồn vào", task: "Nhận nguồn mới: trang audit, tài liệu trên Drive, tài liệu GitHub", pic: AI, where: "Harness Cloud", priority: P1, status: Đang làm, start: 2026-12-11, depends: [SF-05], done_when: "Một lượt chạy thử đọc cả ba nguồn và xong không lỗi", checkpoint: CP-2, note: "11/12 đọc được cả ba nguồn (PR #60), lượt dừng vì dịch vụ AI hết số dư."}
+  - {id: SF-07, phase: "1. Kho skill và nguồn vào", task: "Chạy thử trọn một lượt (không phát hành)", pic: AI, where: "Harness Cloud", priority: P1, status: Xong, start: 2026-12-10, end: 2026-12-10, depends: [SF-02], done_when: "Lượt thử đi hết các bước, không lỗi", checkpoint: CP-2, note: "10/12 chạy hết các bước; phát hành thật ngay tối đó (SF-08)."}
+  - {id: SF-08, phase: "2. Phát hành", task: "Phát hành skill lên repo phòng ban", pic: AI, where: "GitHub, Harness Cloud", priority: P1, status: Xong, start: 2026-12-10, end: 2026-12-10, depends: [SF-07], done_when: "Skill có trong repo phòng ban kèm phiên bản", checkpoint: CP-3, note: "10/12 phát hành 24 lượt skill: IT 15, MKT Ecom 5, Production 4."}
+  - {id: SF-09, phase: "2. Phát hành", task: "Bật lịch chạy đêm", pic: AI, where: "Harness Cloud", priority: P2, status: Xong, start: 2026-12-10, end: 2026-12-10, depends: [SF-08], done_when: "Lịch 01:00 thứ Hai, Tư, Sáu đang bật", checkpoint: CP-3, note: "Lượt đêm kế tiếp: 14/12 01:00."}
+  - {id: SF-10, phase: "2. Phát hành", task: "Chạy thử với ba nguồn mới sau khi bổ sung số dư dịch vụ AI", pic: "Owner, AI", where: "Harness Cloud", priority: P1, status: Bị chặn, depends: [SF-06], done_when: "Lượt thử xanh trước lịch đêm kế tiếp", checkpoint: CP-2, note: "Chờ NEED-01."}
+  - {id: SF-11, phase: "3. Đo, sửa, rút", task: "Chấm điểm bài thử cho từng skill mới", pic: AI, where: GitHub, priority: P2, status: Chưa làm, depends: [SF-08], done_when: "Skill mới có ba bài thử và điểm trung bình từ 0,7", checkpoint: CP-4, note: "Chưa bắt đầu."}
+  - {id: SF-12, phase: "3. Đo, sửa, rút", task: "Chấm lại skill cũ hằng tuần, sửa hoặc rút khi điểm giảm", pic: AI, where: "Harness Cloud", priority: P2, status: Chưa làm, depends: [SF-11], done_when: "Một lượt chấm lại chạy thật và có báo cáo", checkpoint: CP-4, note: "Đã có pipeline, chưa chạy lần nào."}
+  - {id: SF-13, phase: "3. Đo, sửa, rút", task: "Cổng kiểm cho công cụ có mã chạy", pic: "AI, IT", where: "Harness Cloud", priority: P3, status: Chưa làm, depends: [SF-08], done_when: "Một công cụ đi qua kiểm và được IT duyệt", checkpoint: CP-4, note: "Chưa bắt đầu."}
+  - {id: SF-14, phase: "4. Đưa tới phòng ban", task: "Cách đưa skill vào Gemini web cho nhân viên", pic: Owner, where: "Gemini web", priority: P2, status: Chưa làm, depends: [SF-08], done_when: "Một nhân viên dùng được skill trong Gemini web", checkpoint: CP-5, note: "Đang hoãn từ 10/12."}
+  - {id: SF-15, phase: "4. Đưa tới phòng ban", task: "Thu phản hồi của phòng ban về skill đã phát hành", pic: "Phòng ban, IT", where: "Google Chat", priority: P2, status: Chưa làm, depends: [SF-14], done_when: "Mỗi phòng ban nhận skill có ít nhất một phản hồi", checkpoint: CP-5, note: "Chưa bắt đầu."}
+needs:
+  - {id: NEED-01, client: "Gia hạn dịch vụ AI dùng để viết skill", content: "Bổ sung số dư cho dịch vụ AI của nhà máy, rồi chạy thử ngay", need_by: 2026-12-13, blocks: SF-10, status: Chưa có, note: "Chưa có thì lượt đêm 14/12 không phát hành gì."}
+  - {id: NEED-02, client: "Cho phép đọc 6 kho skill cũ", content: "Quyền đọc 6 repo skill cũ", blocks: SF-04, status: Chưa có, note: "Cần cho 43 skill còn lại của danh mục."}
+  - {id: NEED-03, content: "Phòng ban đứng tên đặt việc của dự án (sf2)", status: Chưa có}
+issues:
+  - {id: BUG-01, problem: "Lượt chạy thử 11/12 lỗi vì dịch vụ AI hết số dư", feature: "Viết và duyệt skill", impact: "Không phát hành được skill mới", severity: Cao, where: "Harness Cloud", status: Chưa xử lý, owner: Owner, task: SF-10, updated: "11/12 chờ bổ sung số dư."}
+bundle:
+  repo: ..
+  branch: main
