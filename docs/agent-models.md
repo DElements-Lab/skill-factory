@@ -77,7 +77,7 @@ through layers 4 and 5, 4 tool reviews; 26,300 VND per USD as in the plan's "250
 | Cheaper: reviewer Neon low, sandbox `gemini-3.5-flash-lite` low, drafter Hydrogen low; 8 + 3 | 0.62 USD | 8.5 USD | ~224,000 | under, more candidates, weaker gate |
 | Proposed + Flex tier (code change), 10 + 3 | 0.66 USD | 8.8 USD | ~231,000 | under; Flex latency and capacity not measured |
 
-- KNOWN: today the cron is off and the only Cloud run is the `auto-hello` sample, so real spend is near zero.
+- KNOWN: today the cron is off and `sf_nightly` runs only by hand, so real spend is near zero.
   The cap binds when `trg_sf_nightly` is switched on (G5).
 - `sf_evolve` (V2: 4 runs × 30 judge calls and 30 sandbox runs) would add about 11 USD a month at the
   proposed models (GUESS), more than the whole cap: shrink the eval set or raise the cap before V2 runs.

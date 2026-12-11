@@ -41,9 +41,9 @@ flowchart LR
   TOOLSRC --> TC --> TR --> TP
 
   subgraph R["Target repos (GitHub, DElements-Lab)"]
-    SF["skill-factory<br/>skills/it|common|manager|shopee-auto, tags auto/v*"]
-    ECOM["dept-mkt-ecom<br/>skills/tiktok-auto, tags skills/v*"]
-    SOC["dept-mkt-social<br/>skills/social-auto, tags skills/v*"]
+    SF["skill-factory, dept-it, dept-hr-admin<br/>skills/{group}-auto, tags auto/v* or skills/v*"]
+    ECOM["dept-mkt-ecom, dept-production<br/>{tiktok,shopee}/skills, teams/{team}/skills, tags skills/v*"]
+    SOC["dept-mkt-social<br/>{tiktok,meta,youtube,shared}/skills, tags skills/v*"]
     ST["skill-factory branch state<br/>published.jsonl, sources.jsonl, graph/, evals/<br/>(planned, §4)"]
   end
   L6 --> SF & ECOM & SOC
@@ -61,7 +61,7 @@ Pipelines on Harness Cloud (project `skill_factory`); no job runs on a Mac (11/1
 ```mermaid
 flowchart TB
   PR["PR to skill-factory"] -- "trg_sf_pr (ON)" --> CI["sf_ci: node --test, no secret"]
-  HAND["run by hand (sf_admins)"] --> NI["sf_nightly: pause, probe models,<br/>factory_dry on auto-hello"]
+  HAND["run by hand (sf_admins)"] --> NI["sf_nightly: pause, select, draft,<br/>factory (dry or publish), state branch"]
   HAND --> TCI["sf_tool_ci: check, review, release"]
   HAND --> REV["sf_revert: remove / restore a skill"]
   HAND --> K0["sf_probe kind=codegraph"]
@@ -74,11 +74,12 @@ flowchart TB
 
 - Two lines feed the target repos. Skill line: GitHub packs (layer 1, 1b, 1c, 3) and videos or issues (layer 2
   drafter first), then layer 4 reviewer, layer 5 sandbox, layer 6 publish. Tool line: `sf_tool_ci` check, review, release.
-- Published skills land in `skills/<group>-auto/` of a target repo with a release tag. Staff use them in
+- Published skills land in the unit folder of a split repo (`places` in `config/factory.json`), else in
+  `skills/<group>-auto/`, with a release tag. Staff use them in
   Gemini web; the install step is on hold (user, 10/12).
 - One place runs the factory: **Harness Cloud**, on the Gemini API. The IT Mac's launchd job `local.skill-factory` is
   gone (KNOWN, read on the Mac 11/12). As of 10/12: Only `sf_ci` has a trigger (`trg_sf_pr`, on every PR). Every
-    other pipeline runs by hand; no cron is on. `sf_nightly` only probes the models and reviews the `auto-hello` sample.
+    other pipeline runs by hand; no cron is on. `sf_nightly` runs `bin/cloud-nightly.sh`: select, draft, factory, account, state branch; `mode` is dry by default.
 - Stop switch: Harness variable `sf_pause` (`bin/` scripts run by hand: file `~/.config/skill-factory/PAUSE`).
 - Secrets (`infra/harness.json`): `sf_app_connect_key` (connector App), `sf_model_key_gemini` (in use),
   `sf_model_key_openai` (kept to fall back), `sf_app_publish_key` (declared, not created: G3). Not declared yet:

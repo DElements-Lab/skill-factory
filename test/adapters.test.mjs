@@ -199,11 +199,11 @@ test("source list: what earlier runs decided is counted, a project free again co
 
 test("source list: the shipped config loads, every department in it exists, bad entries are named", async () => {
   assert.doesNotThrow(() => checkSources(shipped));
-  assert.deepEqual(shipped.map((s) => s.type).sort(), ["drive-knowledge", "github-docs", "vercel-audit"]);
+  assert.deepEqual(shipped.map((s) => s.type).sort(), ["drive-files", "drive-knowledge", "github-docs", "vercel-audit"]);
   for (const d of shipped.flatMap((s) => s.departments).flatMap((r) => (r.to === "any" ? [] : r.to))) assert.ok(factory.targets[d], d);
   const bad = (entry, re) => assert.throws(() => checkSources([auditEntry(), entry]), re);
   bad(auditEntry(), /sources\[1\]\.id/);
-  bad(auditEntry({ id: "b", type: "rss" }), /sources\[1\]\.type: one of vercel-audit, drive-knowledge, github-docs/);
+  bad(auditEntry({ id: "b", type: "rss" }), /sources\[1\]\.type: one of vercel-audit, drive-knowledge, drive-files, github-docs/);
   bad(auditEntry({ id: "b", folderId: "x" }), /sources\[1\]\.folderId: not a key of type vercel-audit/);
   bad(auditEntry({ id: "b", schedule: "weekly" }), /sources\[1\]\.schedule/);
   bad(auditEntry({ id: "b", schedule: ["friday"] }), /sources\[1\]\.schedule/);

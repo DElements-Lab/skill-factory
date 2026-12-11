@@ -8,7 +8,26 @@
     "common": "skill-factory",
     "manager": "skill-factory",
     "hr": "dept-hr-admin",
-    "production": "dept-production"
+    "production": "dept-production",
+    "scm": "dept-scm-logistic",
+    "fad": "dept-fad-acc",
+    "fashion": "dept-fashion-production"
+  },
+  "waiting": ["scm", "fad", "fashion"],
+  "places": {
+    "tiktok": [{ "path": "tiktok/skills" }],
+    "shopee": [{ "path": "shopee/skills" }],
+    "content": [
+      { "path": "tiktok/skills", "match": "\\btik ?tok\\b" },
+      { "path": "meta/skills", "match": "\\b(facebook|instagram|meta ads?|threads)\\b" },
+      { "path": "youtube/skills", "match": "\\byou ?tube\\b" },
+      { "path": "shared/skills" }
+    ],
+    "production": [
+      { "path": "teams/music/skills", "match": "\\b(music|songs?|audio|sound|voice ?over|elevenlabs)\\b|âm nhạc|âm thanh|lồng tiếng" },
+      { "path": "teams/graphic/skills", "match": "\\b(graphics?|palettes?|logos?|posters?|banners?|photoshop|illustrator|indesign|typograph\\w*|packaging|key visuals?)\\b|thiết kế đồ họa|bảng màu|bao bì" },
+      { "path": "teams/video-production-house/skills" }
+    ]
   },
   "departments": {
     "it": "IT staff: backend and database engineering, payment gateways, security and incident response, infrastructure and DevOps, data work.",
@@ -18,9 +37,12 @@
     "common": "Work that two or more of the departments above do in the same way.",
     "manager": "Managers and team leads of any department: assigning and following tasks, staff and schedules, KPIs and performance reviews, meeting notes, team reports and planning.",
     "hr": "HR and Admin staff: recruiting (job posts, screening, interviews), onboarding, contracts and HR records, payroll and leave, internal policies and announcements, office admin and purchasing.",
-    "production": "Production House staff: video production (scripts, shot lists, editing), graphic design for brand and campaigns, music and voice for videos, production schedules and client briefs."
+    "production": "Production House staff: video production (scripts, shot lists, editing), graphic design for brand and campaigns, music and voice for videos, production schedules and client briefs.",
+    "scm": "SCM and Logistics staff: purchasing and suppliers, stock and warehouse, order fulfilment, shipping carriers and delivery, returns, demand and inventory planning.",
+    "fad": "Finance, administration and accounting staff: bookkeeping, invoices and VAT, payment and reconciliation, cost and cash control, budgets, financial reports, tax filing.",
+    "fashion": "Fashion production staff: garment design and tech packs, fabrics and trims, samples and fitting, size charts, production orders, garment quality control."
   },
-  "groups": { "it": "it", "tiktok": "tiktok", "shopee": "shopee", "content": "social", "common": "common", "manager": "manager", "hr": "hr", "production": "production" },
+  "groups": { "it": "it", "tiktok": "tiktok", "shopee": "shopee", "content": "social", "common": "common", "manager": "manager", "hr": "hr", "production": "production", "scm": "scm", "fad": "fad", "fashion": "fashion" },
   "autoGroup": "auto",
   "tagPrefix": "skills/v",
   "tagPrefixByRepo": { "skill-factory": "auto/v" },

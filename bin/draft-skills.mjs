@@ -104,12 +104,14 @@ try {
   let gh = null;
   let session = null;
   const github = () => (gh ??= githubClient({ ...sources.github, token: token() }));
-  const { candidates: found, report: read } = paused ? { candidates: [], report: [] } : await readSources(sources.sources ?? [], {
+  const { candidates: every, report: read } = paused ? { candidates: [], report: [] } : await readSources(sources.sources ?? [], {
     keys: known.keys, now, departments: Object.keys(config.targets), targets: config.targets, github,
     githubFile: async (slug, path, ref) => (await readGithubFile({ ...sources.github, token: token(), maxBytes: sources.drive.maxBytes }, slug, path, ref)).body,
     drive: () => (session ??= driveSession({ ...sources.drive, keyFile: expandHome(sources.drive.keyFile) })),
   });
   for (const l of sourceLines(read)) console.log(l);
+  // A department whose repo the Apps cannot reach yet (factory.json `waiting`) gets no model turns: its skill could not go out.
+  const found = every.filter((c) => c.kind !== "doc" || !config.waiting?.includes(c.record.target));
   // A run for some departments only (night of 10/12): projects whose category is near none of them, and projects an
   // earlier such run deferred (their skill was for a department that had enough), wait for a run without the restriction.
   const deps = draft.projectDepartments;
