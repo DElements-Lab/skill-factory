@@ -3,6 +3,7 @@
   "minChars": 400,
   "maxBytes": 600000,
   "nearDuplicateAt": 0.8,
+  "maxLinkShare": 0.5,
   "drop": [
     { "match": "^DE \\| Confidential Chat Brain/", "reason": "confidential chat" },
     { "match": "/Mac-Migration-Backup", "reason": "machine backup" },
@@ -13,6 +14,10 @@
     { "match": "(^|/)LEGAL/", "reason": "raw law corpus" },
     { "match": "/(GOOGLE SPACE CHAT ANALYSE|manifests)/", "reason": "chat or machine output" },
     { "match": "/TIKTOK AGENT/.*/(main|system_coder|admin_coordination)/", "reason": "upkeep of an AI agent" },
+    { "match": "/(TIKTOK|SHOPEE) AGENT/.*(manager_flow_control|admin[_-]coordination|system_coder|skill-?pack|internal-api|api-enumeration)", "reason": "upkeep of an AI agent" },
+    { "match": "/(KNOWLEDGE_DIRECTORY|TEAM_KNOWLEDGE|topic-coverage|INDEX\\.md|[^/]*(conflict-log|coverage-matrix|COMPARISON_REPORT))[^/]*$", "reason": "index, log or machine output" },
+    { "match": "/(TIKTOK|SHOPEE) AGENT/.*(sop-authority|artifact-pinning|governance-sources)", "reason": "upkeep of an AI agent" },
+    { "match": "/ADS AGENT/ADS_AGENT_(SKILL|SOP|SOW)/", "reason": "older version of a newer folder" },
     { "match": "/AGENT INSTALLED SKILLS/.*/(gws|drive|declared|artifact|runtime|queue|task-|session|hash|cron|mcp)[^/]*\\.md$", "reason": "upkeep of an AI agent" },
     { "match": "genfarmer|shadowban|cách ly|antidetect|nuôi (acc|tài khoản|nick)|(tiktok|facebook|instagram|spotify)-(trust|boost)", "reason": "evading a platform's rules" },
     { "match": "/SHOPEE AGENT/SKILL MỚI/VER 1/|/TIKTOK AGENT/[A-Z]+_SKILLS/", "reason": "older version of a newer folder" },
@@ -20,6 +25,9 @@
     { "match": "(manifest|inventory|neuron_index|_index|registry|audit_incident_log|changelog|summary|c_level_responses|quality_report|license|notice|readme|state|session[ _-]?log|handover|hand-off)[^/]*\\.md$", "reason": "index, log or machine output" }
   ],
   "roots": [
+    { "match": "^TEAM 3: ECOM/04_SHARED/03_BLUEPRINT/4\\. BLUEPRINT ECOM/.*/seo_playbook/", "to": "model" },
+    { "match": "^TEAM 3: ECOM/04_SHARED/03_BLUEPRINT/4\\. BLUEPRINT ECOM/.*/ADS AGENT/.*/meta-[^/]*$", "to": "content" },
+    { "match": "^Artificial Intelligence/AI FLOW/Manychat/", "to": "content" },
     { "match": "^TEAM 3: ECOM/04_SHARED/03_BLUEPRINT/4\\. BLUEPRINT ECOM/.*(TIKTOK)", "to": "tiktok" },
     { "match": "^TEAM 3: ECOM/04_SHARED/03_BLUEPRINT/4\\. BLUEPRINT ECOM/.*(SHOPEE)", "to": "shopee" },
     { "match": "^TEAM 3: ECOM/04_SHARED/03_BLUEPRINT/(4\\. BLUEPRINT ECOM|5\\. BLUEPRIN SOCIAL)/", "to": "model" },
@@ -29,6 +37,8 @@
     { "match": "^TEAM 4: CUSTOMER SERVICE", "to": "model" },
     { "match": "^DE \\| IT/", "to": "model" },
     { "match": "^Artificial Intelligence/DE PRODUCTION HOUSE/", "to": "production" },
+    { "match": "^Artificial Intelligence/AI FLOW/Shopify/[^/]*(Orders|Fulfillment|Shipping)", "to": "scm" },
+    { "match": "^Artificial Intelligence/AI FLOW/Shopify/[^/]*(Finance|Tax)", "to": "fad" },
     { "match": "^Artificial Intelligence/AI FLOW/(Shopify|Webflow|N8N|Harness\\.io)/", "to": "it" },
     { "match": "^Artificial Intelligence/(AI FLOW|VIDEO PRODUCTION AI FLOW|IT CORE SYSTEM FLOW)/", "to": "model" }
   ],
@@ -38,6 +48,7 @@
     { "reason": "personal data", "flags": "", "match": "(?<![\\d.\\w/-])(?:\\+?84[ .-]?|0)[35789](?:[ .-]?\\d){8}(?![\\d\\w])" },
     { "reason": "personal data", "flags": "i", "match": "\\b(cccd|cmnd|căn cước|số tài khoản|stk)\\b[^\\n\\d]{0,20}\\d{6,}" },
     { "reason": "personal data", "flags": "i", "match": "(?<![\\w.+-])(?!(shopee|tiktok|ecom|mkt|it|hr|info|support|cs)[\\w-]{0,12}@delements\\.)[\\w.+-]+@(gmail|yahoo|outlook|hotmail|icloud|delements)\\.[a-z.]+\\b" },
+    { "reason": "upkeep of an AI agent", "flags": "m", "match": "^#+ *(SOUL|IDENTITY|HEARTBEAT)\\.md" },
     { "reason": "chat transcript", "flags": "im", "min": 8, "match": "^\\W*\\[?(\\d{1,2}:\\d{2}(:\\d{2})?|\\d{4}-\\d\\d-\\d\\d[T ]\\d\\d:\\d\\d)[^\\n]{0,40}(:|—|-)\\s" }
   ],
   "model": { "name": "qwen3.6-35b-a3b", "chars": 3500, "keepTypes": ["procedure", "reference", "strategy"], "keepLabels": ["public", "internal"] }

@@ -49,6 +49,7 @@ export function checkContent(text, cfg) {
   const t = text.normalize("NFC");
   const prose = t.replace(/```[\s\S]*?```/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   if (prose.length < cfg.minChars) return "empty or too short";
+  if ((t.match(/https?:\/\/\S+/g) ?? []).join("").length > cfg.maxLinkShare * t.length) return "list of links";
   for (const r of cfg.content) if ([...t.matchAll(new RegExp(r.match, `${r.flags}gu`))].length >= (r.min ?? 1)) return r.reason;
   return null;
 }

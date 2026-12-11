@@ -29,6 +29,8 @@ test("metadata: folder rules, size and equal content, each with its reason; a fo
 test("content: secrets, personal data and chat logs are refused, a role mailbox and plain prices are not", () => {
   assert.equal(checkContent(prose, cfg), null);
   assert.equal(checkContent("ngắn", cfg), "empty or too short");
+  assert.equal(checkContent(`${prose}\n${"https://example.com/a-rather-long-address\n".repeat(60)}`, cfg), "list of links");
+  assert.equal(checkContent(`# SOUL.md — Audit\n${prose}`, cfg), "upkeep of an AI agent");
   for (const [text, reason] of [["api_key = Zx81mNq0Lk2", "secret"], [`ghp_${"a1".repeat(18)}`, "secret"], ["gọi 0912 345 678", "personal data"],
     ["CCCD: 001099012345", "personal data"], ["nguyenvana@gmail.com", "personal data"], [Array.from({ length: 9 }, (_, i) => `[10:0${i}] Lan: ok em`).join("\n"), "chat transcript"]]) {
     assert.equal(checkContent(`${prose}\n${text}`, cfg), reason, text.slice(0, 12));
