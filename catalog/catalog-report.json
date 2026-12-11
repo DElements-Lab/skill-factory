@@ -1,33 +1,25 @@
 {
-  "date": "2026-12-11T12:50:10.071Z",
-  "total": 116,
+  "date": "2026-12-11T13:10:56.999Z",
+  "total": 117,
   "read": [
     "Common-Skills",
     "IT-skills",
+    "MKT-Content-Skills",
+    "MKT-Shopee-Skills",
+    "MKT-Tiktok-Skills",
     "Manager-Skills",
+    "dept-fad-acc",
+    "dept-fashion-production",
     "dept-hr-admin",
     "dept-it",
     "dept-mkt-ecom",
     "dept-mkt-social",
     "dept-production",
+    "dept-scm-logistic",
     "skill-factory"
   ],
-  "missing": [
-    "dept-scm-logistic",
-    "dept-fad-acc",
-    "dept-fashion-production",
-    "MKT-Content-Skills",
-    "MKT-Shopee-Skills",
-    "MKT-Tiktok-Skills"
-  ],
-  "carried": [
-    "MKT-Content-Skills",
-    "MKT-Shopee-Skills",
-    "MKT-Tiktok-Skills",
-    "dept-fad-acc",
-    "dept-fashion-production",
-    "dept-scm-logistic"
-  ],
+  "missing": [],
+  "carried": [],
   "repos": {
     "dept-it": {
       "status": "released",
@@ -50,8 +42,8 @@
     "dept-hr-admin": {
       "status": "released",
       "read": true,
-      "skills": 1,
-      "commit": "52b379449bf9f1c2468cc86e3847dc16123f457d"
+      "skills": 2,
+      "commit": "3dbd5f1f6d296c84f2c9d790da4d40f3147603d5"
     },
     "dept-production": {
       "status": "released",
@@ -61,21 +53,21 @@
     },
     "dept-scm-logistic": {
       "status": "released",
-      "read": false,
+      "read": true,
       "skills": 2,
-      "commit": null
+      "commit": "dc62c2b6365dd9e5cc0918a09b5be6805a98ab91"
     },
     "dept-fad-acc": {
       "status": "released",
-      "read": false,
+      "read": true,
       "skills": 2,
-      "commit": null
+      "commit": "2c404f33447c44e7880980b393094ff03b302235"
     },
     "dept-fashion-production": {
       "status": "released",
-      "read": false,
+      "read": true,
       "skills": 2,
-      "commit": null
+      "commit": "2ebce7f2967601b24c84eac6fe4f397725881574"
     },
     "skill-factory": {
       "status": "released",
@@ -103,21 +95,21 @@
     },
     "MKT-Content-Skills": {
       "status": "legacy",
-      "read": false,
+      "read": true,
       "skills": 1,
-      "commit": null
+      "commit": "976819c2201929c4f0b8e431d94afb77c35fbf01"
     },
     "MKT-Shopee-Skills": {
       "status": "legacy",
-      "read": false,
+      "read": true,
       "skills": 1,
-      "commit": null
+      "commit": "7a4f60b4a8e9208fadfa9da3340a2d79886160dd"
     },
     "MKT-Tiktok-Skills": {
       "status": "legacy",
-      "read": false,
+      "read": true,
       "skills": 1,
-      "commit": null
+      "commit": "5ab4e4e47c3030ccc5a6653cb4c8801988878bb4"
     }
   },
   "departments": {
@@ -129,19 +121,19 @@
     "manager": 1,
     "fad": 2,
     "fashion": 2,
-    "hr": 1,
+    "hr": 2,
     "production": 6,
     "scm": 2
   },
-  "withCard": 116,
+  "withCard": 117,
   "cards": {
     "mode": "model",
-    "reused": 107,
-    "asked": 0,
-    "made": 0,
+    "reused": 116,
+    "asked": 1,
+    "made": 1,
     "failed": [],
-    "calls": 0,
-    "model": null,
+    "calls": 1,
+    "model": "claude-sonnet-5-5",
     "usd": 0,
     "budgetUsd": 1,
     "monthUsdBefore": 3.2979,
@@ -151,6 +143,69 @@
   "superseded": 32,
   "graph": {
     "counts": {
+      "dept-hr-admin": {
+        "artefacts": 2,
+        "skills": 2,
+        "tools": 0,
+        "nodes": 7,
+        "edges": 5
+      },
+      "Common-Skills": {
+        "artefacts": 7,
+        "skills": 7,
+        "tools": 0,
+        "nodes": 13,
+        "edges": 10
+      },
+      "IT-skills": {
+        "artefacts": 31,
+        "skills": 31,
+        "tools": 0,
+        "nodes": 316,
+        "edges": 473
+      },
+      "MKT-Content-Skills": {
+        "artefacts": 1,
+        "skills": 1,
+        "tools": 0,
+        "nodes": 1,
+        "edges": 0
+      },
+      "MKT-Shopee-Skills": {
+        "artefacts": 1,
+        "skills": 1,
+        "tools": 0,
+        "nodes": 1,
+        "edges": 0
+      },
+      "MKT-Tiktok-Skills": {
+        "artefacts": 1,
+        "skills": 1,
+        "tools": 0,
+        "nodes": 1,
+        "edges": 0
+      },
+      "Manager-Skills": {
+        "artefacts": 1,
+        "skills": 1,
+        "tools": 0,
+        "nodes": 1,
+        "edges": 0
+      },
+      "dept-fad-acc": {
+        "artefacts": 2,
+        "skills": 2,
+        "tools": 0,
+        "nodes": 7,
+        "edges": 5
+      },
+      "dept-fashion-production": {
+        "artefacts": 2,
+        "skills": 2,
+        "tools": 0,
+        "nodes": 7,
+        "edges": 5
+      },
       "dept-it": {
         "artefacts": 52,
         "skills": 52,
@@ -172,13 +227,6 @@
         "nodes": 9,
         "edges": 6
       },
-      "dept-hr-admin": {
-        "artefacts": 1,
-        "skills": 1,
-        "tools": 0,
-        "nodes": 1,
-        "edges": 0
-      },
       "dept-production": {
         "artefacts": 6,
         "skills": 6,
@@ -186,39 +234,25 @@
         "nodes": 18,
         "edges": 24
       },
+      "dept-scm-logistic": {
+        "artefacts": 2,
+        "skills": 2,
+        "tools": 0,
+        "nodes": 7,
+        "edges": 5
+      },
       "skill-factory": {
         "artefacts": 0,
         "skills": 0,
         "tools": 0,
         "nodes": 0,
         "edges": 0
-      },
-      "IT-skills": {
-        "artefacts": 31,
-        "skills": 31,
-        "tools": 0,
-        "nodes": 316,
-        "edges": 473
-      },
-      "Common-Skills": {
-        "artefacts": 7,
-        "skills": 7,
-        "tools": 0,
-        "nodes": 13,
-        "edges": 10
-      },
-      "Manager-Skills": {
-        "artefacts": 1,
-        "skills": 1,
-        "tools": 0,
-        "nodes": 1,
-        "edges": 0
       }
     },
-    "rebuilt": 0,
-    "reused": 107,
+    "rebuilt": 1,
+    "reused": 116,
     "removed": 0,
-    "kept": 9,
+    "kept": 0,
     "dropped": 0
   }
 }

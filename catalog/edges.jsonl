@@ -491,6 +491,11 @@
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:expected result","kind":"has_step","order":3}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:limits","kind":"has_step","order":4}
 {"from":"artefact:dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md","to":"step:example","kind":"has_step","order":5}
+{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:when to use","kind":"has_step","order":1}
+{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:company rules","kind":"has_step","order":2}
+{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:steps","kind":"has_step","order":3}
+{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:expected result","kind":"has_step","order":4}
+{"from":"artefact:dept-hr-admin/skills/hr-auto/payslip-complaint-review/SKILL.md","to":"step:limits","kind":"has_step","order":5}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:git","kind":"calls"}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"tool:harness","kind":"calls"}
 {"from":"artefact:dept-it/harness.io/worker-skills/hoh-evidence-repair/SKILL.md","to":"step:create","kind":"has_step","order":1}
