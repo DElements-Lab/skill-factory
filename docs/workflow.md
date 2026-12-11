@@ -342,7 +342,7 @@ viên vẫn nêu trong space Google Chat; IT chuyển thành issue (plan §3.2.3
 | Việc | Nhịp (đề xuất plan) | Máy | Hiện trạng (BIẾT) |
 |---|---|---|---|
 | `sf_ci` | Mỗi PR vào `skill-factory` | Harness Cloud | Bật (`trg_sf_pr`) |
-| Lượt đêm dây S (`sf_nightly`) | 3 đêm/tuần `0 18 * * 1,3,5` UTC (01:00 VN) | Harness Cloud | Chạy tay; chỉ dò model + review mẫu `auto-hello` |
+| Lượt đêm dây S (`sf_nightly`) | 3 đêm/tuần `0 18 * * 1,3,5` UTC (01:00 VN) | Harness Cloud | Chạy tay, `mode` mặc định `dry`; chạy `bin/cloud-nightly.sh` |
 | `sf_evolve` | Tuần `0 19 * * 0` UTC | Harness Cloud | Đăng ký 10/12, chưa chạy, không trigger |
 | `sf_graph_backfill` | Một lần, rồi khi đổi bộ trích | Harness Cloud | Đăng ký 10/12, chưa chạy |
 | `sf_tool_ci`, `sf_revert`, các probe | Chạy tay | Harness Cloud | Đăng ký |
@@ -480,7 +480,7 @@ flowchart LR
 
 | Plan | Code / thực tế | Ghi chú |
 |---|---|---|
-| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (plan §5.1) | Chỉ `pause`, `probe`, `factory_dry` trên mẫu `auto-hello` | Phải viết lại sau khi duyệt workflow |
+| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (plan §5.1) | `pause` và một step `run` gọi `bin/cloud-nightly.sh` (select, draft, factory, account, state) | Một container thay cho nhiều step; `graph` chạy riêng ở `sf_graph_backfill` |
 | Model OpenAI (08/12) | Gemini: drafter/sandbox Hydrogen, reviewer Neon (PR #26) | User đổi sang Gemini 09/12; plan §4.1 đã ghi |
 | Đích `shopee` → `dept-mkt-ecom` sau M7 | `shopee` → `skill-factory` | Chờ M7 |
 | `assignments.conf` có sẵn dòng `<nhóm>-auto main` trước G5 | Validator rớt khi gán nhóm chưa có skill (BIẾT, chạy 10/12) | Q1 |

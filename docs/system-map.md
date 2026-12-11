@@ -61,7 +61,7 @@ Pipelines on Harness Cloud (project `skill_factory`); no job runs on a Mac (11/1
 ```mermaid
 flowchart TB
   PR["PR to skill-factory"] -- "trg_sf_pr (ON)" --> CI["sf_ci: node --test, no secret"]
-  HAND["run by hand (sf_admins)"] --> NI["sf_nightly: pause, probe models,<br/>factory_dry on auto-hello"]
+  HAND["run by hand (sf_admins)"] --> NI["sf_nightly: pause, select, draft,<br/>factory (dry or publish), state branch"]
   HAND --> TCI["sf_tool_ci: check, review, release"]
   HAND --> REV["sf_revert: remove / restore a skill"]
   HAND --> K0["sf_probe kind=codegraph"]
@@ -79,7 +79,7 @@ flowchart TB
   Gemini web; the install step is on hold (user, 10/12).
 - One place runs the factory: **Harness Cloud**, on the Gemini API. The IT Mac's launchd job `local.skill-factory` is
   gone (KNOWN, read on the Mac 11/12). As of 10/12: Only `sf_ci` has a trigger (`trg_sf_pr`, on every PR). Every
-    other pipeline runs by hand; no cron is on. `sf_nightly` only probes the models and reviews the `auto-hello` sample.
+    other pipeline runs by hand; no cron is on. `sf_nightly` runs `bin/cloud-nightly.sh`: select, draft, factory, account, state branch; `mode` is dry by default.
 - Stop switch: Harness variable `sf_pause` (`bin/` scripts run by hand: file `~/.config/skill-factory/PAUSE`).
 - Secrets (`infra/harness.json`): `sf_app_connect_key` (connector App), `sf_model_key_gemini` (in use),
   `sf_model_key_openai` (kept to fall back), `sf_app_publish_key` (declared, not created: G3). Not declared yet:

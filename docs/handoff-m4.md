@@ -1,12 +1,10 @@
-# Bàn giao mốc M4, lần 2 (11/12/2026)
+# Kết quả mốc M4 (11/12/2026)
 
-Thay bản 0b42c8f (đọc lại bằng `git show 0b42c8f:docs/handoff-m4.md`: YÊU CẦU, RÀNG BUỘC CỨNG, BÀI KIỂM XONG giữ nguyên ở đó, §1). Viết lúc context 85%,
-phiên này đã dùng khoảng 5,9/8 USD. Scratchpad: `S = C:/Users/leman/AppData/Local/Temp/claude/s/750042381588/scratchpad`.
+Yêu cầu, ràng buộc và bài kiểm xong: `git show 0b42c8f:docs/handoff-m4.md`, §1.
 
-## ĐÃ XONG (code, chưa merge gì)
-- **Repo phòng ban**: 9 worktree ở `S/wt/<repo>`, nhánh `feat/skills-in-units`, **mọi thay đổi đang CHƯA COMMIT**. Validator mới (gốc `dept-it/tools/`, chép
-  đủ 8 repo kia và skill-factory): nhận `teams/<nhóm>/skills/`, báo lỗi khi repo đã chia mà còn skill ở `skills/` gốc, bỏ qua `common-skills/`,
-  repo chờ skill đầu tiên thì đạt. `skills-sync.sh` cũng nhận thư mục team (chưa deploy lên Mac).
+## ĐÃ LÀM
+- **Validator mới** (gốc `dept-it/tools/`, chép đủ 8 repo kia và skill-factory): nhận `teams/<nhóm>/skills/`, báo lỗi khi repo đã chia mà còn skill ở `skills/` gốc,
+  bỏ qua `common-skills/`, repo chờ skill đầu tiên thì đạt. `skills-sync.sh` cũng nhận thư mục team.
 - Chuyển chỗ bằng `git mv`: 5 skill Shopee → `shopee/skills/`; `elevenlabs` → `teams/music/skills/`; `contrast-first-brand-palette` → `teams/graphic/skills/`;
   `article-to-short-video-script`, `motion-video-style-brief`, `reference-video-shot-breakdown` → `teams/video-production-house/skills/`.
 - Bỏ example: `common-hello` (dept-it, Common-Skills), `manager-hello`, `example-hello`, `auto-hello`. Không đụng `dept-brain/harness/test/fixtures`.
@@ -15,24 +13,31 @@ phiên này đã dùng khoảng 5,9/8 USD. Scratchpad: `S = C:/Users/leman/AppDa
   `run_evals.py selfcheck` 26/26; `test_sdk_mock.py` SKIP vì máy chưa cài SDK đã ghim.
 - **Nhà máy** (nhánh này): `places`, `waiting` (scm, fad, fashion), adapter `drive-files`, `bin/drive-filter.mjs`, `revert-skill` theo thư mục đơn vị, 207 test đạt.
 
-## ĐANG DỞ
-- **Commit các repo phòng ban bị auto mode chặn** (lệnh gộp chạy qua `S/commit.sh`). Chưa thử lại bằng cách khác. Chờ user cho phép; chưa có PR nào.
-- **Lọc Drive, chạy hết**: danh sách 27.827 file → tầng A giữ 600, `S/df/meta.json`. Tầng B+C đang chạy ở nền của phiên này, cache từng câu trả lời ở
-  `S/df/model.jsonl`, ngắt thì chạy lại là tiếp. Chạy lại một lượt sau khi xong vì luật số điện thoại đã sửa giữa chừng (bản đang chạy dùng luật cũ).
-- `config/drive-files.json` chưa có: không có nó thì nguồn `drive-files` báo lỗi một dòng, các nguồn khác vẫn đọc.
-- Mẫu 50 xem bằng mắt: lần 1 tầng B chặn nhầm 6 file vì hộp thư vai trò `shopee@`, và cả hai tầng cho qua 8 file vận hành agent; đã sửa luật. Lần 2: B+C giữ 45,
-  sai 4 (khoảng 91% đúng), riêng B khoảng 84%. Đã thêm luật cho 4 file sai đó, **chưa đo lại**. Kết quả mẫu: `S/df/sample.json`.
+## KẾT QUẢ (11/12)
+**9 repo chia theo platform hoặc nhóm, bỏ skill ví dụ.** Validator chạy trên cây đã commit: cả 9 đạt. Các repo này không có check GitHub.
 
-## BƯỚC KẾ
-1. Commit, push, PR, merge khi CI xanh: `dept-it` trước (validator gốc), rồi 8 repo kia, rồi nhánh này. Message gợi ý ở `S/commit.sh`.
-2. `cd "C:/Tuong/Claude-temp/skill-factory/.claude/worktrees/m4"` rồi
-   `node bin/drive-filter.mjs meta --list "C:/Users/leman/AppData/Local/Temp/claude/s/917480562703/scratchpad/drive/all.json" --work S/df`, tải file mới trong `wanted.txt`
-   (`S/df/fetch.sh`, gws chỉ đọc), `node bin/drive-filter.mjs judge --work S/df --out config/drive-files.json`. Xem bằng mắt 10 giữ, 10 loại, rồi commit.
-3. Phòng 0 skill (hr, content, scm, fad, fashion): viết bằng Claude từ file đã qua lọc, qua `bin/import-manual.mjs`, trùng, validator, một agent khác soát, rồi PR.
-   Đây cũng là lượt chạy thử "sinh ≥ 1 skill từ Drive" khi Gemini còn 402. `PROVENANCE.md` ghi đúng cách làm.
-4. Docs còn nhắc chỗ cũ: `docs/system-map.md` (dòng 44–46, 64, 77, 81), `docs/workflow.md` (154, 345, 442, 483), `docs/agent-models.md` (80), sơ đồ ở `docs/diagrams/`.
+| Repo | PR | Merge | Skill trước → sau | PR skill mới |
+|---|---|---|---|---|
+| dept-it | #22 | 8701695 | 48 → 46, giữ `skills/` (một nhóm) | |
+| dept-mkt-ecom | #3 | 3824d3d | 5 ở gốc và 1 ví dụ → 5 ở `shopee/skills/` | |
+| dept-production | #8 | e681cad | 5 ở gốc → music 1, graphic 1, video 3 | |
+| dept-mkt-social | #2 | bfdaed7 | 0 → 1 ở `shared/skills/` | #3, 33db5ad |
+| dept-hr-admin | #3 | 7f0e59f | 0 → 1 ở `skills/hr-auto/` | #4, b07d0fa |
+| dept-scm-logistic | #1 | 9ee8f48 | chưa có khung → 1 ở `skills/scm-auto/` | #2, 31f5dee |
+| dept-fad-acc | #1 | 9da0fed | chưa có khung → 1 ở `skills/fad-auto/` | #2, eb2e61e |
+| dept-fashion-production | #1 | 4b43f6e | chưa có khung → 1 ở `skills/fashion-auto/` | #2, 2ebce7f |
+| Common-Skills | #3 | 7f74ff5 | 8 → 7 | |
+
+**5 skill từ Drive:** `tutorial-video-script-brief`, `payslip-complaint-review`, `unfulfilled-order-triage`, `sales-to-finance-reconciliation`, `garment-spec-size-chart-check`.
+Claude viết trong phiên, không phải lượt đêm. Đã qua lớp 1, 3, kiểm trùng (cao nhất 0,243, ngưỡng 0,8), validator và một agent khác soát; lớp 4, 5 của nhà máy chưa chạy.
+Skill của fashion lấy từ quy trình đăng sản phẩm vì Drive không có tài liệu kỹ thuật may nào qua lọc.
+
+**Lọc Drive:** số đo, cách lọc và danh sách folder cần chia sẻ ở `docs/sources.md`. Cache theo nguyên văn prompt: sửa `model.*` trong `config/drive-filter.json`, `departments`
+trong `config/factory.json` hay `modelPrompt` là phải chấm lại từ đầu; sửa luật thư mục và nội dung thì không. Thư mục làm việc có nội dung Drive, nằm ngoài git:
+`.claude/worktrees/drive-work/` của checkout chính.
 
 ## CÒN LẠI
-Bài kiểm (a), (b), (c), (d) đều chưa đạt. Câu chờ user: `sf2` (credit Gemini), `sf3` (quyền xem folder cho `sf-cloud-drive`, danh sách folder có sau bước 2), `sf4` (cài 2 App lên
-3 repo). **Tự quyết:** `shared/skills` cho skill social nhiều platform; 3 repo mới nằm ở `waiting`, chưa vào `dedupRepos`, `catalog.json`, `rulesets.json`; loại tài liệu GenFarmer, shadowban vì
-dạy lách luật sàn; loại thư mục `main`, `system_coder`, `admin_coordination` của bản xuất agent TikTok.
+- `sf2` nạp credit Gemini; `sf3` chia sẻ folder cho `sf-cloud-drive`; `sf4` cài App lên scm, fad, fashion, xong thì bỏ ba phòng khỏi `waiting` (xem `docs/sources.md`).
+- Sau `sf2` và `sf3`: một lượt `sf_nightly` dry xanh đọc từ Drive.
+- `skills-sync.sh` bản mới (dept-it) chưa đưa lên các Mac phòng ban.
+- **Tự quyết:** `shared/skills` cho skill social nhiều platform; loại tài liệu dạy lách luật sàn; loại tài liệu vận hành agent và bản `ADS_AGENT_SKILL` cũ khỏi nguồn.
