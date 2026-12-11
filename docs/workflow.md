@@ -50,7 +50,7 @@ trần · số đo ghi lại.
 - **Mục đích:** dừng được cả nhà máy bằng một công tắc; đổi khoá App thành token hẹp trước khi nội dung bên ngoài vào.
 - **Vào → ra:** biến Harness `sf_pause`; secret `sf_app_read_key`, `sf_app_publish_key` → file token 1 giờ quyền 600
   (đọc: repo đích + `github-skill-audit`; phát hành: repo trong `targets`, chỉ khi `mode=publish`); validator tin cậy
-  lấy từ tag `kit/v*` của `dept-it`; nhánh `state` của `skill-factory` (fetch `--depth 1`).
+  lấy từ `tools/validate-skills.mjs` trên nhánh `main` của `dept-it` (không qua tag `kit/v*`); nhánh `state` của `skill-factory` (fetch `--depth 1`).
 - **Ai làm:** worker `bin/app-token.mjs` (BIẾT: đã chạy thật 10/12, execution `6CuwscuvQZa26oXzve7z4g`).
 - **Qua/rớt:** `sf_pause = true` → dừng, run xanh. Không lấy được token, validator hay state → đỏ, không chạy tiếp.
 - **Cổng người:** không thường xuyên: `prepare` tự dừng khi sổ chi chạm trần (§5); người đặt `sf_pause` khi có sự cố (§6).
@@ -141,7 +141,7 @@ trần · số đo ghi lại.
 
 #### S7. Phát hành (lớp 6)
 - **Mục đích:** đưa skill qua mọi lớp lên repo đích, có commit và tag.
-- **Vào → ra:** skill đạt → `skills/<nhóm>-auto/<slug>/` của repo đích, dòng gán trong `assignments.conf`, commit bot
+- **Vào → ra:** skill đạt → thư mục platform hay nhóm của repo đích (`places` trong `config/factory.json`), repo không chia thì `skills/<nhóm>-auto/<slug>/`; dòng gán trong `assignments.conf`, commit bot
   + tag kế tiếp (`skills/v*` repo phòng ban; `auto/v*` repo `skill-factory`); dòng kết quả vào `state:published.jsonl`,
   `state:sources.jsonl`.
 - **Ai làm:** worker `bin/factory.mjs --publish` → `lib/publish.mjs`, token App phát hành.
@@ -149,8 +149,8 @@ trần · số đo ghi lại.
 
   | Đích | Repo | Thư mục | Tag | Agent |
   |---|---|---|---|---|
-  | tiktok | `dept-mkt-ecom` | `skills/tiktok-auto/` | `skills/v*` | `main` |
-  | content | `dept-mkt-social` | `skills/social-auto/` | `skills/v*` | `main` |
+  | tiktok | `dept-mkt-ecom` | `tiktok/skills/` (shopee: `shopee/skills/`) | `skills/v*` | `main` |
+  | content | `dept-mkt-social` | `{tiktok,meta,youtube}/skills/` khi khớp đúng một platform, còn lại `shared/skills/` | `skills/v*` | `main` |
   | it, common, shopee | `skill-factory` | `skills/<nhóm>-auto/` | `auto/v*` | `main` |
   | manager | `skill-factory` | `skills/manager-auto/` | `auto/v*` | `manager` |
 
@@ -342,7 +342,7 @@ viên vẫn nêu trong space Google Chat; IT chuyển thành issue (plan §3.2.3
 | Việc | Nhịp (đề xuất plan) | Máy | Hiện trạng (BIẾT) |
 |---|---|---|---|
 | `sf_ci` | Mỗi PR vào `skill-factory` | Harness Cloud | Bật (`trg_sf_pr`) |
-| Lượt đêm dây S (`sf_nightly`) | 3 đêm/tuần `0 18 * * 1,3,5` UTC (01:00 VN) | Harness Cloud | Chạy tay; chỉ dò model + review mẫu `auto-hello` |
+| Lượt đêm dây S (`sf_nightly`) | 3 đêm/tuần `0 18 * * 1,3,5` UTC (01:00 VN) | Harness Cloud | Chạy tay, `mode` mặc định `dry`; chạy `bin/cloud-nightly.sh` |
 | `sf_evolve` | Tuần `0 19 * * 0` UTC | Harness Cloud | Đăng ký 10/12, chưa chạy, không trigger |
 | `sf_graph_backfill` | Một lần, rồi khi đổi bộ trích | Harness Cloud | Đăng ký 10/12, chưa chạy |
 | `sf_tool_ci`, `sf_revert`, các probe | Chạy tay | Harness Cloud | Đăng ký |
@@ -405,7 +405,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   S0{"sf_pause?"} -- "true" --> X(["dừng, xanh"])
-  S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator kit/v*, fetch state"]
+  S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator từ main của dept-it, fetch state"]
   PR --> G["graph: bộ trích cấu trúc<br/>node có blob đổi"]
   G --> SEL["select: video repo (đang tắt)<br/>lớp 1, 1b, 1c"]
   SEL --> DR["draft: issue, danh sách sources,<br/>video long · drafter Hydrogen"]
@@ -439,8 +439,8 @@ flowchart LR
 4. **Lọc (S2).** Lớp 1b: không trùng blob, tên, TF-IDF với 6 repo. Lớp 1c: 3 hàng xóm, ví dụ một skill hashtag điểm 0,41.
 5. **Duyệt (S4, S5).** Lớp 3 pass. Reviewer Neon: `VERDICT pass`, thẻ chức năng, `NEAR` giải thích khác skill hashtag.
 6. **Chạy thử (S6).** Sandbox Hydrogen theo skill, gọi `read` trong thư mục skill, không gọi `exec` → `judgeTrajectory` pass.
-7. **Phát hành (S7).** `factory --publish` ghi `skills/tiktok-auto/tiktok-caption-writer/` vào `dept-mkt-ecom`; dòng
-   `tiktok-auto main` đã có sẵn (admin đặt một lần, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
+7. **Phát hành (S7).** `factory --publish` ghi `tiktok/skills/tiktok-caption-writer/` vào `dept-mkt-ecom`; dòng
+   `tiktok main` đã có sẵn (admin đặt một lần, Q1) nên không đụng `assignments.conf`; commit bot + tag `skills/v1.0.0`
    (App được bypass `skills-tag-create`). Step `state` đẩy dòng kết quả lên `state`.
 8. **Cài (S8).** ≤ 5 phút sau mirror Mac TikTok thấy tag; `validate-skills` pass; `skills-sync` cài skill vào agent
    được ánh xạ từ `main` trong hồ sơ Mac TikTok.
@@ -471,7 +471,7 @@ flowchart LR
 - **Có code, chưa chạy Cloud:** select, draft, factory (lớp 1–6), `sf_revert`, `sf_tool_ci`, `sf_graph_backfill`,
   `sf_evolve` (refresh, khô), intake issue, Audit.
 - **Chưa có:** step `prepare`/`state` trong `sf_nightly`; `judge`; `improve`, `merge`; thẻ (`cards`) của K4; ngưỡng K5.
-- **Rào GitHub:** ruleset `skill-factory` (main-protect, state-only, no-other-branches); ruleset 5 repo phòng ban viết
+- **Rào GitHub:** ruleset `skill-factory` (main-protect, state-only, no-other-branches); ruleset 8 repo phòng ban viết
   trong `infra/rulesets.json` (PR #33), áp dụng: xem báo cáo G3b.
 
 ---
@@ -480,7 +480,7 @@ flowchart LR
 
 | Plan | Code / thực tế | Ghi chú |
 |---|---|---|
-| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (plan §5.1) | Chỉ `pause`, `probe`, `factory_dry` trên mẫu `auto-hello` | Phải viết lại sau khi duyệt workflow |
+| `sf_nightly` có `prepare`, `graph`, `select`, `draft`, `factory`, `state` (plan §5.1) | `pause` và một step `run` gọi `bin/cloud-nightly.sh` (select, draft, factory, account, state) | Một container thay cho nhiều step; `graph` chạy riêng ở `sf_graph_backfill` |
 | Model OpenAI (08/12) | Gemini: drafter/sandbox Hydrogen, reviewer Neon (PR #26) | User đổi sang Gemini 09/12; plan §4.1 đã ghi |
 | Đích `shopee` → `dept-mkt-ecom` sau M7 | `shopee` → `skill-factory` | Chờ M7 |
 | `assignments.conf` có sẵn dòng `<nhóm>-auto main` trước G5 | Validator rớt khi gán nhóm chưa có skill (BIẾT, chạy 10/12) | Q1 |

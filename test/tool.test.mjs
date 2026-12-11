@@ -175,7 +175,7 @@ test("CLI release refuses a report that was not isolated, failed, or checked ano
   assert.equal(cli([...args.slice(0, -4), "--target", "nowhere", "--platform", "tiktok"]).status, 2);
 });
 
-test("release: programs path replaced whole, companion skill beside the factory skills, next skills/v tag; no downgrade", async () => {
+test("release: programs path replaced whole, companion skill in the platform's skills/, next skills/v tag; no downgrade", async () => {
   const base = mkdtempSync(join(tmpdir(), "sf-tool-remote-"));
   const bare = join(base, "origin.git");
   const work = join(base, "work");
@@ -193,17 +193,17 @@ test("release: programs path replaced whole, companion skill beside the factory 
   const git = async (args, cwd) => sh(args.map((a) => (a.startsWith("https://github.com/") ? bare : a)), cwd);
   const { dir } = staged();
   const manifest = checkTool(dir, { licences: LICENCES }).manifest;
-  const p = { owner: "acme", repo: "dept-mkt-ecom", branch: "main", platform: "tiktok", group: "tiktok-auto", agent: "main", tagPrefix: "skills/v",
+  const p = { owner: "acme", repo: "dept-mkt-ecom", branch: "main", platform: "tiktok", path: "tiktok/skills", group: "tiktok", agent: "main", tagPrefix: "skills/v",
     dir, manifest, validator: join(ROOT, "tools/validate-skills.mjs"), node: process.execPath, user: "bot", email: "bot@example.com", dryRun: true };
   const dry = await releaseTool(git, p);
-  assert.deepEqual([dry.tag, dry.previous, dry.pushed, dry.path, dry.skill], ["skills/v1.0.5", "0.9.0", false, `tiktok/programs/${NAME}`, `skills/tiktok-auto/${NAME}`]);
+  assert.deepEqual([dry.tag, dry.previous, dry.pushed, dry.path, dry.skill], ["skills/v1.0.5", "0.9.0", false, `tiktok/programs/${NAME}`, `tiktok/skills/${NAME}`]);
   assert.equal(sh(["tag", "-l"], bare).trim(), "skills/v1.0.4");
   const out = await releaseTool(git, { ...p, dryRun: false });
   assert.deepEqual([out.tag, out.pushed], ["skills/v1.0.5", true]);
   const files = sh(["ls-tree", "-r", "--name-only", "skills/v1.0.5"], bare).trim().split("\n");
-  assert.ok(files.includes(`tiktok/programs/${NAME}/bin/count.mjs`) && files.includes(`skills/tiktok-auto/${NAME}/SKILL.md`));
+  assert.ok(files.includes(`tiktok/programs/${NAME}/bin/count.mjs`) && files.includes(`tiktok/skills/${NAME}/SKILL.md`));
   assert.ok(!files.includes(`tiktok/programs/${NAME}/old-data.txt`), "the old program folder is replaced whole");
-  assert.match(sh(["show", "main:assignments.conf"], bare), /^tiktok-auto main$/m);
+  assert.match(sh(["show", "main:assignments.conf"], bare), /^tiktok main$/m);
   assert.match(sh(["log", "-1", "--format=%s", "main"], bare), /^feat\(programs\): update auto-word-count 1\.0\.0 \(skill-factory\)/);
   await assert.rejects(releaseTool(git, p), /version 1\.0\.0 is not above 1\.0\.0 in dept-mkt-ecom/);
   await assert.rejects(releaseTool(git, { ...p, platform: "skills" }), /bad platform folder/);

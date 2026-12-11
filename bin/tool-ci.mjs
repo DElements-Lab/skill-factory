@@ -138,11 +138,13 @@ async function release(o, dir) {
     rv && rv.manifestSha256 !== stat.manifestSha256 && "TOOL.json changed since the review",
   ].filter(Boolean));
   if (refuse.length) return refused(refuse);
-  const unit = releaseUnit(config, o.target);
+  // The companion skill sits beside its program: in the platform's own skills/ when the repo is split that way.
+  const at = config.places?.[o.target]?.find((p) => p.path === `${o.platform}/skills`);
+  const unit = releaseUnit(at ? { ...config, places: { [o.target]: [{ path: at.path }] } } : config, o.target);
   const tokenFile = o["token-file"] ?? (o.publish ? config.git.tokenFile : config.git.readTokenFile ?? config.git.tokenFile);
   const git = gitRunner({ tokenFile, askpass: o.askpass ?? config.git.askpass });
   const result = await releaseTool(git, { owner: config.owner, repo: unit.repo, branch: config.git.branch, platform: o.platform,
-    group: unit.group, agent: unit.agent, tagPrefix: unit.tagPrefix, dir, manifest: stat.manifest,
+    path: unit.path, group: unit.group, agent: unit.agent, tagPrefix: unit.tagPrefix, dir, manifest: stat.manifest,
     validator: o.validator ?? config.validator, node: process.execPath, user: config.git.user, email: config.git.email, dryRun: !o.publish });
   console.log(JSON.stringify(result, null, 2));
   if (!o.publish) console.log("dry run: nothing pushed (add --publish to release)");

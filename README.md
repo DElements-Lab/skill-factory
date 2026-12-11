@@ -1,7 +1,8 @@
 # skill-factory
 
-The shared pipeline builds agent skills from links and drafts, checks them in layers, and publishes the ones that pass into each target's repo
-(`targets` in `config/factory.json`): `skills/<group>-auto/<slug>/` (`groups`: it, tiktok, shopee, social, common, manager),
+Builds agent skills from links and drafts, checks them in layers, and publishes the ones that pass into each target's repo
+(`targets` in `config/factory.json`): the platform or team folder of a split repo (`places`: `shopee/skills/<slug>/`, `teams/music/skills/<slug>/`), else
+`skills/<group>-auto/<slug>/` (`groups`: it, tiktok, shopee, social, common, manager),
 one commit and one release tag per target. tiktok goes to dept-mkt-ecom and content to dept-mkt-social, tagged `skills/vX.Y.Z`
 (`tagPrefix`); it, common, manager and, until its Mac is ready, shopee stay in this repo, tagged `auto/vX.Y.Z` (`tagPrefixByRepo`).
 The assignment line gives the group to `main` (`installAgent`; manager skills to `manager`). Human-written skills sit next to
@@ -104,7 +105,7 @@ Use simple top-level ATX sections for inline Markdown. For documents with Setext
 | 7 | After install: re-check and auto-remove | later |
 
 Routing (`config/routing.tsv`): one department matches → that target; several → `common`; none → the AI picks.
-Marketing and SEO terms sit on the MKT Content line, so a pack that names no channel goes to `content` (`social-auto`).
+Marketing and SEO terms sit on the MKT Content line, so a pack that names no channel goes to `content` (`dept-mkt-social`).
 
 ## Use (the pipelines run these on Harness Cloud; by hand for tests: Node 24, model key in `$SF_MODEL_KEY`)
 
@@ -140,7 +141,7 @@ and the companion skill's description (`extraction.model` `none`); the card laye
 `tool-reviewer-card/1`) takes its place. Layer 1c compares
 skills only. The graph is derived data: rebuilt from the skills and tools, never their only copy.
 
-`revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only `skills/<group>-auto/`; a group left empty
+`revert-skill.mjs` (Harness pipeline `sf_revert`, run by hand) touches only factory skills (`skills/<group>-auto/`, or a platform or team folder with `PROVENANCE.md`); a group left empty
 loses its `assignments.conf` line, a restore brings the old line back. Old tags are never deleted or moved.
 
 `ruleset-probe.mjs` (Harness pipeline `sf_probe`, kind `ruleset`, run by hand at G3) pushes, with the publishing App's token, a
@@ -286,6 +287,6 @@ namespace (`unshare -n`, else `unshare -rn`), and when neither can be made nothi
 of the tool between per-run random tags, with its three closest staged tools by name and description; it passes only on
 a sure "pass" for that target, and a tool over 400,000 characters is refused unread. `release` refuses without a passing
 review and check on the same `TOOL.json`, and a version not above the one in the target repo. It replaces
-`<platform>/programs/<name>/` whole, puts the skill in `skills/<group>-auto/<name>/`, and tags the repo's next
+`<platform>/programs/<name>/` whole, puts the skill in the folder `releaseUnit` names (`<platform>/skills/<name>/` in a split repo), and tags the repo's next
 `skills/v` release; without `--publish` it only prints the change. A first version is released only by a person running
 sf_tool_ci with `mode=publish`. Not yet: CodeGraph (after K0).

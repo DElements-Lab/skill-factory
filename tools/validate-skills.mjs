@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Validate an agent-skills repo before it reaches OpenClaw agents.
-// Layout: skills/<slug>/SKILL.md, skills/<group>/<slug>/SKILL.md or <platform>/skills/<slug>/SKILL.md (group =
-// platform; + optional files), and assignments.conf with "<skill|group|*> <agent_id>" per line.
+// Layout: a repo split into units keeps every skill in its unit, <platform>/skills/<slug>/SKILL.md or
+// teams/<team>/skills/<slug>/SKILL.md (group = platform or team; + optional files), and nothing in the root skills/.
+// A repo that is not split uses skills/<group>/<slug>/SKILL.md or skills/<slug>/SKILL.md. Plus assignments.conf with
+// "<skill|group|*> <agent_id>" per line.
 // Runs in CI (Harness pipeline) and again on the Mac mini with a trusted copy, so a PR that edits
 // this file cannot weaken the check that guards installation.
 // agents/<agent>/... holds a system coder's exported data (instructions, SOP, scripts): never installed, only
@@ -95,43 +97,61 @@ if (!agentsOnly && existsSync(skillsDir) && !linked.has("skills")) {
     for (const child of children) skills.push({ slug: child, group: top, path: `skills/${top}/${child}` });
   }
 }
-// Platform folders: a top-level <platform>/ holding skills/ is a group named after the platform, and its skills/ holds
-// skill folders only, plus an optional README.md (it may be empty while the platform has none yet). Its other folders
+// Units: a top-level <platform>/ or a teams/<team>/ holding skills/ is a group named after that folder, and its skills/
+// holds skill folders only, plus an optional README.md (it may be empty while the unit has none yet). Its other folders
 // (sow/, programs/, mcp/, knowledge/) are never installed, but they are mirrored and indexed: scanned for credentials below.
-const RESERVED_TOP = new Set(["skills", "agents", "tools"]);
-const platforms = [];
+// common-skills/ is the Common-Skills submodule: its own repo validates it.
+const RESERVED_TOP = new Set(["skills", "agents", "tools", "teams", "common-skills"]);
+const units = []; // { name, path }
+function unitPaths() {
+  const found = readdirSync(root).filter((n) => !n.startsWith(".") && !RESERVED_TOP.has(n) && isDir(join(root, n)));
+  const teamsDir = join(root, "teams");
+  if (!existsSync(teamsDir) || linked.has("teams") || !isDir(teamsDir)) return found;
+  for (const name of readdirSync(teamsDir)) {
+    if (lstatSync(join(teamsDir, name)).isSymbolicLink()) fail(`teams/${name}`, "symlinks are not allowed");
+    else if (isDir(join(teamsDir, name))) found.push(`teams/${name}`);
+  }
+  return found;
+}
 if (!agentsOnly) {
-  for (const top of readdirSync(root).filter((n) => !n.startsWith(".") && !RESERVED_TOP.has(n) && isDir(join(root, n)))) {
-    const platformSkills = join(root, top, "skills");
+  for (const path of unitPaths()) {
+    const unitSkills = join(root, path, "skills");
     let st;
     try {
-      st = lstatSync(platformSkills);
+      st = lstatSync(unitSkills);
     } catch (e) {
-      if (e.code === "ENOENT") continue; // no skills/ inside: not a platform folder
+      if (e.code === "ENOENT") continue; // no skills/ inside: not a unit
       throw e;
     }
     if (st.isSymbolicLink()) {
-      fail(`${top}/skills`, "symlinks are not allowed");
+      fail(`${path}/skills`, "symlinks are not allowed");
       continue;
     }
     if (!st.isDirectory()) continue;
-    if (!SLUG_RE.test(top)) fail(top, "platform folder name must be lowercase letters, digits and dashes");
-    platforms.push(top);
-    for (const name of readdirSync(platformSkills)) {
-      const entry = lstatSync(join(platformSkills, name));
-      if (entry.isSymbolicLink()) fail(`${top}/skills/${name}`, "symlinks are not allowed");
-      else if (entry.isDirectory()) skills.push({ slug: name, group: top, path: `${top}/skills/${name}` });
-      else if (name !== "README.md") fail(`${top}/skills/${name}`, "only skill folders (and README.md) belong here");
+    const name = path.split("/").at(-1);
+    if (!SLUG_RE.test(name)) fail(path, "platform or team folder name must be lowercase letters, digits and dashes");
+    if (units.some((u) => u.name === name)) fail(path, `unit name "${name}" is used twice`);
+    units.push({ name, path });
+    for (const child of readdirSync(unitSkills)) {
+      const entry = lstatSync(join(unitSkills, child));
+      if (entry.isSymbolicLink()) fail(`${path}/skills/${child}`, "symlinks are not allowed");
+      else if (entry.isDirectory()) skills.push({ slug: child, group: name, path: `${path}/skills/${child}` });
+      else if (child !== "README.md") fail(`${path}/skills/${child}`, "only skill folders (and README.md) belong here");
     }
   }
+  if (units.length) {
+    const where = units.map((u) => `${u.path}/skills/`).join(", ");
+    for (const s of skills.filter((x) => x.path.startsWith("skills/"))) fail(s.path, `this repo is split into units: move the skill to one of ${where}`);
+  }
 }
-if (!agentsOnly && skills.length === 0) fail("skills/", "no skill directories found");
+// A repo waiting for its first skill is valid (a skills/ folder or an empty unit); one with neither is a wrong path.
+if (!agentsOnly && skills.length === 0 && units.length === 0 && !existsSync(skillsDir)) fail("skills/", "no skill directories found");
 const bySlug = new Map();
 for (const s of skills) {
   if (bySlug.has(s.slug)) fail(s.path, `skill name "${s.slug}" also used at ${bySlug.get(s.slug).path}`);
   else bySlug.set(s.slug, s);
 }
-const groups = new Set(skills.map((s) => s.group).filter(Boolean));
+const groups = new Set([...skills.map((s) => s.group).filter(Boolean), ...units.map((u) => u.name)]);
 const AUTO_GROUP_RE = /^[a-z0-9][a-z0-9-]{0,58}-auto$/;
 
 for (const { slug, path } of skills) {
@@ -177,9 +197,9 @@ if (existsSync(agentsDir) && !linked.has("agents")) {
   }
 } else if (agentsOnly) fail("agents/", "missing");
 
-// The rest of each platform folder (sow/, programs/, mcp/, knowledge/, a skills/README.md): credentials only, since
+// The rest of each unit (sow/, programs/, mcp/, knowledge/, a skills/README.md): credentials only, since
 // programs may legitimately run commands and knowledge may hold large documents. Skill folders were checked above.
-for (const top of platforms) {
+for (const { path: top } of units) {
   const files = [];
   for (const name of readdirSync(join(root, top))) {
     const p = join(root, top, name);
@@ -221,7 +241,8 @@ else {
     else if (bySlug.has(target)) picked = [bySlug.get(target)];
     else if (groups.has(target)) picked = skills.filter((s) => s.group === target);
     // A skill factory's "<name>-auto" group is assigned before its first skill lands (the publishing App may not write
-    // this file), so an empty one installs nothing instead of failing; any other unknown target is still a typo.
+    // this file), so an empty one installs nothing instead of failing, as a unit without skills does; any other unknown
+    // target is still a typo.
     else if (AUTO_GROUP_RE.test(target)) picked = [];
     else return fail(where, `unknown skill or group "${target}"`);
     for (const s of picked) plan.set(`${agent} ${s.slug}`, s.path);

@@ -1,13 +1,14 @@
 # Đường Mac/OpenClaw đã bỏ
 
-User 11/12: "toàn bộ workflow phải chạy pipeline ở harness.io" · "Mac ko dùng openclaw hay codex mà chỉ dùng gemini web".
-Luồng xuất bản skill dùng chung chạy bằng pipeline `sf_*` trên Harness Cloud, model gọi qua `lib/model.mjs`. `draft-skills` và
+Quyết định 11/12 cho luồng xuất bản skill dùng chung: chạy trên Harness Cloud; người dùng cuối của luồng này dùng Gemini web.
+Luồng xuất bản chạy bằng pipeline `sf_*` trên Harness Cloud, model gọi qua `lib/model.mjs`. `draft-skills` và
 `factory` không còn cờ `--backend`. Không xoá file nào: phần cũ chuyển vào `legacy/` bằng `git mv`, không gì gọi tới nó.
 
 | File trong `legacy/` | Trước là | Thay bằng |
 |---|---|---|
 | `openclaw.mjs` | `lib/openclaw.mjs`: gọi CLI OpenClaw trên Mac | `lib/agent.mjs` (phần kiểm dùng chung) + `lib/model.mjs` |
 | `factory-mac-dry-run.md` | skill `.claude/skills/factory-mac-dry-run` | chạy `sf_nightly` với `mode=dry` |
+| `sf_net_diag.yaml` | pipeline `sf_net_diag`, chỉ lưu trong Harness; xuất ra rồi xoá ngày 11/12 | `sf_probe`, kind `net` |
 
 Job đêm `local.skill-factory` trên Mac IT: không còn (đọc trên Mac 11/12, `launchctl list` chỉ có `local.skills-sync`).
 `skills-sync` thuộc kit `harness.io`, ngoài repo này, chưa đụng tới.

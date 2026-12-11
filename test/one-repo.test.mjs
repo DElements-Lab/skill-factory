@@ -20,29 +20,38 @@ const VALIDATOR = process.env.SIM_VALIDATOR;
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const noGit = (src) => basename(src) !== ".git";
 
-test("releaseUnit: department repos for it, tiktok, shopee, content, hr and production, skill-factory for common and manager; a <prefix>-auto group, an assignment id and a tag prefix each", () => {
-  assert.deepEqual(releaseUnit(config, "tiktok"), { repo: "dept-mkt-ecom", group: "tiktok-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "content"), { repo: "dept-mkt-social", group: "social-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "it"), { repo: "dept-it", group: "it-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "hr"), { repo: "dept-hr-admin", group: "hr-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "production"), { repo: "dept-production", group: "production-auto", agent: "main", tagPrefix: "skills/v" });
-  assert.deepEqual(releaseUnit(config, "manager"), { repo: "skill-factory", group: "manager-auto", agent: "manager", tagPrefix: "auto/v" });
+test("releaseUnit: each department's repo, skill-factory for common and manager; the platform or team folder of a split repo, else skills/<prefix>-auto", () => {
+  assert.deepEqual(releaseUnit(config, "tiktok"), { repo: "dept-mkt-ecom", path: "tiktok/skills", group: "tiktok", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "content"), { repo: "dept-mkt-social", path: "shared/skills", group: "shared", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "it"), { repo: "dept-it", path: "skills/it-auto", group: "it-auto", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "hr"), { repo: "dept-hr-admin", path: "skills/hr-auto", group: "hr-auto", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "production"), { repo: "dept-production", path: "teams/video-production-house/skills", group: "video-production-house", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "manager"), { repo: "skill-factory", path: "skills/manager-auto", group: "manager-auto", agent: "manager", tagPrefix: "auto/v" });
   // Every department's skills go to its own repo (10/12); only common and manager stay in skill-factory.
-  assert.deepEqual(releaseUnit(config, "shopee"), { repo: "dept-mkt-ecom", group: "shopee-auto", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(releaseUnit(config, "shopee"), { repo: "dept-mkt-ecom", path: "shopee/skills", group: "shopee", agent: "main", tagPrefix: "skills/v" });
+  assert.deepEqual(["scm", "fad", "fashion"].map((t) => [releaseUnit(config, t).repo, releaseUnit(config, t).path]),
+    [["dept-scm-logistic", "skills/scm-auto"], ["dept-fad-acc", "skills/fad-auto"], ["dept-fashion-production", "skills/fashion-auto"]]);
+  // The skill picks the folder: one place matching takes it, none or several leave it in the department's default.
+  const at = (t, text) => releaseUnit(config, t, text).path;
+  assert.deepEqual([at("production", "contrast-first-brand-palette Drafts WCAG-compliant brand color scales, palettes"), at("production", "motion-video-style-brief"),
+    at("production", "elevenlabs voiceover"), at("production", "Video script with voiceover and a poster")],
+  ["teams/graphic/skills", "teams/video-production-house/skills", "teams/music/skills", "teams/video-production-house/skills"]);
+  assert.deepEqual([at("content", "TikTok hook ideas"), at("content", "Plan Facebook posts"), at("content", "YouTube titles"), at("content", "Content calendar for TikTok and YouTube")],
+    ["tiktok/skills", "meta/skills", "youtube/skills", "shared/skills"]);
   // Without groups or a per-repo prefix the old layout stays: one repo per target, autoGroup, tagPrefix.
   assert.deepEqual(releaseUnit({ ...config, groups: undefined, tagPrefixByRepo: undefined, targets: { it: "IT-skills" } }, "it"),
-    { repo: "IT-skills", group: "auto", agent: "main", tagPrefix: "skills/v" });
+    { repo: "IT-skills", path: "skills/auto", group: "auto", agent: "main", tagPrefix: "skills/v" });
 });
 
 test("groups: each Mac takes its targets from the repo and tags it reads, by group prefix (skills-sync: equal, or <prefix>- at the start)", () => {
   const takes = (prefix, group) => group === prefix || group.startsWith(`${prefix}-`);
-  // SKILL-FACTORY.md §2.2; content's "social" comes with the next kit (M6).
+  // SKILL-FACTORY.md §2.2; the profiles are dept-it programs/harness-ops/macmini/machines/*.conf.
   const macs = {
     it: { repo: "skill-factory", tags: "auto/v", groups: ["it", "common", "manager"] },
     itDept: { repo: "dept-it", tags: "skills/v", groups: ["it"] },
     shopee: { repo: "dept-mkt-ecom", tags: "skills/v", groups: ["shopee"] },
     tiktok: { repo: "dept-mkt-ecom", tags: "skills/v", groups: ["tiktok"] },
-    content: { repo: "dept-mkt-social", tags: "skills/v", groups: ["tiktok", "meta", "youtube", "social"] },
+    content: { repo: "dept-mkt-social", tags: "skills/v", groups: ["tiktok", "meta", "youtube", "shared"] },
   };
   const on = (mac) => Object.keys(config.targets).filter((t) => {
     const u = releaseUnit(config, t);
@@ -62,7 +71,8 @@ test("nextTag: auto/v prefix, Ver stays the default", () => {
 });
 
 test("config: dedupRepos covers every target repo, the read token is not the write token", () => {
-  assert.ok(Object.values(config.targets).every((r) => config.dedupRepos.includes(r)));
+  // A waiting target's repo is out: the Apps are not installed there, and one unreachable repo stops the whole night's token.
+  assert.ok(Object.entries(config.targets).every(([t, r]) => config.dedupRepos.includes(r) !== config.waiting.includes(t)));
   assert.notEqual(config.git.readTokenFile, config.git.tokenFile);
   assert.equal(config.tagPrefix, "skills/v");
   assert.deepEqual(config.tagPrefixByRepo, { "skill-factory": "auto/v" });
@@ -80,8 +90,9 @@ test("namesByRepo over dedupRepos: each repo cloned once with the runner given",
     }
     return "";
   };
-  const names = await namesByRepo(reader, config.owner, [...config.dedupRepos, ...Object.values(config.targets)]);
-  assert.deepEqual(clones, config.dedupRepos);
+  const repos = [...config.dedupRepos, ...Object.values(config.targets)];
+  const names = await namesByRepo(reader, config.owner, repos);
+  assert.deepEqual(clones, [...new Set(repos)]);
   assert.ok(names.get("dept-it").has("paygate-engineering"), "a human skill of dept-it is seen");
   assert.ok(names.get("skill-factory").has("factory-common-demo"), "a bot skill already published is seen");
   // What bin/factory.mjs refuses: a name used in a repo other than the target's.
@@ -120,7 +131,7 @@ test("publishRepo into skill-factory main (code + skills): common-auto and manag
   assert.match(readFileSync(join(mg.snap, "assignments.conf"), "utf8"), /^manager-auto manager$/m);
 });
 
-test("publishRepo into a department repo: skills/tiktok-auto next to the platform folders, assignment line, skills/v tag, validator OK", async () => {
+test("publishRepo into a split department repo: the platform's own skills/, assignment line, skills/v tag, validator OK", async () => {
   // A dept-mkt-ecom-like tree: a platform folder with a human skill and its assignment line, no release tag yet.
   const seed = tmp("sf-dept-");
   mkdirSync(join(seed, "shopee/skills/shop-listing"), { recursive: true });
@@ -143,6 +154,6 @@ test("publishRepo into a department repo: skills/tiktok-auto next to the platfor
   assert.deepEqual([r.repo, r.added, r.tag, r.pushed], ["dept-mkt-ecom", ["factory-tiktok-new"], "skills/v1.0.0", false]);
   assert.ok(calls.includes(`clone --quiet --branch main https://github.com/DElements-Lab/dept-mkt-ecom.git ${calls[0].split(" ").at(-1)}`));
   assert.ok(calls.includes("tag -l skills/v*") && !calls.some((c) => c.startsWith("push") || c.startsWith("commit")), "a dry run pushes nothing");
-  assert.ok(existsSync(join(snap, "skills/tiktok-auto/factory-tiktok-new/SKILL.md")));
-  assert.equal(readFileSync(join(snap, "assignments.conf"), "utf8"), "# header\nshopee system_coder\ntiktok-auto main\n");
+  assert.ok(existsSync(join(snap, "tiktok/skills/factory-tiktok-new/SKILL.md")) && !existsSync(join(snap, "skills")));
+  assert.equal(readFileSync(join(snap, "assignments.conf"), "utf8"), "# header\nshopee system_coder\ntiktok main\n");
 });

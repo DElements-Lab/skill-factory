@@ -4,8 +4,9 @@
 # (cards.jsonl, model for new blobs only, capped by config/catalog.json cards.maxUsd and the month cap of nightly) and
 # the closest neighbours of each skill. Dedup, retrieval, Evo and routing read it from M2 on.
 # 0. pause: project variable sf_pause "true" skips the run; the run ends green.
-# 1. catalog: bin/cloud-catalog.sh in one container: App tokens (revoked at the end), clones, bin/catalog.mjs, and in
-#    mode write the state branch pushed.
+# 1. catalog: bin/cloud-catalog.sh in one container: App tokens (revoked at the end), clones, dept-it's validator on the
+#    repos with validate: true (one that fails ends the run red, after the write), bin/catalog.mjs, and in mode write the
+#    state branch pushed.
 # Inputs: mode dry (default: nothing pushed, the catalog is in the log) or write; cards model (default) or none.
 # The trigger trg_sf_catalog runs mode write an hour before sf_nightly.
 # Secrets: sf_app_read_key, sf_app_publish_key (write: skill-factory's state branch only), sf_model_key_gemini.

@@ -10,8 +10,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FOLDER = "personal-skill-factory";
 const OUTPUT = FOLDER + ".zip";
 const ENGINE_FILES = [
-  "agent", "checks", "dedup", "draft", "links", "projects", "provenance", "publish", "route",
-  "skillfile", "state", "tool", "upstream", "zip",
+  "agent", "checks", "draft", "links", "provenance", "publish", "route",
+  "skillfile", "state", "upstream", "zip",
 ];
 const FILES = [
   ["SKILL.md", "distribution/personal-skill-factory/SKILL.md"],

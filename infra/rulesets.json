@@ -10,7 +10,10 @@
     "dept-mkt-ecom": "dept",
     "dept-mkt-social": "dept",
     "dept-hr-admin": "dept",
-    "dept-production": "dept"
+    "dept-production": "dept",
+    "dept-scm-logistic": "dept",
+    "dept-fad-acc": "dept",
+    "dept-fashion-production": "dept"
   },
   "rulesets": [
     {
@@ -37,7 +40,7 @@
       "enforcement": "active",
       "conditions": { "ref_name": { "include": ["~ALL"], "exclude": [] } },
       "bypass_actors": [],
-      "rules": [{ "type": "update", "parameters": { "update_allows_fetch_and_merge": false } }, { "type": "deletion" }]
+      "rules": [{ "type": "update" }, { "type": "deletion" }]
     },
     {
       "name": "tags-other-create",

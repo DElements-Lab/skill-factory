@@ -53,6 +53,14 @@
         { "match": "^dept-mkt-social:(agents/content-system_coder|programs/fashion-mags|meta|tiktok|youtube)/", "to": ["content"] },
         { "match": "^dept-hr-admin:(sow|teams|knowledge)/", "to": ["hr"] },
         { "match": "^dept-production:(sow|teams|knowledge)/", "to": ["production"] }
+      ] },
+    { "id": "drive-files", "type": "drive-files", "list": "config/drive-files.json", "schedule": "every-run",
+      "maxBytes": 600000, "maxChars": 12000, "minChars": 400,
+      "departments": [
+        { "match": "^it$", "to": ["it"] }, { "match": "^tiktok$", "to": ["tiktok"] }, { "match": "^shopee$", "to": ["shopee"] },
+        { "match": "^content$", "to": ["content"] }, { "match": "^common$", "to": ["common"] }, { "match": "^manager$", "to": ["manager"] },
+        { "match": "^hr$", "to": ["hr"] }, { "match": "^production$", "to": ["production"] }, { "match": "^scm$", "to": ["scm"] },
+        { "match": "^fad$", "to": ["fad"] }, { "match": "^fashion$", "to": ["fashion"] }
       ] }
   ],
   "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600,

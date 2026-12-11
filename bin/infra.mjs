@@ -393,8 +393,14 @@ export function targetRulesets(spec, repo) {
   return spec.rulesets.map(fill);
 }
 
-/** Rulesets of the factory's target repositories (SKILL-FACTORY.md §7). A repository gh cannot see is the user's step. */
-export async function syncTargets(ctx, spec, account) {
+/** Repositories of the departments in factory.json "waiting": the factory's Apps are not installed there yet. */
+export const waitingRepos = (factory) => new Set((factory.waiting ?? []).map((d) => factory.targets?.[d]).filter(Boolean));
+
+/**
+ * Rulesets of the factory's target repositories (SKILL-FACTORY.md §7). A repository gh cannot see is the user's step.
+ * So is a ruleset naming the publishing App on a repository in `waiting`: GitHub refuses it (HTTP 422) until the App is installed.
+ */
+export async function syncTargets(ctx, spec, account, waiting = new Set()) {
   for (const repo of Object.keys(spec.repos ?? {})) {
     if (!GH_NAME_RE.test(repo) || /^\.\.?$/.test(repo)) throw new ConfigError(`rulesets: bad repository name ${repo}`);
     const base = `repos/${account.github.owner}/${repo}`;
@@ -409,7 +415,10 @@ export async function syncTargets(ctx, spec, account) {
       if (res.status !== 200) throw failed(`${what}: ${method}`, res);
       return res.json;
     };
-    syncRulesets(ctx, base, targetRulesets(spec, repo), call, `${repo} `);
+    const needsApp = (rs) => waiting.has(repo) && rs.bypass_actors.some((b) => b.actor_type === "Integration");
+    const all = targetRulesets(spec, repo);
+    syncRulesets(ctx, base, all.filter((rs) => !needsApp(rs)), call, `${repo} `);
+    for (const rs of all.filter(needsApp)) ctx.user(`${repo} ruleset ${rs.name}: install the publishing App on the repository, take its department out of "waiting" in config/factory.json, run again`);
   }
 }
 
@@ -437,7 +446,7 @@ export async function run({ argv = process.argv.slice(2), env = process.env, fet
     }
     if (parts.includes("targets")) {
       log(`targets ${account.github.owner}: rulesets of the target repositories`);
-      await syncTargets(ctx, render(readJson("infra/rulesets.json"), account), account);
+      await syncTargets(ctx, render(readJson("infra/rulesets.json"), account), account, waitingRepos(readJson("config/factory.json")));
     }
     log(`${ctx.dry ? "dry run: " : ""}${ctx.changes} change(s)${ctx.dry ? " planned" : " made"}, ${ctx.userSteps} user step(s)`);
     return ctx.userSteps ? 3 : 0;

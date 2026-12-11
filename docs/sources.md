@@ -45,6 +45,38 @@ theo địa chỉ trang, nên crawl lại không viết trùng. Khi mọi trang 
 Số lượt model mỗi đêm không phụ thuộc số nguồn: trần ở `draft.maxTries` (`project`, `doc`), `draft.maxPerRun` và
 `nightly` trong `config/factory.json`.
 
+## Nguồn `drive-files` và bộ lọc Drive
+
+File `.md` rải khắp Drive công ty vào nhà máy qua `bin/drive-filter.mjs` (chạy trên PC, gws chỉ đọc): (A) luật thư mục, tên, cỡ và md5
+trên danh sách file; (B) luật nội dung: secret, dữ liệu cá nhân, lời chat, quá ngắn, gần trùng; (C) model chạy trên máy này gắn loại, phòng,
+nhãn dữ liệu. Luật ở `config/drive-filter.json`. Kết quả `config/drive-files.json` chỉ có id, md5, phòng, nhãn. Log lý do từng file nằm ở
+`--work`, ngoài repo, vì tên file có thể chứa tên khách. Adapter bỏ file có md5 khác lúc lọc: file sửa rồi thì lọc lại mới được đọc.
+
+Phòng trong `waiting` (`config/factory.json`) là phòng có repo mà GitHub App chưa được cài: nguồn của phòng đó không tốn lượt model, skill đã
+qua mọi lớp thì phát hành bằng PR. App cài xong thì bỏ phòng khỏi `waiting`, thêm repo vào `dedupRepos`, `config/catalog.json` và `infra/rulesets.json`.
+
+Lượt lọc 11/12: 27.827 file `.md`, tầng (A) giữ 459, sau (B) và (C) còn **372** (tiktok 137, shopee 71, content 59, it 49, production 28, manager 15, fad 5,
+common 5, hr 2, scm 1, fashion 0). Mẫu 50 file chưa từng xem, một người đọc bằng mắt: quyết định giữ hay loại đúng 46/50 (92%), tính cả phòng ban thì 44/50
+(88%). Hai luật thêm sau mẫu đó chưa đo lại.
+
+Folder cần quyền xem cho `sf-cloud-drive` (chỉ folder, không cả Shared Drive). Bốn folder đầu đủ cho 323/372 file:
+
+| File | Folder | id |
+|---|---|---|
+| 228 | TEAM 3: ECOM › 04_SHARED › 03_BLUEPRINT › 4. BLUEPRINT ECOM | `1U4ftSWa5WF6yt6Oaayo8iHv-eJx9LLfr` |
+| 52 | Artificial Intelligence › AI FLOW | `1veRA7uWLtAr7uOkO1jrhdnFbTXUZTL0w` |
+| 26 | Artificial Intelligence › DE PRODUCTION HOUSE | `1X6iI9hZ-ngsiOAb_79-Gupg6Z7PQF_tr` |
+| 17 | TEAM 4 › ROOT SYSTEM/ CEO NODE | `1JL0eWeKRaywlQ14WQPKvd3QusY1qGA0O` |
+| 13 | TEAM 2: DTC SOCIAL › SOCIAL NET  ADS | `1obNxOqzhMOGfhVd9B1Lus65Fu4bvFGxu` |
+| 11 | DE \| IT › DE Tools | `1p2o4fgJ-k3yVRjkBpPLlHbX3D1Wvhv8O` |
+| 9 | Artificial Intelligence › VIDEO PRODUCTION AI FLOW | `1-vkbFi_Mn-E8TwQ5jFxDn5QXsnRKxS4t` |
+| 6 | TEAM 3: ECOM › 04_SHARED › 03_BLUEPRINT › 5. BLUEPRIN SOCIAL | `1OjvHZktZ7-hc4Z63KCBuWrsBOibeETK1` |
+| 3 | TEAM 3: ECOM › 03_LIVESTREAM › 06_SCRIPT › Blueprint / Deep research | `1GBIO5HVHw1CQx_pdFNqK0IKq8I5jyfMO` |
+| 2 | TEAM 3: ECOM › 03_LIVESTREAM › 2. LIVESTREAM TIKTOK | `1EFlxS9pUXl32eurgroK3L_zYxaasgDo9` |
+| 2 | Artificial Intelligence › IT CORE SYSTEM FLOW | `1ZpbNu_NRUtOziSoQSg_qh_HObxV-PRc-` |
+| 2 | TEAM 4 › CUSTOMER SERVICE | `1cKhmvyRgCL8RDEBLgVlZp_niEcDrUSvP` |
+| 1 | DE \| IT › IT ADMIN/ OPERATION | `17TIwawS4QQb8ogJp5BYc-JyX2Hn-I8N6` |
+
 ## Vì sao module adapter, không phải mỗi nguồn một stage Harness
 
 | | Module adapter trong một step (chọn) | Mỗi nguồn một stage (matrix) | Connector có sẵn (Airbyte) |
