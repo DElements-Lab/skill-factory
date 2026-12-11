@@ -4,9 +4,10 @@
 # --mode publish).
 # 0. pause: project variable sf_pause "true" skips the later step; the run ends green.
 # 1. evolve: published.jsonl and sources.jsonl live on the branch `state` of this repo (docs/system-map.md §4; no
-#    separate state repo). The branch is fetched read-only with the clone's own credentials before they are dropped;
-#    until the branch exists both files are absent, the list is empty and the report says so. Upstream repos are read
-#    anonymously (no secret here).
+#    separate state repo). The branch is fetched with a read-only token of the read App (contents:read on this repo); when
+#    it cannot be read the run fails: an empty list would look like "nothing to do" (measured 11/12). The merge queue of
+#    the catalog review comes from the same branch. Upstream repos are read anonymously.
+# Secret: sf_app_read_key.
 # Registered in Harness by bin/infra.mjs (infra/harness.json); run by hand, no trigger (the weekly cron comes after V1).
 pipeline:
   name: sf_evolve
@@ -63,20 +64,28 @@ pipeline:
                     # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs this.
                     envVariables:
                       NODE_OPTIONS: --use-env-proxy
+                      SF_READ_KEY: <+secrets.getValue("sf_app_read_key")>
                     # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below reaches GitHub
                     # with its installation token.
                     command: |-
-                      set -e
-                      w="$(mktemp -d)"
-                      mkdir -p "$w/state"
-                      # Read the state branch (no write: nothing is pushed by this pipeline).
-                      if git fetch --quiet --depth 1 origin refs/heads/state; then
-                        for f in published.jsonl sources.jsonl; do git show "FETCH_HEAD:$f" > "$w/state/$f" 2>/dev/null || rm -f "$w/state/$f"; done
-                      else
-                        echo "branch state not found: empty state"
-                      fi
+                      set -eu
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      node bin/evolve.mjs --published "$w/state/published.jsonl" --state "$w/state/sources.jsonl" --out "$w/out" --mode dry
+                      w="$(mktemp -d)"
+                      chmod 700 "$w"
+                      mkdir -p "$w/state"
+                      app_id="$(node -p 'require("./infra/account.json").github.readAppId || ""')"
+                      owner="$(node -p 'require("./config/factory.json").owner')"
+                      node bin/app-token.mjs --app-id "$app_id" --owner "$owner" --repos skill-factory --permissions contents:read --key-env SF_READ_KEY --out "$w/token"
+                      unset SF_READ_KEY
+                      printf '#!/bin/sh\ncase "$1" in Username*) echo x-access-token ;; *) cat "$TOKEN_FILE" ;; esac\n' > "$w/askpass"
+                      chmod 700 "$w/askpass"
+                      # Read the state branch (no write: nothing is pushed by this pipeline).
+                      GIT_ASKPASS="$w/askpass" GIT_TERMINAL_PROMPT=0 TOKEN_FILE="$w/token" git -c credential.helper= fetch --quiet --depth 1 "https://github.com/$owner/skill-factory.git" refs/heads/state
+                      rm -f "$w/token"
+                      git show FETCH_HEAD:published.jsonl > "$w/state/published.jsonl"
+                      git show FETCH_HEAD:sources.jsonl > "$w/state/sources.jsonl"
+                      git show FETCH_HEAD:catalog/merge-queue.json > "$w/state/merge-queue.json"
+                      node bin/evolve.mjs --published "$w/state/published.jsonl" --state "$w/state/sources.jsonl" --factory-report "$w/state/merge-queue.json" --out "$w/out" --mode dry
                       cat "$w/out/evolve-report.json"
                   timeout: 15m

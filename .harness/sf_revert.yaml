@@ -76,6 +76,9 @@ pipeline:
                       SF_REASON: <+pipeline.variables.reason>
                       SF_RESTORE: <+pipeline.variables.restore>
                       SF_MODE: <+pipeline.variables.mode>
+                      # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs this
+                      # (measured 11/12: without it app-token.mjs fails with "fetch failed").
+                      NODE_OPTIONS: --use-env-proxy
                     # As in sf_ci: drop what the clone step left for gh_skill_factory; git below uses only the token of
                     # the publishing App, limited to the one repo and to read (dry) or contents:write (publish).
                     command: |-
