@@ -8,6 +8,8 @@
 #            sf_catalog wrote one), then factory.mjs on each staged set; with --publish and --record only when the
 #            plan says publish. A failing part is noted and the next part still runs.
 #   review   bin/bapm-review.mjs: the BA/PM rule criteria on every catalog row, written into catalog/ (M2).
+#   evals    bin/eval-skills.mjs: the trial cases of released skills never graded, changed, or graded long ago (SF-11,
+#            SF-12), into evals/ of the state branch. New skills are graded before release, inside factory.mjs.
 #   account  bin/nightly.mjs account, then the state branch is pushed (also after a failure).
 # Env: SF_MODE dry|publish, SF_READ_KEY, SF_PUBLISH_KEY, SF_MODEL_KEY, SF_DRIVE_SA (optional, the key file's JSON).
 # Exit 0 when every part ran green (or the run stopped at the cap), 1 when a part failed.
@@ -113,7 +115,7 @@ if [ "$(get run)" = true ]; then
   for set in select draft; do
     [ -d "$W/$set" ] && [ -n "$(ls -A "$W/$set" 2>/dev/null)" ] || continue
     echo "== factory ($set)"
-    node bin/factory.mjs "$W/$set" $pub "${C[@]}"; rc=$?
+    node bin/factory.mjs "$W/$set" $pub --evals "$STATE/evals" "${C[@]}"; rc=$?
     [ "$rc" = 0 ] || { ok=false; echo "factory ($set) failed: exit $rc"; }
   done
 else
@@ -126,6 +128,12 @@ if [ -s "$STATE/catalog/catalog.jsonl" ]; then
   node bin/bapm-review.mjs --catalog "$STATE/catalog" --token "$tok/github-token" || { ok=false; echo "review failed"; }
 else
   echo "== review: skipped, no catalog on the state branch yet (run sf_catalog)"
+fi
+
+if [ "$(get run)" = true ] && [ -s "$STATE/catalog/catalog.jsonl" ]; then
+  echo "== evals"
+  node bin/eval-skills.mjs --catalog "$STATE/catalog" --evals "$STATE/evals" --report "$W/evals/eval-report.json" --state "$STATE" --record \
+    --token "$tok/github-token" || { ok=false; echo "evals failed"; }
 fi
 
 echo "== account"

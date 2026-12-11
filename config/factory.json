@@ -68,6 +68,7 @@
     "maxToolCalls": 8
   },
   "review": { "batchSize": 1, "thinking": "off" },
+  "evals": { "minMean": 0.7, "minMargin": 0.25, "arms": ["skill"], "gate": true, "recheckDays": 28, "maxPerRun": 8, "maxUsd": 1 },
   "prompts": { "reviewer": "prompts/reviewer.md", "sandbox": "prompts/sandbox.md" },
   "git": {
     "branch": "main",

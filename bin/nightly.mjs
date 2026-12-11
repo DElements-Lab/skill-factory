@@ -102,6 +102,13 @@ export function runWarnings(files) {
       }
     } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
   }
+  // Released skills below the bar of their trial cases (bin/eval-skills.mjs): a person fixes them or runs sf_revert.
+  for (const f of files.filter((p) => p.endsWith("eval-report.json"))) {
+    try {
+      const below = JSON.parse(readFileSync(f, "utf8"))?.below ?? [];
+      if (below.length) out.push(`below the bar of the trial cases: ${below.join(", ").slice(0, 300)}`);
+    } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
+  }
   return out;
 }
 
@@ -111,7 +118,7 @@ function reportFiles(dir) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
     if (statSync(p).isDirectory()) out.push(...reportFiles(p));
-    else if (/^(factory-report-.*|report|select-report|draft-report)\.json$/.test(n)) out.push(p);
+    else if (/^(factory-report-.*|report|select-report|draft-report|eval-report)\.json$/.test(n)) out.push(p);
   }
   return out;
 }
@@ -155,7 +162,7 @@ function main(argv) {
   if (!v.reports || !["true", "false"].includes(v.ok)) throw Object.assign(new Error("usage"), { code: 2 });
   const files = reportFiles(v.reports);
   const warnings = runWarnings(files);
-  const usd = files.filter((f) => !/(select|draft)-report\.json$/.test(f)).reduce((s, f) => {
+  const usd = files.filter((f) => !/(select|draft|eval)-report\.json$/.test(f)).reduce((s, f) => {
     try { return s + priceReport(JSON.parse(readFileSync(f, "utf8")), nightly.prices); } catch { return s; }
   }, 0);
   const date = now.toISOString();

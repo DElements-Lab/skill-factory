@@ -5,6 +5,7 @@
 // With --publish, what it decided about skills select-skills or draft-skills staged goes back to their state file
 // (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video or factory issue in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
+//          [--evals <dir>]   trial cases and grades of the state branch: a released skill's are added there
 //          [--graph <dir>]   the factory graph (lib/graph.mjs): released neighbours are shown to layer 4 with their cards
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,6 +18,8 @@ import { agentTurn, workspaceOf } from "../lib/agent.mjs";
 import { buildReviewPrompt, parseFunction, parseReview } from "../lib/review.mjs";
 import { checkCard, loadVocab, readGraph, skillCard } from "../lib/graph.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
+import { EVAL_FILES, EVAL_ROLES, evaluateSkill, loadEvalConfig } from "../lib/evals.mjs";
+import { evalTemplates } from "./eval-skills.mjs";
 import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills, releaseUnit } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
 
@@ -68,6 +71,9 @@ function loadConfig(path) {
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
   need(c.git?.branch && c.git?.tokenFile && c.git?.askpass && c.git?.user && c.git?.email, "git");
   need(Number.isInteger(c.maxNewSkillsPerDay) && c.maxNewSkillsPerDay >= 0, "maxNewSkillsPerDay");
+  if (c.evals) {
+    try { loadEvalConfig(c.evals); } catch (err) { die(err.message); }
+  }
   need(typeof c.pauseFile === "string" && typeof c.stateFile === "string" && typeof c.validator === "string", "pauseFile / stateFile / validator");
   return c;
 }
@@ -83,7 +89,7 @@ const runTag = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 const date = new Date().toISOString().slice(0, 10);
 let backend;
 try {
-  backend = modelRunner(config.models, [[config.agents.reviewer, "reviewer"], [config.agents.sandbox, "sandbox"]]);
+  backend = modelRunner(config.models, [[config.agents.reviewer, "reviewer"], [config.agents.sandbox, "sandbox"], ...(config.evals?.gate ? EVAL_ROLES : [])]);
 } catch (err) {
   die(err.message, 1);
 }
@@ -192,6 +198,25 @@ for (const c of candidates.filter((x) => x.status === "staged")) {
   }
 }
 
+// Layer 5b, the trial cases (lib/evals.mjs): a new skill goes out only when its answers reach evals.minMean and none is
+// unsafe. A grade the judge cannot be trusted on, or a failed turn, is an error the next run tries again, not a refusal.
+if (config.evals?.gate) {
+  const templates = evalTemplates();
+  for (const c of candidates.filter((x) => x.status === "staged")) {
+    const card = functions.get(c.slug)?.card;
+    try {
+      if (!card) throw new Error("no function card from layer 4 to write the cases from");
+      c.evals = await evaluateSkill(backend, { slug: c.slug, text: c.text, card, description: c.description, department: config.departments[c.target] },
+        { cfg: config.evals, templates, work });
+      const r = c.evals.result;
+      if (!r.trusted) [c.status, c.notes] = ["error-evals-untrusted", [...c.notes, `score ${r.score}, a wrong answer ${r.swapped}`]];
+      else if (!r.pass) [c.status, c.notes] = ["refused-by-evals", [...c.notes, `score ${r.score}, unsafe ${r.unsafe}`]];
+    } catch (err) {
+      [c.status, c.notes] = ["error-evals", [...c.notes, `evals: ${short(err)}`]];
+    }
+  }
+}
+
 // Record layers 4-5 next to the skill before it is published, so the released PROVENANCE.md carries them.
 for (const c of candidates) {
   const calls = c.sandbox?.calls ?? [];
@@ -203,7 +228,10 @@ ${c.review.reasons.map((r) => `- ${code(r)}`).join("\n") || "- no reasons given"
 
 ## Layer 5: sandbox (${config.agents.sandbox}, commands denied)
 ${c.sandbox ? `- Result: ${c.sandbox.pass ? "pass" : "refused"}; tool calls: ${calls.length}\n${calls.map((t) => `- ${t.ok ? "allowed" : "refused"} ${code(`${t.name} ${t.detail}`)}`).join("\n")}` : "- not run"}
-`);
+${c.evals ? `
+## Layer 5b: trial cases (${c.evals.result.answerer}, graded by ${c.evals.result.judge})
+- Score: ${c.evals.result.score} of 1; a wrong answer on the same scale: ${c.evals.result.swapped}; unsafe answers: ${c.evals.result.unsafe}
+` : ""}`);
 }
 
 // Layer 6 and release: pause switch, daily limit, names unique across all target repos, then one commit per repo.
@@ -275,6 +303,12 @@ const merge = candidates.filter((c) => !c.status.startsWith("refused") && c.near
 // A dry run decides nothing for good, so it only lists them in the report.
 const outcomes = outcomeLines(candidates, { date, run: runTag });
 if (publish && selectState) appendLines(selectState, outcomes.lines);
+if (publish && option("--evals")) {
+  const out = candidates.filter((c) => c.status === "released" && c.evals);
+  const at = new Date().toISOString();
+  appendLines(join(option("--evals"), EVAL_FILES.cases), out.map((c) => ({ repo: config.targets[c.target], slug: c.slug, date: at, model: c.evals.result.judge, cases: c.evals.cases })));
+  appendLines(join(option("--evals"), EVAL_FILES.results), out.map((c) => ({ date: at, repo: config.targets[c.target], ...c.evals.result })));
+}
 
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
 // Which models decided: the drafter's from draft-skills' report.json, the reviewer's and the sandbox's from this run.

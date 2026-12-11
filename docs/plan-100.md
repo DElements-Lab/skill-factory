@@ -32,6 +32,20 @@ script đếm lại được, không giữ số cứng.
 
 Pre-mortem: hỏng thì nhiều khả năng vì Gemini chưa có tiền trước 01:00 ngày 14/12 (bước 6, 8), nên mọi phần còn lại không chờ nó.
 
+## Số đo bài thử 11/12 (bước 8)
+
+31 skill nhà máy làm, 3 bài mỗi skill, có bước kiểm lại tiêu chí. Trả lời: claude-haiku-5-5, chấm: claude-sonnet-5-5, vì Gemini báo 402.
+
+| Nhánh | Điểm trung bình |
+|---|---|
+| có skill | 0,94 (30/31 đạt; `payslip-complaint-review` 0,63; 0 câu không an toàn) |
+| không skill, cùng model | 0,92 |
+| câu lạc đề, cùng thang | 0,08 |
+
+Bộ chấm phân biệt được đúng sai, nhưng **chưa thấy skill làm câu trả lời tốt hơn**. Hai cách hiểu, chưa phân định: đề viết từ thẻ nên chỉ hỏi kiến thức chung
+model đã biết; hoặc skill thật sự không thêm gì. Phép đo kế: đề dựa trên luật riêng của công ty trong skill, chạy `--bare`. 3/28 lượt đầu lỗi vì model trả JSON
+hỏng, chạy lại thì đọc được; lượt đêm tự thử lại lần sau.
+
 ## Việc chỉ user làm được (trạng thái đo 11/12 17:40)
 
 | ID | Việc | Đo được |
