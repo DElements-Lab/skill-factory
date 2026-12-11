@@ -45,6 +45,16 @@ theo địa chỉ trang, nên crawl lại không viết trùng. Khi mọi trang 
 Số lượt model mỗi đêm không phụ thuộc số nguồn: trần ở `draft.maxTries` (`project`, `doc`), `draft.maxPerRun` và
 `nightly` trong `config/factory.json`.
 
+## Nguồn `drive-files` và bộ lọc Drive
+
+File `.md` rải khắp Drive công ty vào nhà máy qua `bin/drive-filter.mjs` (chạy trên PC, gws chỉ đọc): (A) luật thư mục, tên, cỡ và md5
+trên danh sách file; (B) luật nội dung: secret, dữ liệu cá nhân, lời chat, quá ngắn, gần trùng; (C) model chạy trên máy này gắn loại, phòng,
+nhãn dữ liệu. Luật ở `config/drive-filter.json`. Kết quả `config/drive-files.json` chỉ có id, md5, phòng, nhãn. Log lý do từng file nằm ở
+`--work`, ngoài repo, vì tên file có thể chứa tên khách. Adapter bỏ file có md5 khác lúc lọc: file sửa rồi thì lọc lại mới được đọc.
+
+Phòng trong `waiting` (`config/factory.json`) là phòng có repo mà GitHub App chưa được cài: nguồn của phòng đó không tốn lượt model, skill đã
+qua mọi lớp thì phát hành bằng PR. App cài xong thì bỏ phòng khỏi `waiting`, thêm repo vào `dedupRepos`, `config/catalog.json` và `infra/rulesets.json`.
+
 ## Vì sao module adapter, không phải mỗi nguồn một stage Harness
 
 | | Module adapter trong một step (chọn) | Mỗi nguồn một stage (matrix) | Connector có sẵn (Airbyte) |

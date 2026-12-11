@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addAssignments, dropAssignments, revertSkill } from "../bin/revert-skill.mjs";
+import { addAssignments, dropAssignments, restoreTo, revertSkill } from "../bin/revert-skill.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ID = ["-c", "user.name=test", "-c", "user.email=test@example.com"];
@@ -27,7 +27,7 @@ function remote() {
   const work = join(base, "work");
   sh(["init", "--quiet", "--bare", "--initial-branch=main", bare]);
   sh(["init", "--quiet", "--initial-branch=main", work]);
-  write(join(work, "shopee/skills/shop-listing/SKILL.md"), skillMd("shop-listing", "Write Shopee listings."));
+  write(join(work, "skills/shopee/shop-listing/SKILL.md"), skillMd("shop-listing", "Write Shopee listings."));
   write(join(work, "skills/tiktok-auto/alpha/SKILL.md"), skillMd("alpha", "First copy."));
   write(join(work, "skills/tiktok-auto/alpha/data.bin"), Buffer.from([0, 255, 1, 254]));
   write(join(work, "skills/tiktok-auto/beta/SKILL.md"), skillMd("beta", "Beta skill."));
@@ -84,7 +84,7 @@ test("remove, then remove the group's last skill (its line goes too), then resto
   assert.match(show(bare, "skills/tiktok-auto/alpha/SKILL.md"), /First copy/);
   assert.equal(sh(["rev-parse", "main:skills/tiktok-auto/alpha/data.bin"], bare), sh(["rev-parse", "skills/v1.0.0:skills/tiktok-auto/alpha/data.bin"], bare));
   assert.equal(show(bare, "assignments.conf"), "# header\nshopee system_coder\ntiktok-auto main\n");
-  assert.equal(show(bare, "shopee/skills/shop-listing/SKILL.md"), skillMd("shop-listing", "Write Shopee listings."));
+  assert.equal(show(bare, "skills/shopee/shop-listing/SKILL.md"), skillMd("shop-listing", "Write Shopee listings."));
   assert.deepEqual(tags(bare), ["skills/v1.0.0", "skills/v1.0.1", "skills/v1.0.2", "skills/v1.0.3", "skills/v1.0.4"]);
 });
 
@@ -117,4 +117,38 @@ test("command line: a repo that is not a target, a bad restore or reason stops b
     assert.equal(r.status, 2, r.stderr);
     assert.match(r.stderr, msg);
   }
+});
+
+test("a repo split into platforms: a skill moves with the split, restore puts an older copy where it lives now", async () => {
+  const base = mkdtempSync(join(tmpdir(), "sf-revert-split-"));
+  const [bare, work] = [join(base, "origin.git"), join(base, "work")];
+  sh(["init", "--quiet", "--bare", "--initial-branch=main", bare]);
+  sh(["init", "--quiet", "--initial-branch=main", work]);
+  const commit = (m, tag) => {
+    sh(["add", "-A"], work);
+    sh([...ID, "commit", "--quiet", "-m", m], work);
+    sh(["tag", tag], work);
+  };
+  write(join(work, "skills/tiktok-auto/alpha/SKILL.md"), skillMd("alpha", "First copy."));
+  write(join(work, "skills/tiktok-auto/alpha/PROVENANCE.md"), "# Provenance\n");
+  write(join(work, "assignments.conf"), "tiktok-auto main\n");
+  commit("one", "skills/v1.0.0");
+  mkdirSync(join(work, "tiktok/skills"), { recursive: true });
+  sh(["mv", "skills/tiktok-auto/alpha", "tiktok/skills/alpha"], work);
+  write(join(work, "tiktok/skills/alpha/SKILL.md"), skillMd("alpha", "Second copy."));
+  write(join(work, "tiktok/skills/by-hand/SKILL.md"), skillMd("by-hand", "A person wrote this."));
+  write(join(work, "assignments.conf"), "tiktok main\n");
+  commit("split", "skills/v1.0.1");
+  sh(["push", "--quiet", "--tags", bare, "main"], work);
+  const config = { targets: { tiktok: "dept-mkt-ecom" }, groups: { tiktok: "tiktok" }, autoGroup: "auto", places: { tiktok: [{ path: "tiktok/skills" }] } };
+  const p = (more) => params(bare, { folderFor: (at) => restoreTo(config, "dept-mkt-ecom", at), ...more });
+
+  await assert.rejects(revertSkill(git, p({ slug: "by-hand" })), /no factory skill of that name/);
+  const gone = await revertSkill(git, p({ slug: "alpha" }));
+  assert.deepEqual([gone.tag, gone.removedLines], ["skills/v1.0.2", []]);
+  const back = await revertSkill(git, p({ slug: "alpha", restore: "1.0.0" }));
+  assert.deepEqual([back.tag, back.addedLines], ["skills/v1.0.3", []]);
+  assert.match(show(bare, "tiktok/skills/alpha/SKILL.md"), /First copy/);
+  assert.ok(!sh(["ls-tree", "-r", "--name-only", "main"], bare).includes("tiktok-auto"));
+  assert.equal(show(bare, "assignments.conf"), "tiktok main\n");
 });

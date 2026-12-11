@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The tool sample: plain Node modules of this repository, so nothing private leaves the run (the report holds counts).
 const TOOL_FILES = ["bin/graph.mjs", "lib/graph.mjs", "lib/skillfile.mjs"];
-const SKILL_FILE = "skills/common-auto/auto-hello/SKILL.md";
+const SKILL_FILE = "prompts/reviewer.md"; // a Markdown sample: this repository keeps no skill of its own
 const IDENT_RE = /^[A-Za-z_][\w]*$/;
 
 /**

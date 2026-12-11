@@ -141,7 +141,7 @@ trần · số đo ghi lại.
 
 #### S7. Phát hành (lớp 6)
 - **Mục đích:** đưa skill qua mọi lớp lên repo đích, có commit và tag.
-- **Vào → ra:** skill đạt → `skills/<nhóm>-auto/<slug>/` của repo đích, dòng gán trong `assignments.conf`, commit bot
+- **Vào → ra:** skill đạt → thư mục platform hay nhóm của repo đích (`places` trong `config/factory.json`), repo không chia thì `skills/<nhóm>-auto/<slug>/`; dòng gán trong `assignments.conf`, commit bot
   + tag kế tiếp (`skills/v*` repo phòng ban; `auto/v*` repo `skill-factory`); dòng kết quả vào `state:published.jsonl`,
   `state:sources.jsonl`.
 - **Ai làm:** worker `bin/factory.mjs --publish` → `lib/publish.mjs`, token App phát hành.
@@ -149,8 +149,8 @@ trần · số đo ghi lại.
 
   | Đích | Repo | Thư mục | Tag | Agent |
   |---|---|---|---|---|
-  | tiktok | `dept-mkt-ecom` | `skills/tiktok-auto/` | `skills/v*` | `main` |
-  | content | `dept-mkt-social` | `skills/social-auto/` | `skills/v*` | `main` |
+  | tiktok | `dept-mkt-ecom` | `tiktok/skills/` (shopee: `shopee/skills/`) | `skills/v*` | `main` |
+  | content | `dept-mkt-social` | `{tiktok,meta,youtube}/skills/` khi khớp đúng một platform, còn lại `shared/skills/` | `skills/v*` | `main` |
   | it, common, shopee | `skill-factory` | `skills/<nhóm>-auto/` | `auto/v*` | `main` |
   | manager | `skill-factory` | `skills/manager-auto/` | `auto/v*` | `manager` |
 

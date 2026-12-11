@@ -147,6 +147,7 @@ test("release helpers: next tag, assignment line, daily count, names in a repo",
   assert.equal(nextTag(["Ver2.1.3", "Ver10.0.0"]), "Ver10.0.1");
   assert.equal(ensureAssignment("common-hello system_coder\n", "auto", "system_coder"), "common-hello system_coder\nauto system_coder\n");
   assert.equal(ensureAssignment("* system_coder\n", "auto", "system_coder"), "* system_coder\n");
+  assert.equal(ensureAssignment("music system_coder\n", "music", "main"), "music system_coder\n", "the department chose the agent of its group");
   assert.equal(ensureAssignment("auto system_coder # factory\n", "auto", "system_coder"), "auto system_coder # factory\n");
   assert.equal(ensureAssignment("", "auto", "system_coder"), "\nauto system_coder\n".trimStart());
 
@@ -181,7 +182,7 @@ test("release: a tag that fails to push after the commit is out still releases t
     if (args.join(" ").includes(failOn)) throw new Error(`git ${args[0]} failed: remote said no`);
     return { "tag -l": "Ver1.0.4\n", "rev-parse HEAD": "abc123\n", "ls-remote origin": remoteTip }[args.slice(0, 2).join(" ")] ?? "";
   };
-  const p = { owner: "acme", repo: "IT-skills", branch: "main", group: "auto", agent: "system_coder", skills: [{ slug: "demo-skill", dir: skill }],
+  const p = { owner: "acme", repo: "IT-skills", branch: "main", path: "skills/auto", group: "auto", agent: "system_coder", skills: [{ slug: "demo-skill", dir: skill }],
     validator, node: process.execPath, user: "bot", email: "bot@example.com", dryRun: false };
   const tagFailed = await publishRepo(git("origin Ver1.0.5"), p);
   assert.deepEqual([tagFailed.added, tagFailed.tag, tagFailed.pushed], [["demo-skill"], null, true]);

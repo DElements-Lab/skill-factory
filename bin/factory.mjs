@@ -10,6 +10,7 @@ import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, wri
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { routeText } from "../lib/route.mjs";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { agentTurn, workspaceOf } from "../lib/agent.mjs";
@@ -47,6 +48,11 @@ function loadConfig(path) {
   need(c.groups === undefined || (c.groups !== null && typeof c.groups === "object" && !Array.isArray(c.groups) &&
     Object.entries(c.groups).every(([t, g]) => Object.hasOwn(c.targets, t) && typeof g === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(g))),
     "groups: { <target>: <group prefix> } for known targets only");
+  // A repo split into platforms or teams: where each skill goes, exactly one place without `match` as the default.
+  need(c.places === undefined || (c.places !== null && typeof c.places === "object" && Object.entries(c.places).every(([t, ps]) => Object.hasOwn(c.targets, t)
+    && Array.isArray(ps) && ps.filter((p) => p.match === undefined).length === 1
+    && ps.every((p) => /^(teams\/)?[a-z0-9][a-z0-9-]{1,63}\/skills$/.test(p.path) && (p.match === undefined || (typeof p.match === "string" && p.match))))),
+    "places: { <target>: [{ path: <platform>/skills or teams/<team>/skills, match? }] }, one of them without match");
   const tagPrefixOk = (p) => typeof p === "string" && /^[A-Za-z][\w/-]{0,30}$/.test(p);
   need(c.tagPrefix === undefined || tagPrefixOk(c.tagPrefix), "tagPrefix (e.g. skills/v)");
   // A repo whose Macs read other tags than tagPrefix (skill-factory: auto/v*, department repos: skills/v*).
@@ -54,7 +60,9 @@ function loadConfig(path) {
     Object.entries(c.tagPrefixByRepo).every(([r, p]) => Object.values(c.targets).includes(r) && tagPrefixOk(p))),
     "tagPrefixByRepo: { <target repo>: <tag prefix> } for target repos only");
   need(c.dedupRepos === undefined || (Array.isArray(c.dedupRepos) && c.dedupRepos.every((r) => typeof r === "string" && /^[\w.-]+$/.test(r))
-    && Object.values(c.targets).every((r) => c.dedupRepos.includes(r))), "dedupRepos: repo names, including every target repo");
+    && Object.entries(c.targets).every(([t, r]) => c.waiting?.includes(t) || c.dedupRepos.includes(r))), "dedupRepos: repo names, including every target repo that is not waiting");
+  // Targets whose repo the GitHub Apps are not installed on yet: their skills pass every layer but go out by pull request.
+  need(c.waiting === undefined || (Array.isArray(c.waiting) && c.waiting.every((t) => Object.hasOwn(c.targets, t))), "waiting: known targets");
   need(c.git?.readTokenFile === undefined || (typeof c.git.readTokenFile === "string" && c.git.readTokenFile !== c.git.tokenFile),
     "git.readTokenFile: the read-only token, not git.tokenFile");
   need(c.prompts?.reviewer && c.prompts?.sandbox, "prompts");
@@ -199,8 +207,15 @@ ${c.sandbox ? `- Result: ${c.sandbox.pass ? "pass" : "refused"}; tool calls: ${c
 }
 
 // Layer 6 and release: pause switch, daily limit, names unique across all target repos, then one commit per repo.
+for (const c of candidates) {
+  if (c.status === "staged" && config.waiting?.includes(c.target)) [c.status, c.notes] = ["deferred-app-not-installed", [...c.notes, `release by pull request to ${config.targets[c.target]}`]];
+}
 const ready = candidates.filter((c) => c.status === "staged");
 const releases = [];
+const unitOf = (c) => {
+  const skill = parseSkill(c.text);
+  return releaseUnit(config, c.target, routeText(skill.fields, skill.body));
+};
 if (ready.length && existsSync(expandHome(config.pauseFile))) {
   for (const c of ready) c.status = "paused";
 } else if (ready.length) {
@@ -225,10 +240,10 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
   // Validator refusal or git failure for a repo: one commit per skill, so only the skill that fails is an error; the
   // other repos still go out.
   releases.push(...await releaseSkills(batch, {
-    // One commit per target: targets sharing a repo still differ in group and assignment id.
-    repoOf: (c) => c.target, publish, stateFile, date,
-    publishOne: (target, cs) => publishRepo(git, {
-      owner: config.owner, ...releaseUnit(config, target), branch: config.git.branch,
+    // One commit per target and folder: targets sharing a repo still differ in group and assignment id.
+    repoOf: (c) => `${c.target} (${unitOf(c).path})`, publish, stateFile, date,
+    publishOne: (_, cs) => publishRepo(git, {
+      owner: config.owner, ...unitOf(cs[0]), branch: config.git.branch,
       skills: cs.map((c) => ({ slug: c.slug, dir: c.dir, fixes: c.source?.issue })), validator: config.validator, node: process.execPath,
       user: config.git.user, email: config.git.email, dryRun: !publish,
     }),
