@@ -347,7 +347,7 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   const evaluationsFile = join(dir, "state", "evaluations.jsonl");
   const upgradeReport = join(dir, "reports", "upgrade-candidates.md");
   const sourcesFile = join(dir, "sources.json");
-  writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
+  writeFileSync(sourcesFile, JSON.stringify({ ...sources, sources: [], library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
     github: { ...sources.github, tokenFile: null }, intake: undefined, corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, maxPerRun: 10, evaluationsFile, upgradeReport } }));
   const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
@@ -506,7 +506,7 @@ test("draft-skills: a new factory request is drafted before videos, a change req
   writeFileSync(configFile, JSON.stringify({ ...factory, pauseFile: join(dir, "PAUSE"), stateFile: join(dir, "published.jsonl") }));
   const stateFile = join(dir, "state", "sources.jsonl");
   const sourcesFile = join(dir, "sources.json");
-  writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
+  writeFileSync(sourcesFile, JSON.stringify({ ...sources, sources: [], library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
     github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: { ...sources.intake, repos: ["dept-mkt-ecom", "dept-x"] },
     corpus: { targetRepos: false, localDirs: [local] }, stateFile,
     draft: { ...sources.draft, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
@@ -562,7 +562,10 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   };
   const server = createServer((req, res) => {
     const u = req.url;
-    if (u.startsWith(`/repos/${factory.owner}/github-skill-audit/contents/data/audit.json?ref=`)) return json(res, 200, audit);
+    if (u === "/report") {
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end(`<!doctype html><title>Audit</title><script type="application/json" id="audit-data">${JSON.stringify(audit)}</script>`);
+    }
     if (u === "/repos/acme/no-licence") return json(res, 200, { full_name: "acme/no-licence", license: null, pushed_at: new Date().toISOString(), default_branch: "main" });
     if (u === "/repos/acme/calendar-kit") return json(res, 200, { full_name: "acme/calendar-kit", license: { spdx_id: "MIT" }, pushed_at: new Date().toISOString(), default_branch: "main" });
     if (u === "/repos/acme/calendar-kit/branches/main") return json(res, 200, { commit: { sha: SHA } });
@@ -572,6 +575,8 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   t.after(() => server.close());
 
+  const list = (over = {}) => [{ id: "audit", type: "vercel-audit", url: `http://127.0.0.1:${server.address().port}/report`, schedule: "every-run",
+    tiers: ["adopt", "pilot"], maxAgeDays: 10, maxBytes: 1000000, departments: [{ match: "^creative_media_documents$", to: ["content"] }, { match: ".*", to: "any" }], ...over }];
   const library = join(dir, "library.md");
   writeFileSync(library, ["Video record: 2000000001", "", "# Video", "", "• Duration: 00:00:30", "• Content language: vi", "", "## Full transcript", "",
     ...TRANSCRIPT.map(([a, tx]) => `\\[${a}.000\\] ${tx}`), ""].join("\n"));
@@ -598,7 +603,7 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   mkdirSync(local, { recursive: true });
   writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
     github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: undefined,
-    corpus: { targetRepos: false, localDirs: [local] }, stateFile,
+    corpus: { targetRepos: false, localDirs: [local] }, stateFile, sources: list(),
     draft: { ...sources.draft, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
   const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
     "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
@@ -609,9 +614,9 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
   const first = reportOf("run-1");
   assert.deepEqual(first.videos.map((v) => [v.project, v.status, v.target ?? null]),
     [["acme/no-licence", "refused-project-layer1", null], ["acme/calendar-kit", "selected", "content"]]);
-  assert.deepEqual(first.projects, { counts: { listed: 3, tier: 2, closed: 0, inFlight: 0 }, checked: 2, error: null,
-    published: today.toISOString().slice(0, 10), stale: null });
-  assert.match(stdout, /Audit projects: 3 listed, 2 in tiers adopt\/pilot/);
+  assert.deepEqual(first.projects, { checked: 2, skipped: 0 });
+  assert.deepEqual(first.sources.map((s) => [s.id, s.status, s.listed, s.candidates, s.open, s.warnings]), [["audit", "read", 3, 2, 2, []]]);
+  assert.match(stdout, /source audit \(vercel-audit\): 2 candidates, 2 open, 0 closed, 0 in flight; 3 projects listed, 2 in tiers adopt\/pilot/);
   // Only the project was drafted (videos off).
   assert.deepEqual(calls().map((c) => c.key), ["acme/calendar-kit"]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
@@ -626,25 +631,27 @@ test("draft-skills: Audit projects come first, layer 1 refusals are recorded, th
     [["candidate", "selected", "acme/calendar-kit"], ["outcome", "refused-project-layer1", "acme/no-licence"]]);
   const before = calls().length;
   await draftRun("run-2");
-  assert.deepEqual([reportOf("run-2").projects.counts, calls().length], [{ listed: 3, tier: 2, closed: 1, inFlight: 1 }, before]);
+  const second = reportOf("run-2").sources[0];
+  assert.deepEqual([second.candidates, second.open, second.closed, second.inFlight, calls().length], [2, 0, 1, 1, before]);
   // An Audit older than maxAgeDays is still used, with a warning (R4).
   audit.published = "1/1/2026";
   const old = await draftRun("run-3");
-  assert.match(reportOf("run-3").projects.stale ?? "", /^Audit is \d+ days old \(published 2026-01-01\), older than 10$/);
+  assert.match(reportOf("run-3").sources[0].warnings[0] ?? "", /^Audit is \d+ days old \(published 2026-01-01\), older than 10$/);
   assert.match(old.stdout, /WARNING Audit is \d+ days old/);
-  // A run for some departments only: categories filter the Audit before any turn, and a skill for another department
+  // A run for some departments only: the source's mapping filters the projects before any turn, and a skill for another department
   // is deferred (open again later) instead of staged; the next restricted run leaves the deferred project alone.
   const restricted = join(dir, "restricted");
   mkdirSync(join(restricted, "state"), { recursive: true });
   const st2 = join(restricted, "state", "sources.jsonl");
   const s2 = JSON.parse(readFileSync(sourcesFile, "utf8"));
   s2.stateFile = st2;
-  s2.draft.projects = { ...s2.draft.projects, categories: ["creative_media_documents"], departments: ["tiktok", "hr"] };
+  s2.draft.projectDepartments = ["tiktok", "hr"];
+  s2.sources = list({ departments: [{ match: "^creative_media_documents$", to: ["content", "tiktok"] }, { match: ".*", to: ["it"] }] });
   writeFileSync(sourcesFile, JSON.stringify(s2));
   const r4 = await draftRun("run-4", "--record");
   assert.deepEqual(reportOf("run-4").videos.map((v) => [v.project, v.status]), [["acme/calendar-kit", "deferred-department-full"]]);
-  assert.equal(reportOf("run-4").projects.skipped, 1, "acme/no-licence has no category in the list");
-  assert.match(r4.stdout, /1 outside this run's categories or deferred/);
+  assert.equal(reportOf("run-4").projects.skipped, 1, "acme/no-licence is mapped to it only");
+  assert.match(r4.stdout, /projects: 1 open for this run, 1 for other departments or deferred/);
   const n4 = calls().length;
   await draftRun("run-5");
   assert.deepEqual([reportOf("run-5").videos.length, reportOf("run-5").projects.skipped, calls().length], [0, 2, n4]);
@@ -661,13 +668,13 @@ test("draft card from a project: the department is required and must be a depart
   assert.match(checkCard(card, LINES, OPTS).errors.join(" "), /skill: unknown keys/);
 });
 
-test("docs: Markdown files under the source paths, cut at headings into parts of at most maxChars", () => {
+test("docs: Markdown files of a repo tree, cut at headings into parts of at most maxChars", () => {
   const tree = [
     { type: "blob", path: "agents/a/sop/SOP.md", size: 5000 }, { type: "blob", path: "agents/a/HEARTBEAT.md", size: 200 },
-    { type: "blob", path: "agents/a/skills/x/SKILL.md", size: 900 }, { type: "blob", path: "other/NOTES.md", size: 900 },
+    { type: "blob", path: "agents/a/skills/x/SKILL.md", size: 900 },
     { type: "tree", path: "agents/a", size: 0 }, { type: "blob", path: "agents/a/run.sh", size: 900 },
   ];
-  assert.deepEqual(docFiles(tree, { paths: ["agents/a/"], minChars: 400 }), ["agents/a/sop/SOP.md"]);
+  assert.deepEqual(docFiles(tree, { minChars: 400 }), ["agents/a/sop/SOP.md"]);
   const body = (n) => `Step ${n}: ${"check the listing title and price fields against the brief ".repeat(4)}`;
   const text = ["# SOP", "", "## Daily", body(1), "```sh", "rm -rf /", "```", "## Weekly", body(2), "## Tiny", "ok"].join("\n");
   const parts = docParts(text, { maxChars: 400, minChars: 100 });
@@ -729,12 +736,12 @@ test("draft-skills: a department document's skill goes to the department owning 
   const sourcesFile = join(dir, "sources.json");
   const local = join(dir, "local");
   mkdirSync(local, { recursive: true });
-  const docs = { owner: "DElements-Lab", ref: "main", maxTries: 5, maxChars: 4000, minChars: 100,
-    sources: [{ repo: "dept-mkt-ecom", target: "tiktok", paths: ["agents/tiktok-system_coder/"] }] };
+  const docs = { id: "department-docs", type: "github-docs", owner: "DElements-Lab", ref: "main", repos: ["dept-mkt-ecom"], schedule: "every-run",
+    maxChars: 4000, minChars: 100, departments: [{ match: "^dept-mkt-ecom:agents/tiktok-system_coder/", to: ["tiktok"] }] };
   const writeSources = (d) => writeFileSync(sourcesFile, JSON.stringify({ ...sources, library: { ...sources.library, minRecords: 1, longTranscriptChars: 100 },
     github: { ...sources.github, apiBase: `http://127.0.0.1:${server.address().port}`, tokenFile: null }, intake: undefined,
-    corpus: { targetRepos: false, localDirs: [local] }, stateFile,
-    draft: { ...sources.draft, projects: undefined, docs: d, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
+    corpus: { targetRepos: false, localDirs: [local] }, stateFile, sources: [d],
+    draft: { ...sources.draft, videos: false, evaluationsFile: join(dir, "evaluations.jsonl"), upgradeReport: join(dir, "upgrades.md") } }));
   writeSources(docs);
   const draftRun = (out, ...extra) => run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, out), "--library", library,
     "--sources", sourcesFile, "--config", configFile, ...extra], { env: fake.env });
@@ -742,8 +749,8 @@ test("draft-skills: a department document's skill goes to the department owning 
   const { calls } = fake;
 
   const { stdout } = await draftRun("run-1", "--record");
-  assert.match(stdout, /department documents: 1 parts open, 0 closed, 0 in flight/);
-  assert.deepEqual(reportOf("run-1").docs, { open: 1, closed: 0, inFlight: 0, errors: [] });
+  assert.match(stdout, /source department-docs \(github-docs\): 1 candidates, 1 open, 0 closed, 0 in flight; open by department: tiktok 1; 1 files/);
+  assert.deepEqual(reportOf("run-1").sources[0].departments, { tiktok: 1 });
   assert.deepEqual(calls().map((c) => c.key), [docId]);
   const staged = JSON.parse(readFileSync(join(dir, "run-1", "report.json"), "utf8")).results;
   assert.deepEqual(staged.map((r) => [r.slug, r.target, r.source.doc, r.source.commit, r.dir.split("/")[0]]),
@@ -755,8 +762,10 @@ test("draft-skills: a department document's skill goes to the department owning 
   assert.deepEqual(lines.map((l) => [l.kind, l.status, l.doc]), [["candidate", "selected", docId]]);
   const before = calls().length;
   await draftRun("run-2");
-  assert.deepEqual([reportOf("run-2").docs.inFlight, calls().length], [1, before]);
-  // A source whose target publishes elsewhere stops the run: a document's skill never leaves its department's repo.
-  writeSources({ ...docs, sources: [{ repo: "dept-mkt-ecom", target: "content", paths: ["agents/"] }] });
-  await assert.rejects(draftRun("run-3"), /docs: target content does not publish to dept-mkt-ecom/);
+  assert.deepEqual([reportOf("run-2").sources[0].inFlight, calls().length], [1, before]);
+  // A source mapped to a department that publishes elsewhere gives nothing: a document's skill never leaves its repo.
+  writeSources({ ...docs, departments: [{ match: "^dept-mkt-ecom:agents/", to: ["content"] }] });
+  const wrong = await draftRun("run-3");
+  assert.match(wrong.stdout, /WARNING source department-docs \(github-docs\): not read: department content does not publish to dept-mkt-ecom/);
+  assert.equal(calls().length, before);
 });

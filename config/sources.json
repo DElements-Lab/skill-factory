@@ -24,10 +24,36 @@
     "localDirs": []
   },
   "dedup": { "duplicateAt": 0.8, "similarShown": 3, "neighbours": 3, "structureAt": 0.5, "functionAt": 0.7 },
-  "repoSources": [
-    { "label": "research-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^AI Research Master — \\d{4}-\\d{2}-\\d{2} — [0-9a-f]{12}\\.md$", "files": 1 },
-    { "label": "source-master", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-source-master-\\d{8}T\\d{6}Z\\.md$", "files": 1 },
-    { "label": "analysis-delta", "folderId": "1ua74WYGeqRowk74ZR_WZo7IVwB0gwInP", "name": "^IT-Knowledge-analysis-delta-[0-9a-f]{20}\\.zip$", "files": 200, "unzip": "^[0-9a-f]{64}/analysis\\.md$" }
+  "repoSources": [],
+  "sources": [
+    { "id": "vercel-audit", "type": "vercel-audit", "url": "https://github-skill-audit-report.vercel.app/", "schedule": "every-run",
+      "tiers": ["adopt", "pilot"], "maxAgeDays": 10, "maxBytes": 8388608,
+      "departments": [
+        { "match": "^(security|devops_infrastructure|payments_fintech|code_intelligence|software_development|data_databases|browser_infrastructure|ai_models_infrastructure)$", "to": ["it"] },
+        { "match": "^(design_ui_ux|creative_media_documents)$", "to": ["content", "production", "tiktok", "shopee", "it"] },
+        { "match": ".", "to": "any" }
+      ] },
+    { "id": "drive-knowledge", "type": "drive-knowledge", "folderId": "1FDVI_V4NtLb8TNskU2HvygdppoQC6bT2", "schedule": "every-run",
+      "files": "knowledge\\.md$", "headBytes": 1000000, "maxChars": 12000, "minChars": 400,
+      "prefer": "cách|hướng dẫn|how[ -]to|guide|tutorial|tips|mẹo",
+      "departments": [
+        { "match": "^(shopee|junglescout)", "to": ["shopee"] },
+        { "match": "^(manychat|preny|gostream|capcut)", "to": ["tiktok"] },
+        { "match": "^(canva|keywordtool|midjourney|kling|runway|luma|higgsfield|magnific|offeo|youtube|facebook|creativelive|skillshare|figma)", "to": ["content"] },
+        { "match": "^(adobe|photoshop|illustrator|artlist|motionarray|envato|studiobinder|masterclass|vimeo|flstudio|landr|tunecore|musescore|mcma|rokoko|spline|vectary|meshy|blender|kivicube|mywebar|ditto)", "to": ["production"] },
+        { "match": "^(misa|base|linkedin|mitapro)", "to": ["hr"] },
+        { "match": "^(notion|zoho|office365)", "to": ["manager"] },
+        { "match": "^(swifthub|aws|docker|github|n8n|supabase|hostinger|digitalocean|harness|postman|vercel|lowendviet|thuegpu|onepay|paypal|godaddy|serpapi|smcc|claude|huggingface|microsoft|webflow)", "to": ["it"] }
+      ] },
+    { "id": "department-docs", "type": "github-docs", "owner": "DElements-Lab", "ref": "main", "schedule": "every-run",
+      "repos": ["dept-mkt-ecom", "dept-mkt-social", "dept-hr-admin", "dept-production"], "maxChars": 12000, "minChars": 400,
+      "departments": [
+        { "match": "^dept-mkt-ecom:(agents/tiktok-system_coder|tiktok)/", "to": ["tiktok"] },
+        { "match": "^dept-mkt-ecom:(agents/shopee-shopee|shopee)/", "to": ["shopee"] },
+        { "match": "^dept-mkt-social:(agents/content-system_coder|programs/fashion-mags|meta|tiktok|youtube)/", "to": ["content"] },
+        { "match": "^dept-hr-admin:(sow|teams|knowledge)/", "to": ["hr"] },
+        { "match": "^dept-production:(sow|teams|knowledge)/", "to": ["production"] }
+      ] }
   ],
   "select": { "perTarget": 4, "unrouted": 4, "perSourceRepo": 3, "maxPerRun": 20, "maxErrors": 3, "inFlightDays": 2, "errorCooldownDays": 14, "maxRepos": 600,
     "priority": { "column": "tier", "levels": { "adopt": 4, "pilot": 3, "watch": 2, "unknown": 1, "reject": 0 }, "unknown": 1, "candidateAt": 4 } },
@@ -36,16 +62,8 @@
     "thinking": "off",
     "prompt": "prompts/drafter.md",
     "maxPerRun": 5,
-    "docs": { "owner": "DElements-Lab", "ref": "main", "maxTries": 40, "maxChars": 12000, "minChars": 400,
-      "sources": [
-        { "repo": "dept-mkt-ecom", "target": "tiktok", "paths": ["agents/tiktok-system_coder/", "tiktok/"] },
-        { "repo": "dept-mkt-ecom", "target": "shopee", "paths": ["agents/shopee-shopee/", "shopee/"] },
-        { "repo": "dept-mkt-social", "target": "content", "paths": ["agents/content-system_coder/", "programs/fashion-mags/", "meta/", "tiktok/", "youtube/"] },
-        { "repo": "dept-hr-admin", "target": "hr", "paths": ["sow/", "teams/", "knowledge/"] },
-        { "repo": "dept-production", "target": "production", "paths": ["sow/", "teams/", "knowledge/"] }
-      ] },
-    "projects": { "github": "DElements-Lab/github-skill-audit", "path": "data/audit.json", "ref": "codex/github-skill-audit",
-      "tiers": ["adopt", "pilot"], "maxTries": 3, "maxReadmeChars": 16000, "maxAgeDays": 10 },
+    "maxTries": { "project": 3, "doc": 40 },
+    "maxReadmeChars": 16000,
     "maxTranscriptChars": 24000,
     "maxCopiedWords": 8,
     "quoteMinWords": 3,
