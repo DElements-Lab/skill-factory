@@ -287,7 +287,7 @@ test("targets: only with --only; dry run writes nothing, the real run creates, a
   assert.match(dry.out, /\+ dept-mkt-social ruleset tags-immutable: would create/);
   const real = await go(["--only", "targets"], { g, env: {} });
   assert.equal(real.code, 0);
-  assert.match(real.out, /25 change\(s\) made/);
+  assert.match(real.out, /40 change\(s\) made/);
   assert.deepEqual(g.repos["dept-it"].map((r) => r.name).sort(),
     ["default-branch-protect", "sf-push-paths", "skills-tag-create", "someone-else", "tags-immutable", "tags-other-create"]);
   const again = await go(["--only", "targets"], { g, env: {} });

@@ -50,7 +50,7 @@ trần · số đo ghi lại.
 - **Mục đích:** dừng được cả nhà máy bằng một công tắc; đổi khoá App thành token hẹp trước khi nội dung bên ngoài vào.
 - **Vào → ra:** biến Harness `sf_pause`; secret `sf_app_read_key`, `sf_app_publish_key` → file token 1 giờ quyền 600
   (đọc: repo đích + `github-skill-audit`; phát hành: repo trong `targets`, chỉ khi `mode=publish`); validator tin cậy
-  lấy từ tag `kit/v*` của `dept-it`; nhánh `state` của `skill-factory` (fetch `--depth 1`).
+  lấy từ `tools/validate-skills.mjs` trên nhánh `main` của `dept-it` (không qua tag `kit/v*`); nhánh `state` của `skill-factory` (fetch `--depth 1`).
 - **Ai làm:** worker `bin/app-token.mjs` (BIẾT: đã chạy thật 10/12, execution `6CuwscuvQZa26oXzve7z4g`).
 - **Qua/rớt:** `sf_pause = true` → dừng, run xanh. Không lấy được token, validator hay state → đỏ, không chạy tiếp.
 - **Cổng người:** không thường xuyên: `prepare` tự dừng khi sổ chi chạm trần (§5); người đặt `sf_pause` khi có sự cố (§6).
@@ -405,7 +405,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   S0{"sf_pause?"} -- "true" --> X(["dừng, xanh"])
-  S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator kit/v*, fetch state"]
+  S0 -- "false" --> PR["prepare: token đọc / state / phát hành<br/>validator từ main của dept-it, fetch state"]
   PR --> G["graph: bộ trích cấu trúc<br/>node có blob đổi"]
   G --> SEL["select: video repo (đang tắt)<br/>lớp 1, 1b, 1c"]
   SEL --> DR["draft: issue, danh sách sources,<br/>video long · drafter Hydrogen"]
@@ -471,7 +471,7 @@ flowchart LR
 - **Có code, chưa chạy Cloud:** select, draft, factory (lớp 1–6), `sf_revert`, `sf_tool_ci`, `sf_graph_backfill`,
   `sf_evolve` (refresh, khô), intake issue, Audit.
 - **Chưa có:** step `prepare`/`state` trong `sf_nightly`; `judge`; `improve`, `merge`; thẻ (`cards`) của K4; ngưỡng K5.
-- **Rào GitHub:** ruleset `skill-factory` (main-protect, state-only, no-other-branches); ruleset 5 repo phòng ban viết
+- **Rào GitHub:** ruleset `skill-factory` (main-protect, state-only, no-other-branches); ruleset 8 repo phòng ban viết
   trong `infra/rulesets.json` (PR #33), áp dụng: xem báo cáo G3b.
 
 ---

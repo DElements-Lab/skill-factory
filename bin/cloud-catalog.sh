@@ -4,10 +4,12 @@
 #           left out, its rows carried over from the earlier catalog. In mode write, a publish App token for skill-factory
 #           only (contents:write), for the state branch. Both revoked on exit; neither is ever on a command line.
 #   clone   each readable repo, history without blobs (dates and release tags of each SKILL.md), and the state branch.
+#   check   dept-it's tools/validate-skills.mjs (its main, the trusted copy) on every repo with validate: true. A repo that
+#           fails turns the run red at the end, after the catalog is built and written; one not read is a WARNING.
 #   build   bin/catalog.mjs with the state branch's catalog/ as --prev (cards reused by blob).
 #   write   mode write only: catalog/ of the state branch replaced, this run's model spend appended to spend.jsonl, pushed.
 # Env: SF_MODE dry|write, SF_CARDS model|none, SF_READ_KEY, SF_PUBLISH_KEY (write), SF_MODEL_KEY (cards model).
-# Exit 0 done, 1 failed.
+# Exit 0 done, 1 failed or a repo does not pass the validator.
 set -u
 MODE="${SF_MODE:-dry}"
 CARDS="${SF_CARDS:-model}"
@@ -21,6 +23,7 @@ git config --local --unset-all 'http.https://github.com/.extraheader' || true
 cfg() { node -p "$1"; }
 owner="$(cfg 'require("./config/factory.json").owner')"
 repos="$(cfg 'require("./config/catalog.json").repos.map((r) => r.repo).join(" ")')"
+checked="$(cfg 'require("./config/catalog.json").repos.filter((r) => r.validate).map((r) => r.repo).join(" ")')"
 read_app="$(cfg 'require("./infra/account.json").github.readAppId || ""')"
 pub_app="$(cfg 'require("./infra/account.json").github.publishAppId || ""')"
 [ -n "$read_app" ] && [ -n "$pub_app" ] || { echo "App ids missing in infra/account.json" >&2; exit 1; }
@@ -93,6 +96,22 @@ else
 fi
 revoke "$tok/catalog-read-token"
 
+echo "== check"
+validator="$W/src/dept-it/tools/validate-skills.mjs"
+[ -f "$validator" ] || { echo "trusted validator: dept-it tools/validate-skills.mjs not readable" >&2; exit 1; }
+echo "validator: dept-it $(git -C "$W/src/dept-it" rev-parse --short HEAD), sha256 $(sha256sum "$validator" | cut -c1-16)"
+bad=""; unread=""; passed=0
+for r in $checked; do
+  if [ ! -d "$W/src/$r/.git" ]; then
+    unread="$unread $r"; echo "WARNING check $r: NOT READ"
+  elif node "$validator" "$W/src/$r" > "$W/check.log" 2>&1; then
+    passed=$((passed + 1)); echo "check $r: PASS, $(tail -n 1 "$W/check.log")"
+  else
+    bad="$bad $r"; echo "check $r: FAIL"; sed 's/^/    /' "$W/check.log"
+  fi
+done
+echo "check: $passed pass, $(echo $bad | wc -w) fail, $(echo $unread | wc -w) not read"
+
 echo "== build ($MODE, cards $CARDS)"
 rec=""; [ "$MODE" = write ] && rec="--record"
 node bin/catalog.mjs --out "$W/catalog" --prev "$STATE/catalog" --state "$STATE" $rec --cards "$CARDS" \
@@ -113,4 +132,9 @@ if [ "$MODE" = write ]; then
     git_as "$tok/catalog-write-token" -C "$STATE" push -q origin HEAD:refs/heads/state || { echo "state push failed" >&2; exit 1; }
     echo "state: pushed $(git -C "$STATE" rev-parse --short HEAD)"
   fi
+fi
+
+if [ -n "$bad" ]; then
+  echo "FAILED the validator:$bad (see == check)" >&2
+  exit 1
 fi

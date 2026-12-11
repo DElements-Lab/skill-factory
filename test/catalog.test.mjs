@@ -48,8 +48,11 @@ const rowsOf = (dir) => readFileSync(join(dir, "catalog.jsonl"), "utf8").trim().
 test("loadCatalogConfig: the repo file loads; an unknown department or status is refused", () => {
   const raw = JSON.parse(readFileSync(join(ROOT, "config/catalog.json"), "utf8"));
   const c = loadCatalogConfig(raw, factory.departments);
-  assert.equal(c.repos.length, 12);
+  assert.equal(c.repos.length, 15);
   assert.equal(c.repos.filter((r) => r.status === "legacy").length, 6);
+  assert.deepEqual(c.repos.filter((r) => r.validate).map((r) => r.repo).sort(), ["Common-Skills", "dept-fad-acc", "dept-fashion-production",
+    "dept-hr-admin", "dept-it", "dept-mkt-ecom", "dept-mkt-social", "dept-production", "dept-scm-logistic"]);
+  assert.throws(() => loadCatalogConfig({ ...raw, repos: [{ repo: "x", status: "legacy", departments: ["it"], validate: "yes" }] }, factory.departments), /validate/);
   assert.throws(() => loadCatalogConfig({ ...raw, repos: [{ repo: "x", status: "released", departments: ["sales"] }] }, factory.departments), /departments/);
   assert.throws(() => loadCatalogConfig({ ...raw, repos: [{ repo: "x", status: "old", departments: ["it"] }] }, factory.departments), /status/);
 });
