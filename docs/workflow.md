@@ -305,15 +305,16 @@ Không có Q4 thì chỉ còn hai dòng cuối (chấm lại trên Cloud và iss
 | Lỗi cứng | Token không cấp, validator không tải được, cấu hình sai | Đỏ ngay ở `prepare`, không gọi model; một tin gom |
 | Đỏ nhiều lần | 3 lượt đêm liền đỏ | Tự đặt chế độ chỉ `dry` (**cần thêm**: cờ trong `state`), một tin; trở lại `publish` sau một lượt xanh |
 
-### Giữ `sf_pause` tới khi có lượt dry xanh (quyết định 11/12)
+### Nạp tiền Gemini xong phải chạy dry ngay (quyết định 11/12)
 
 - **Vì sao:** lượt dry đầu tiên với danh sách `sources` (execution `gqdlw4uPSA-VHDVbAn9BtA`, 11/12) đọc được cả ba nguồn nhưng đỏ
   vì 402 ở trên. Sổ chi lúc đó là 3,30 trên 9,51 USD, nên đây là hết tiền trả trước, không phải chạm trần 250.000 VND. Model thật
   chưa viết skill nào từ trang Drive, mà lịch đêm chạy `mode=publish`.
-- **Luật:** `sf_pause` phải là `true` trước lịch đêm kế tiếp (13/12, 18:00 UTC). Chỉ để `false` lâu dài sau một lượt dry xanh có gọi model.
-- **Mở lại:** `sf_pause` chặn cả lượt dry. Vì vậy sau khi nạp tiền: đặt `false` vào lúc không gần lịch đêm, chạy ngay `sf_nightly` với
-  `mode=dry`, đọc kết quả; đỏ thì đặt lại `true`.
-- **Cũng dừng theo:** `sf_catalog`, `sf_evolve`, `sf_graph_backfill` bỏ qua bước chính và xanh; `sf_tool_ci` thì đỏ. `sf_ci` không bị ảnh hưởng.
+- **Luật:** nạp tiền và chạy dry là một việc. Nạp xong thì chạy ngay `sf_nightly` với `mode=dry`, trước lịch đêm kế tiếp
+  (13/12, 18:00 UTC). Dry xanh thì để lịch đêm chạy. Dry đỏ thì lúc đó mới xét đặt `sf_pause`.
+- **Chưa nạp tiền:** lịch đêm đỏ vì 402 và không phát hành gì, nên không cần `sf_pause`.
+- **Vì sao không đặt `sf_pause` sẵn:** nó bỏ qua cả lượt dry, bỏ qua bước chính của `sf_catalog`, `sf_evolve`, `sf_graph_backfill`,
+  và làm `sf_tool_ci` đỏ.
 
 **Một tin gom mỗi lượt** (chỉ khi có lỗi cứng, rollback hay dừng vì trần): nhãn lượt, số skill qua từng lớp, mã lỗi,
 link execution. Gửi qua Jarvis; Telegram chỉ trạng thái và số đo (không log, không code).
