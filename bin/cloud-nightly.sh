@@ -4,7 +4,7 @@
 #            exit; the askpass helper, the trusted validator from dept-it main, the Drive key if the secret is set;
 #            the `state` branch of skill-factory checked out (created on the first run).
 #   plan     bin/nightly.mjs plan: stop at the month's spend cap, canary size, dry after red publish runs.
-#   run      select-skills, draft-skills (model backend; the duplicate corpus is catalog/ of the state branch when
+#   run      select-skills, draft-skills (the duplicate corpus is catalog/ of the state branch when
 #            sf_catalog wrote one), then factory.mjs on each staged set; with --publish and --record only when the
 #            plan says publish. A failing part is noted and the next part still runs.
 #   review   bin/bapm-review.mjs: the BA/PM rule criteria on every catalog row, written into catalog/ (M2).
@@ -106,14 +106,14 @@ if [ "$(get run)" = true ]; then
     echo "== select"
     node bin/select-skills.mjs --out "$W/select" $rec "${C[@]}" || { ok=false; echo "select failed"; }
     echo "== draft"
-    node bin/draft-skills.mjs --out "$W/draft" --backend model $rec "${C[@]}" || { ok=false; echo "draft failed"; }
+    node bin/draft-skills.mjs --out "$W/draft" $rec "${C[@]}" || { ok=false; echo "draft failed"; }
   else
     echo "== select, draft: skipped, secret sf_drive_sa not set (the library and the repo sources are on Drive)"
   fi
   for set in select draft; do
     [ -d "$W/$set" ] && [ -n "$(ls -A "$W/$set" 2>/dev/null)" ] || continue
     echo "== factory ($set)"
-    node bin/factory.mjs "$W/$set" --backend model $pub "${C[@]}"; rc=$?
+    node bin/factory.mjs "$W/$set" $pub "${C[@]}"; rc=$?
     [ "$rc" = 0 ] || { ok=false; echo "factory ($set) failed: exit $rc"; }
   done
 else

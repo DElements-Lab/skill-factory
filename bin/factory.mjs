@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Layers 4-6 and release for skills staged by import-manual. Runs on the IT Mac (OpenClaw, trusted validator, bot token).
+// Layers 4-6 and release for skills staged by import-manual. Runs in sf_nightly on Harness Cloud (bin/cloud-nightly.sh):
+// layers 4 and 5 call the model API of `models` in factory.json (lib/model.mjs), the sandbox with fake tools.
 // Default is a dry run: review, sandbox and the release commit are prepared and shown, nothing is pushed.
 // With --publish, what it decided about skills select-skills or draft-skills staged goes back to their state file
 // (lib/state.mjs): a GitHub file carries `upstream`, a drafted skill the library video or factory issue in `source`.
 // Usage: node bin/factory.mjs <staged-dir> [--publish] [--config <factory.json>] [--sources <sources.json>]
-//          [--backend openclaw|model]   model: Harness Cloud, the model API of `models` in factory.json (lib/model.mjs)
 //          [--graph <dir>]   the factory graph (lib/graph.mjs): released neighbours are shown to layer 4 with their cards
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalise, parseSkill } from "../lib/skillfile.mjs";
 import { modelRunner } from "../lib/model.mjs";
-import { agentTurn, cliRunner, workspaceOf } from "../lib/openclaw.mjs";
+import { agentTurn, workspaceOf } from "../lib/agent.mjs";
 import { buildReviewPrompt, parseFunction, parseReview } from "../lib/review.mjs";
 import { checkCard, loadVocab, readGraph, skillCard } from "../lib/graph.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
@@ -66,21 +66,16 @@ function loadConfig(path) {
 
 const stagedDir = process.argv[2];
 const publish = process.argv.includes("--publish");
-if (!stagedDir || stagedDir.startsWith("--")) die("usage: factory.mjs <staged-dir> [--publish] [--config <file>] [--backend openclaw|model]", 2);
+if (!stagedDir || stagedDir.startsWith("--")) die("usage: factory.mjs <staged-dir> [--publish] [--config <file>]", 2);
 const reportFile = join(stagedDir, "report.json");
 if (!existsSync(reportFile)) die(`no report.json in ${stagedDir} (run import-manual first)`, 2);
 const config = loadConfig(option("--config") ?? join(ROOT, "config/factory.json"));
 const targets = Object.keys(config.targets);
 const runTag = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 const date = new Date().toISOString().slice(0, 10);
-// --backend model (Harness Cloud): layers 4 and 5 call the model API of config `models`, the sandbox with fake tools.
-const backend = option("--backend") ?? "openclaw";
-if (!["openclaw", "model"].includes(backend)) die("--backend: openclaw or model", 2);
-let openclaw;
+let backend;
 try {
-  openclaw = backend === "model"
-    ? modelRunner(config.models, [[config.agents.reviewer, "reviewer"], [config.agents.sandbox, "sandbox"]])
-    : cliRunner();
+  backend = modelRunner(config.models, [[config.agents.reviewer, "reviewer"], [config.agents.sandbox, "sandbox"]]);
 } catch (err) {
   die(err.message, 1);
 }
@@ -147,7 +142,7 @@ for (let i = 0; i < candidates.length; i += batchSize) {
   writeFileSync(reviewFile, prompt);
   let reply;
   try {
-    reply = await agentTurn(openclaw, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${i / batchSize + 1}`,
+    reply = await agentTurn(backend, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${i / batchSize + 1}`,
       messageFile: reviewFile, thinking: config.review?.thinking });
   } catch (err) {
     for (const c of batch) verdicts.set(c.slug, { pass: false, target: null, reasons: [`review turn failed: ${short(err)}`], missing: true });
@@ -179,8 +174,8 @@ let sandboxWorkspace = null;
 const sandboxTemplate = readFileSync(join(ROOT, config.prompts.sandbox), "utf8");
 for (const c of candidates.filter((x) => x.status === "staged")) {
   try {
-    sandboxWorkspace ??= await workspaceOf(openclaw, config.agents.sandbox);
-    c.sandbox = await runSandbox(openclaw, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
+    sandboxWorkspace ??= await workspaceOf(backend, config.agents.sandbox);
+    c.sandbox = await runSandbox(backend, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
       description: c.description, stagedDir: c.dir, template: sandboxTemplate, runTag });
     if (!c.sandbox.pass) c.status = "refused-by-sandbox";
   } catch (err) {
@@ -242,7 +237,7 @@ if (ready.length && existsSync(expandHome(config.pauseFile))) {
 
 // Function cards (K2): one per skill layer 4 described, refused ones included so a later run knows why. The graph
 // files are written from them later (K3); here they go into the run report. A card off the schema is dropped.
-const reviewerModel = openclaw.models?.()?.agents?.[config.agents.reviewer]?.model ?? `openclaw:${config.agents.reviewer}`;
+const reviewerModel = backend.models().agents[config.agents.reviewer].model;
 const cards = [];
 for (const c of candidates) {
   const f = functions.get(c.slug);
@@ -268,7 +263,7 @@ if (publish && selectState) appendLines(selectState, outcomes.lines);
 
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
 // Which models decided: the drafter's from draft-skills' report.json, the reviewer's and the sandbox's from this run.
-const models = { draft: staged.models ?? null, factory: openclaw.models?.() ?? { backend } };
+const models = { draft: staged.models ?? null, factory: backend.models() };
 const out = { runTag, date, publish, models, reviewReplies, cards, merge, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
   outcomes: { recorded: publish && Boolean(selectState), lines: outcomes.lines, skippedBadUpstream: outcomes.skipped } };
 writeFileSync(join(stagedDir, `factory-report-${runTag}.json`), `${JSON.stringify(out, null, 2)}\n`);

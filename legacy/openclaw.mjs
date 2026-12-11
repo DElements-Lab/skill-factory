@@ -3,7 +3,7 @@
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { SLUG_RE } from "./skillfile.mjs";
+import { SLUG_RE } from "../lib/skillfile.mjs";
 
 const SESSION_KEY_RE = /^agent:[a-z0-9_-]{1,64}:[A-Za-z0-9._-]{1,120}$/;
 

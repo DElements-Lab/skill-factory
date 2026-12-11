@@ -263,7 +263,7 @@ try {
     if (l.error) [c.status, c.reason] = ["refused-licence-file", l.error];
   }
 
-  // 7. Duplicates against the department repos, the skills on this Mac, earlier selections and each other.
+  // 7. Duplicates against the department repos, the skills in `corpus.localDirs`, earlier selections and each other.
   const corpus = await buildCorpus({ sources, config, work, keys: known.keys });
   const unique = stagedRanked.filter((c) => c.status === "staged");
   const dup = findDuplicates(unique.map((c) => ({ key: c.key, name: c.slug, description: c.description, blob: c.blob, where: `${c.repo}/${c.path}` })),

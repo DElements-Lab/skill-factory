@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Loop A, second source: knowledge skills drafted from library videos that link no repository ("long" records with a
-// real transcript), and from "new" factory requests filed as issues (lib/issues.mjs), which come first. One turn per video on the OpenClaw agent `draft.agent` (no tools, a session of its own) returns a
+// real transcript), and from "new" factory requests filed as issues (lib/issues.mjs), which come first. One turn per video on the drafter model (`models` in factory.json; no
+// tools, a session of its own) returns a
 // JSON card that lib/draft.mjs checks; a fixed template renders SKILL.md, which then goes through layers 1 and 3
 // (import-manual as a generated skill) and 1b (duplicates) and lands in <out> for factory.mjs (layers 4-6), laid out
 // like select-skills output. A card about one of the company's own systems ("upgrade") becomes a written evaluation,
@@ -10,7 +11,6 @@
 //              the drafted skills) and add upgrade evaluations to draft.evaluationsFile. Default: dry run, the AI turns
 //              run and their results stay in <out>
 //   --library  read the library from a local file instead of Drive (tests, offline checks)
-//   --backend  openclaw (default) or model: Harness Cloud, the drafter is the model API of `models` in factory.json
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSk
   validateDraftConfig } from "../lib/draft.mjs";
 import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
-import { cliRunner, workspaceOf } from "../lib/openclaw.mjs";
+import { workspaceOf } from "../lib/agent.mjs";
 import { docFiles, docParts, docRecord, interleave } from "../lib/docs.mjs";
 import { docSection, duplicateSection, issueSection, plainCreator, plainReason, projectSection, videoSection } from "../lib/provenance.mjs";
 import { auditProjects, projectRecord } from "../lib/projects.mjs";
@@ -53,9 +53,7 @@ const keyOf = (record) => (record.issue ? issueKey(record.issue) : record.projec
   : record.doc ? docKey(record.doc) : videoKey(record.videoId));
 
 const out = option("--out");
-if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>] [--backend openclaw|model]", 2);
-const backend = option("--backend") ?? "openclaw";
-if (!["openclaw", "model"].includes(backend)) die("--backend: openclaw or model", 2);
+if (!out || out.startsWith("--")) die("usage: draft-skills.mjs --out <dir> [--record] [--library <file>] [--sources <file>] [--config <file>]", 2);
 if (existsSync(out) && readdirSync(out).length) die(`output directory is not empty: ${out}`, 2);
 const configPath = resolve(option("--config") ?? join(ROOT, "config/factory.json"));
 let config;
@@ -195,7 +193,7 @@ try {
     preflightImport({ work, configPath, origin: "generated" });
     corpus = await buildCorpus({ sources, config, work, keys: known.keys });
     // A missing model key or config stops here too, before any turn.
-    runner = backend === "model" ? modelRunner(config.models, [[draft.agent, "drafter"]]) : cliRunner();
+    runner = modelRunner(config.models, [[draft.agent, "drafter"]]);
     const workspace = await workspaceOf(runner, draft.agent);
     const template = readFileSync(resolve(ROOT, draft.prompt), "utf8");
     const turns = join(work, "turns");
@@ -281,7 +279,7 @@ try {
       x.target = x.record.target;
     }
 
-    // 4. Layer 1b: duplicates of the department repos, the skills on this Mac, earlier selections and each other.
+    // 4. Layer 1b: duplicates of the department repos, the skills in `corpus.localDirs`, earlier selections and each other.
     const staged = drafted.filter((x) => x.status === "staged");
     const dup = findDuplicates(staged.map((x) => ({ key: x.key, name: x.slug, description: x.card.skill.description, blob: null,
       where: sourceText(x.record) })), corpus, sources.dedup);
@@ -323,9 +321,9 @@ try {
     for (const x of drafted.filter((y) => ["staged", "selected", DRAFTED].includes(y.status))) [x.status, x.reason] = ["error-staging", stageError];
     report.length = 0; // nothing of a half-staged run goes to the factory
   }
-  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", models: runner?.models?.() ?? { backend }, results: report }, null, 2)}\n`);
+  writeFileSync(join(out, "report.json"), `${JSON.stringify({ date, drafts: "draft-skills", models: runner?.models() ?? null, results: report }, null, 2)}\n`);
 
-  // 6. The run report stays on this Mac: quotes, reasons and raw replies are here only, never next to a skill.
+  // 6. The run report stays in <out>, on the machine of the run: quotes, reasons and raw replies are here only, never next to a skill.
   const evaluations = results.filter((x) => x.status === DRAFT_STATUS.upgrade).map((x) => evaluationLine(x.card, x.record, { date, run: runTag }));
   const funnel = {};
   for (const x of results) funnel[x.status] = (funnel[x.status] ?? 0) + 1;

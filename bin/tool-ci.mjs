@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { modelRunner } from "../lib/model.mjs";
 import { checkCard, loadVocab, toolReviewCard } from "../lib/graph.mjs";
-import { agentTurn } from "../lib/openclaw.mjs";
+import { agentTurn } from "../lib/agent.mjs";
 import { gitRunner, releaseUnit } from "../lib/publish.mjs";
 import { checkTool, releaseTool, reviewTool, runTool, sandboxPrefix, TOOL_NAME_RE } from "../lib/tool.mjs";
 import { gitBlobSha } from "../lib/upstream.mjs";

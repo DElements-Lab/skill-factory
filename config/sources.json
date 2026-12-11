@@ -21,7 +21,7 @@
   "standaloneIgnore": ["README.md", "LICENSE", "LICENSE.md", "LICENSE.txt"],
   "corpus": {
     "targetRepos": true,
-    "localDirs": ["~/.openclaw/workspaces/system_coder/skills", "~/.agents/skills"]
+    "localDirs": []
   },
   "dedup": { "duplicateAt": 0.8, "similarShown": 3, "neighbours": 3, "structureAt": 0.5, "functionAt": 0.7 },
   "repoSources": [
@@ -52,7 +52,6 @@
     "evaluationsFile": "~/.local/state/skill-factory/evaluations.jsonl",
     "upgradeReport": "~/.local/state/skill-factory/upgrade-candidates.md",
     "components": {
-      "openclaw": "OpenClaw: the agent runtime on each company Mac: its agents (main, system_coder, reviewer and the factory's own), their models, tools, permissions, skills and sessions.",
       "harness": "Harness: the local git and CI server on each Mac; it tests app repositories and gates the department skill repos before they are installed.",
       "codegraph": "CodeGraph: a code knowledge graph of the Harness repositories on each Mac, used to answer where code lives and what a change affects.",
       "deptbrain": "DeptBrain: the department task harness built on Mastra: it takes a code, document or research task, plans it, builds it in its own sandbox, checks it with a different model and delivers a branch or a note.",
