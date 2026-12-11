@@ -1,12 +1,13 @@
 # sf_signals: takes the daily counts of the department Macs (docs/signals.md; user's choices ha26-ha28, ha33 of 11/12) and
 # keeps them on the branch data/signals of this repo, one file per day and Mac, for sf_evo. The IT Mac starts it each
-# morning through the pipeline execute API; no trigger.
+# morning through the custom webhook trigger trg_sf_signals, whose URL can start this pipeline and nothing else.
 # 0. pause: project variable sf_pause "true" skips the later steps; the run ends green.
 # 1. check: the payload is decoded and checked in a step that holds no secret; anything out of place ends the run red.
 # 2. store (mode write): the same check again, then one commit on data/signals with a one-hour App token.
 # Inputs: payload (base64url of one compact JSON string) and mode dry (default, checks only) or write. Both reach the
-# shell only as environment variables, never pasted into a command. The code always comes from main: the sender's key
-# cannot pick a branch for the codebase.
+# shell only as environment variables, never pasted into a command. Harness may resolve an expression inside the payload
+# before the step starts; what it resolves to is then refused as not base64url and never printed. The code always comes
+# from main: the sender cannot pick a branch for the codebase.
 # Secret: sf_app_publish_key (store only).
 pipeline:
   name: sf_signals

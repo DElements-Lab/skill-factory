@@ -175,7 +175,9 @@ export function ghClient(run = spawnSync) {
 }
 
 const notFound = (r) => r.status === 404 || (r.status === 400 && NOT_FOUND_RE.test(`${r.json?.code ?? ""} ${r.json?.message ?? ""}`));
-const failed = (what, r) => new Error(`${what}: HTTP ${r.status} ${r.json?.code ?? ""} ${String(r.json?.message ?? r.err ?? "").slice(0, 200)}`.trim());
+/** The URL of a custom webhook trigger holds its token, and whoever has the URL can start the pipeline. */
+const hideHook = (s) => String(s).replace(/(webhook\/custom\/)[^\s"'?]+/gi, "$1***");
+const failed = (what, r) => new Error(`${what}: HTTP ${r.status} ${r.json?.code ?? ""} ${hideHook(r.json?.message ?? r.err ?? "").slice(0, 200)}`.trim());
 
 /** Plan and outcome of one run: lines printed as they happen, counts for the exit code. */
 export function newContext({ dry = false, h, gh, log = console.log }) {
@@ -311,7 +313,8 @@ export async function syncHarness(ctx, spec, account, readText = (p) => readFile
     }
   }
 
-  // Triggers: YAML compared as text, the form the account shows in its YAML view.
+  // Triggers: YAML compared as text, the form the account shows in its YAML view. The reply of a custom webhook trigger
+  // also carries its URL with the token: only data.yaml is read, and what the account has is never printed for one.
   for (const t of spec.triggers) {
     const what = `trigger ${t.identifier}`;
     if (ctx.waits(what, t._requires)) continue;
@@ -328,7 +331,8 @@ export async function syncHarness(ctx, spec, account, readText = (p) => readFile
       const [a, w] = [normYaml(actual).split("\n"), normYaml(yaml).split("\n")];
       const i = w.findIndex((l, k) => l !== a[k]);
       const line = i < 0 ? w.length : i;
-      ctx.change("~", what, [{ path: `line ${line + 1}`, have: a[line], want: w[line] }]);
+      const custom = /^\s*type: Custom$/m.test(`${normYaml(actual)}\n${normYaml(yaml)}`);
+      ctx.change("~", what, [{ path: `line ${line + 1}`, have: custom ? "(not shown)" : a[line], want: w[line] }]);
       if (!ctx.dry) await send(ctx, what, ["PUT", `/pipeline/api/triggers/${t.identifier}`, { query, yaml }]);
     }
   }

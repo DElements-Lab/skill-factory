@@ -9,7 +9,7 @@ ngày 11/12; **CHƯA VERIFY** = chưa chạy thật.
 | Bước | Ở đâu | Việc |
 |---|---|---|
 | 1 | Mỗi Mac (kit `dept-it`) | Đếm từ log của agent, ghi tệp cục bộ |
-| 2 | Mac IT, mỗi sáng | Gom 4 máy thành một chuỗi JSON, gọi API chạy `sf_signals` |
+| 2 | Mac IT, mỗi sáng | Gom 4 máy thành một chuỗi JSON, gửi tới URL của trigger `trg_sf_signals` |
 | 3 | `sf_signals` (Harness Cloud) | Kiểm lại toàn bộ; sai một chỗ là bỏ cả gói. Đúng thì ghi `signals/<ngày>/<máy>.json` vào nhánh `data/signals` |
 | 4 | `sf_evo` (10:00 giờ VN mỗi ngày) | So 14 ngày gần nhất với Kho công ty, cập nhật issue |
 
@@ -34,20 +34,20 @@ liền nhau hoặc từ 9 chữ số trở lên (số điện thoại viết có
   thì đọc được. Lớp chặn chính vẫn là bộ lọc trên Mac.
 - Nhánh chỉ giữ 90 ngày, nhưng lịch sử Git vẫn còn bản cũ.
 
-Lời gọi của Mac IT (đường dẫn, header: `apidocs.harness.io`, pipeline-execute; CHƯA VERIFY với pipeline này):
+Lời gọi của Mac IT (dạng URL và body: developer.harness.io, custom triggers; CHƯA VERIFY với trigger này):
 
 ```
-POST https://app.harness.io/gateway/pipeline/api/pipeline/execute/sf_signals?accountIdentifier=…&orgIdentifier=TL_Delements&projectIdentifier=skill_factory&moduleType=CI
-x-api-key: <khoá>          Content-Type: application/yaml
+POST https://app.harness.io/gateway/pipeline/api/webhook/custom/<token>/v3?accountIdentifier=…&orgIdentifier=…&projectIdentifier=…&pipelineIdentifier=…&triggerIdentifier=…
+Content-Type: application/json
 
-pipeline:
-  identifier: sf_signals
-  variables:
-    - {name: mode, type: String, value: write}
-    - {name: payload, type: String, value: "<base64url>"}
+{"payload":"<base64url>"}
 ```
 
-Không gửi `mode: write` thì lượt chỉ kiểm, không ghi.
+- URL có token nên là bí mật: script đọc từ tệp, không đặt vào tham số lệnh (`ps` thấy), không ghi log.
+- Trigger cố định `mode: write`; người gọi chỉ đưa được `payload`. Pipeline chỉ có hai input đó, nhánh code ghi cứng là `main`.
+- **Chèn biểu thức:** `payload` chỉ vào biến môi trường `SF_PAYLOAD`, không có trong chữ của lệnh nào (test canh). Harness có thể tự tính một
+  `<+…>` nằm trong payload trước khi bước chạy (CHƯA VERIFY, tài liệu không nói); kể cả ra một secret thì bộ kiểm cũng từ chối vì không phải
+  base64url hay JSON đúng mẫu, và không in lại giá trị.
 
 ## 3. Việc của chủ hệ thống (một lần)
 
@@ -63,28 +63,25 @@ settings → GitHub Apps → `delements-sf-publisher` → Permissions & events �
 Organization settings → GitHub Apps → App đó → duyệt quyền mới. Chưa làm thì `sf_evo` vẫn in báo cáo trong log nhưng lượt đỏ. Mỗi lượt
 chỉ xin token `issues:write` cho riêng `skill-factory`.
 
-**c. Khoá cho Mac IT.** Vào project `skill_factory` → **Access Control**:
-1. **Resource Groups** → **New Resource Group**, tên `sf_signals_only` → Save. Phần Resources chọn **Specified**: Pipelines → chỉ `sf_signals`;
-   Connectors → `gh_skill_factory`, `dockerhub_anon_sf`; Secrets → `sf_app_publish_key`; Variables → `sf_pause`. Save.
-2. **Service Accounts** → **New Service Account**, tên `sf_signals_sender` → Save → **Manage Roles** → Add: vai trò có sẵn **Pipeline Executor**,
-   resource group `sf_signals_only`. Không thêm dòng nào khác.
-3. Mở service account đó → **API Key** → đặt tên, Save → **Token** → **Set Expiration Date** (đề xuất 90 ngày) → **Generate Token**. Token
-   chỉ hiện một lần.
-4. Trên Mac IT, trong Terminal, gõ khối dưới, dán token khi con trỏ đứng chờ rồi Enter (không hiện chữ, không vào lịch sử lệnh):
+**c. URL webhook cho Mac IT.** Làm sau khi `bin/infra.mjs` đã tạo trigger.
+1. Harness → project `skill_factory` → Pipelines → `sf_signals` → **Triggers** → dòng `trg_sf_signals`, cột **Webhook**, bấm biểu tượng liên kết.
+   Chép URL; nếu chỉ có **Copy as cURL Command** thì lấy phần `https://…` trong đó. Không dán URL vào chat, issue hay tài liệu.
+2. Trên Mac IT, trong Terminal, gõ khối dưới, dán URL khi con trỏ đứng chờ rồi Enter (không hiện chữ, không vào lịch sử lệnh):
 
 ```
-mkdir -p ~/.config/harness-oss && chmod 700 ~/.config/harness-oss && umask 077 && read -rs K && printf '%s\n' "$K" > ~/.config/harness-oss/sf-signals-key; unset K; chmod 600 ~/.config/harness-oss/sf-signals-key
+mkdir -p ~/.config/harness-oss && chmod 700 ~/.config/harness-oss && (umask 077; read -rs U; case "$U" in https://app.harness.io/gateway/pipeline/api/webhook/custom/*/v3\?*) printf '%s\n' "$U" > ~/.config/harness-oss/sf-signals-url && chmod 600 ~/.config/harness-oss/sf-signals-url && echo saved ;; *) echo "not the v3 webhook URL, nothing saved" ;; esac)
 ```
 
-**Dừng ở bước 1 nếu Harness không cho tạo resource group.** Ghi chép của nhà máy (`41dc4fb`) nói gói Free không có resource group tự tạo; tài liệu
-Harness không nói rõ, và chưa thử lại. Đừng thay bằng `All Project Level Resources`: với vai trò Pipeline Executor, khoá nằm trên Mac IT sẽ
-chạy được **mọi** pipeline, kể cả `sf_revert`, `sf_tool_ci` và `sf_nightly` ở chế độ phát hành. Khi đó chọn một:
-- **Trigger webhook riêng cho `sf_signals`** (đề xuất): Harness cấp URL có token chỉ chạy được trigger đó, không cần service account; phải
-  sửa phần gửi trên Mac IT và thêm một trigger.
-- Project Harness riêng chỉ chứa `sf_signals`: ranh giới là project, nhưng phải đặt thêm connector và khoá App ở đó.
+3. Account Settings → Default Settings → Pipeline → **Mandate Authorization for Custom Webhook Triggers** phải tắt (tài liệu ghi mặc định False).
+   Bật thì Harness đòi thêm API key và lời gọi bị từ chối. Khoá của `infra.mjs` không đọc được mục này (403), nên xem bằng mắt.
 
-`bin/infra.mjs` không tạo các mục ở (c): khoá của nó (service account `sf_infra`, quyền project admin) đọc được service account, vai trò và
-resource group, và vai trò đó có cả quyền tạo, nhưng cấp khoá là việc của người.
+Lộ URL: xoá trigger trong Harness, chạy lại `bin/infra.mjs` để có trigger mới (tài liệu: token không đổi được), lấy URL mới. Kẻ có URL chỉ chạy được
+`sf_signals`: tốn credit và ghi số đếm giả trong trần 6 lượt mỗi ngày, không ra chữ lạ nào ngoài tên skill đúng mẫu.
+
+**CHƯA VERIFY, cần thử khi trigger đã có:** tài liệu còn nêu một URL `/webhook/custom/v2?…` không có token, chỉ có mã account, org, project,
+pipeline, trigger. Nếu đường đó vẫn nhận thì ai biết các mã này cũng chạy được `sf_signals`, hậu quả như trên.
+
+Vì sao không dùng khoá service account: gói Free không có resource group tự tạo (`41dc4fb`), nên khoá đó sẽ chạy được mọi pipeline của project.
 
 ## 4. Evo báo gì
 

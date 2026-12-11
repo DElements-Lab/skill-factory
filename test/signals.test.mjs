@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -189,6 +189,22 @@ test("sf_signals.yaml and its script: payload through the environment only, chec
   assert.match(sh, /--repos skill-factory --permissions contents:write/);
   assert.doesNotMatch(sh, /SF_PAYLOAD|--force|push/, "the script never touches the payload");
   const spec = JSON.parse(readFileSync(join(ROOT, "infra/harness.json"), "utf8"));
-  assert.ok(spec.pipelines.some((p) => p.identifier === "sf_signals") && !spec.triggers.some((t) => t.pipeline === "sf_signals"));
-  assert.ok(existsSync(join(ROOT, "docs/signals.md")));
+  assert.ok(spec.pipelines.some((p) => p.identifier === "sf_signals"));
+});
+
+test("trg_sf_signals: a custom webhook for sf_signals only, mode fixed to write, nothing but the payload from the caller", () => {
+  const yaml = readFileSync(join(ROOT, "infra/triggers/trg_sf_signals.yaml"), "utf8").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  const all = (re) => [...yaml.matchAll(re)].map((m) => m[1]);
+  assert.deepEqual(all(/^\s*pipelineIdentifier: (.+)$/gm), ["sf_signals"]);
+  assert.match(yaml, /inputYaml: \|\n\s+pipeline:\n\s+identifier: sf_signals\n/);
+  assert.deepEqual(all(/^\s*pipelineBranchName: (.+)$/gm), ["main"]);
+  assert.match(yaml, /type: Webhook\n\s+spec:\n\s+type: Custom\n/);
+  assert.deepEqual([...yaml.matchAll(/- name: (\w+)\n\s+type: String\n\s+value: (.+)$/gm)].map((m) => [m[1], m[2]]),
+    [["mode", "write"], ["payload", "<+trigger.payload.payload>"]]);
+  assert.deepEqual(all(/(<\+[^>]*>)/g), ["<+trigger.payload.payload>"], "no other expression");
+  const spec = JSON.parse(readFileSync(join(ROOT, "infra/harness.json"), "utf8"));
+  assert.deepEqual(spec.triggers.filter((t) => t.pipeline === "sf_signals").map((t) => [t.identifier, t.file]), [["trg_sf_signals", "infra/triggers/trg_sf_signals.yaml"]]);
+  // The pipeline asks for these two inputs and no third: a payload that breaks out of its place has nothing else to set.
+  const inputs = readFileSync(join(ROOT, ".harness/sf_signals.yaml"), "utf8").split("\n").filter((l) => !/^\s*#/.test(l) && l.includes("<+input>"));
+  assert.equal(inputs.length, 2);
 });
