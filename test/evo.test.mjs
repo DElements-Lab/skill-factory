@@ -62,7 +62,7 @@ test("a gap issue is a tool request the intake can read, with no factory label",
 });
 
 /** GitHub issues in memory, through fetch. */
-function fakeGitHub({ keepLabels = true } = {}) {
+function fakeGitHub({ keepLabels = true, failPatch = [] } = {}) {
   const issues = [];
   const labels = new Set();
   const calls = [];
@@ -73,7 +73,8 @@ function fakeGitHub({ keepLabels = true } = {}) {
     const body = init.body ? JSON.parse(init.body) : undefined;
     calls.push({ method: init.method, path: p, body, auth: init.headers.Authorization });
     if (p.startsWith("/labels/")) return labels.has(p.slice(8)) ? res(200, { name: p.slice(8) }) : res(404, {});
-    if (p === "/labels") return labels.add(body.name), res(201, body);
+    if (p === "/labels") return labels.has(body.name) ? res(422, { message: "Validation Failed" }) : (labels.add(body.name), res(201, body));
+    if (init.method === "PATCH" && failPatch.length) return failPatch.shift(), res(502, {});
     if (p === "/issues" && init.method === "GET") {
       assert.equal(u.searchParams.get("state"), "all");
       const hit = issues.filter((i) => i.labels.some((l) => l.name === u.searchParams.get("labels")));
@@ -123,6 +124,18 @@ test("issues: two runs at the same time end with one open issue per name and one
   assert.equal(new Set(open).size, open.length);
   assert.equal(open.length, 3);
   assert.deepEqual((await syncIssues(g.gh, r, CONFIG)).created, []);
+});
+
+test("issues: a duplicate whose close failed is closed by the next run, and counts once in the week", async () => {
+  const g = fakeGitHub({ failPatch: [1, 1] });
+  const two = many("ffmpeg", "jq");
+  // No label yet: both runs see 404 and the second POST gets 422, which is no error.
+  await Promise.allSettled([syncIssues(g.gh, two, CONFIG), syncIssues(g.gh, two, CONFIG)]);
+  const openGaps = () => g.issues.filter((i) => i.state === "open" && i.body.startsWith("<!-- sf_evo:gap:")).map((i) => i.body.split("\n", 1)[0]);
+  assert.ok(openGaps().length > new Set(openGaps()).size, "the setup leaves a duplicate open");
+  const next = await syncIssues(g.gh, many("ffmpeg", "jq", "pandoc"), CONFIG);
+  assert.deepEqual([next.created.map((c) => c.name), next.waiting], [["pandoc"], 0]);
+  assert.deepEqual([openGaps().length, new Set(openGaps()).size], [3, 3]);
 });
 
 test("issues: a person's issue with the label but no marker is left alone; a lost label or an HTTP error stops the run without the token", async () => {

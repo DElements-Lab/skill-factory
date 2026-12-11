@@ -89,8 +89,9 @@ Lộ URL: xoá trigger trong Harness, chạy lại `bin/infra.mjs` để có tri
 `sf_signals`: tốn credit, ghi đè số của 20 ngày gần nhất bằng số giả, dùng hết 6 lượt ghi của ngày (số thật đợi tới hôm sau), làm Evo mở tối đa 3
 issue sai mỗi tuần; không ra chữ lạ nào ngoài tên skill đúng mẫu.
 
-**CHƯA VERIFY, cần thử khi trigger đã có:** tài liệu còn nêu một URL `/webhook/custom/v2?…` không có token, chỉ có mã account, org, project,
-pipeline, trigger. Nếu đường đó vẫn nhận thì ai biết các mã này cũng chạy được `sf_signals`, hậu quả như trên.
+**URL không token (BIẾT, thử 11/12/2026):** `/webhook/custom/v2?…` không có token trả HTTP 400 "no longer supported for newly created custom webhook
+triggers"; token giả trên `/v3` cũng trả 400. Cả hai không khởi động lượt nào, nên chỉ người có URL thật chạy được `sf_signals`. Còn CHƯA VERIFY: điều kiện
+Regex của trigger chặn một payload `<+…>`; thử từ Mac IT sau khi có URL ở bước c.
 
 Vì sao không dùng khoá service account: gói Free không có resource group tự tạo (`41dc4fb`), nên khoá đó sẽ chạy được mọi pipeline của project.
 

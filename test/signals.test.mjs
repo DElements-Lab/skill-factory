@@ -56,6 +56,7 @@ test("trap payloads: the whole payload is refused, the message names the place a
     ["__proto__ as a skill", raw.replace('"gws-drive":3', '"__proto__":3'), /not a plain name/, "__proto__"],
     ["a key given twice", raw.replace('"gws-drive":3', '"ab":"Lan","ab":3'), /a key given twice/, "Lan"],
     ["a key given twice behind exponents", raw.replace('"sessions":1', '"sessions":1,"sessions":0').replace('"events":2', '"events":1e7').replace('"tool_calls":4', '"tool_calls":1e7'), /not compact JSON/, "1e7"],
+    ["a key given twice behind exponents after a space", `${raw.replace('"gws-drive":3', '"ab":"Lan","ab":3').replace('"events":2', '"events": 1e7').replace('"tool_calls":4', '"tool_calls": 1e7').replace('"tool_errors":1', '"tool_errors": 1e7')} `, /not compact JSON/, "Lan"],
     ["spaces", JSON.stringify(payload(day()), null, 1), /not compact JSON/, "gws"],
     ["not JSON", "Chị Lan 0912345678", /not JSON in UTF-8/, "Lan"],
     ["no summary", (() => { const { summary, ...d } = day(); return payload(d); })(), /days\[0\]: no summary/, "gws"],
