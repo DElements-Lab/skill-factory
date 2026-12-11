@@ -18,6 +18,18 @@ jobs:
           package-manager-cache: false
       - run: node tools/personal-pilot.mjs test
       - run: node tools/validate-skills.mjs .
+      - name: Package the Full Factory
+        run: node tools/package-personal-factory.mjs "$RUNNER_TEMP/personal-factory-full"
+      - name: Upload the versioned installer
+        if: github.repository == 'DElements-Lab/skill-factory' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: personal-skill-factory-full
+          path: |
+            ${{ runner.temp }}/personal-factory-full/personal-skill-factory.zip
+            ${{ runner.temp }}/personal-factory-full/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
 
   local-pc:
     name: Local portal (${{ matrix.os }})
@@ -44,7 +56,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive -LiteralPath $zip -DestinationPath $install
           Set-Location (Join-Path $install 'skill-factory')
-          node --test test/personal-startup.test.mjs test/personal-portal.test.mjs
+          node --test test/personal-startup.test.mjs test/personal-portal.test.mjs test/personal-full.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tools/personal-pilot.mjs smoke (Join-Path $env:RUNNER_TEMP 'personal-factory-pc-output')
 
