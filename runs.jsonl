@@ -14,3 +14,4 @@
 {"date":"2026-12-10T18:11:07.843Z","mode":"dry","ok":true,"usd":0}
 {"date":"2026-12-10T18:28:19.962Z","mode":"dry","ok":true,"usd":0}
 {"date":"2026-12-11T00:47:09.731Z","mode":"dry","ok":false,"usd":0,"warnings":["Audit is 11 days old (published 2026-11-30), older than 10"]}
+{"date":"2026-12-11T04:50:54.266Z","mode":"dry","ok":false,"usd":0,"warnings":["Audit is 11 days old (published 2026-11-30), older than 10","drive-files: 336 of 372 files not read, first 10AcZSeN: drive metadata: HTTP 404 File not found: 10AcZSeN8w6ewef_VyNsb3QCAax61C-Ob."]}
