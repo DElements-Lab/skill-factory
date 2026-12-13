@@ -1,6 +1,6 @@
 # Skill catalog
 
-Built by sf_catalog on 2026-12-13T17:01:11.770Z: 117 skills in 14 repos. One row each in catalog.jsonl (this folder);
+Built by sf_catalog on 2026-12-13T21:01:12.393Z: 117 skills in 14 repos. One row each in catalog.jsonl (this folder);
 this page is for reading. Status: released (a department or factory repo), legacy (an old skill repo, read only),
 superseded (an old copy of a released skill; the old repo is not changed).
 
@@ -258,67 +258,3 @@ Fashion production staff: garment design and tech packs, fabrics and trims, samp
 | MKT-Content-Skills/skills/example-hello/SKILL.md | MKT-Tiktok-Skills/skills/example-hello/SKILL.md | same file |
 | MKT-Shopee-Skills/skills/example-hello/SKILL.md | MKT-Tiktok-Skills/skills/example-hello/SKILL.md | same file |
 | dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md | dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md | same file |
-
-## BA/PM review (2026-12-13T18:02:37.947Z, review-criteria/1)
-
-Verdicts: 60 pass, 51 warn, 6 fail (fail: a block criterion failed; warn: a warn criterion failed).
-A criterion with no threshold yet runs as info: counted, not deciding. Model criteria come in M4, "used" with sf_evolve.
-
-| criterion | by | gate now | pass | fail | unknown |
-|---|---|---|---:|---:|---:|
-| correct | ba | info | 0 | 0 | 117 |
-| complete | ba | info | 0 | 0 | 117 |
-| quality | pm | info | 25 | 44 | 48 |
-| gaps | ba | info | 0 | 0 | 117 |
-| issues | pm | warn | 68 | 1 | 48 |
-| needed | ba | info | 0 | 0 | 117 |
-| gemini_web | ba | warn | 63 | 54 | 0 |
-| department | pm | info | 116 | 1 | 0 |
-| not_duplicate | pm | block | 112 | 5 | 0 |
-| licence | pm | info | 117 | 0 | 0 |
-| fresh | pm | info | 117 | 0 | 0 |
-| used | pm | info | 0 | 0 | 117 |
-| safe | ba | block | 68 | 1 | 48 |
-| traceable | pm | info | 117 | 0 | 0 |
-
-### Duplicates: proposals (nothing is removed by this review)
-
-| skill | other | why | proposal |
-|---|---|---|---|
-| Common-Skills/skills/de-vibecoding-skill/SKILL.md | IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md | same name | both in old repos (legacy or superseded, read only): nothing to do until the old repos retire |
-| Common-Skills/skills/de-vibecoding-skill/SKILL.md | dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md | same name | old copy Common-Skills/skills/de-vibecoding-skill/SKILL.md of released dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md | dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md | same file | old copy IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md of released dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ai-backend/llm-serving/SKILL.md | dept-it/skills/it-ai-backend/llm-serving/SKILL.md | same file | old copy IT-skills/skills/ai-backend/llm-serving/SKILL.md of released dept-it/skills/it-ai-backend/llm-serving/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ai-backend/rag-service/SKILL.md | dept-it/skills/it-ai-backend/rag-service/SKILL.md | same file | old copy IT-skills/skills/ai-backend/rag-service/SKILL.md of released dept-it/skills/it-ai-backend/rag-service/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/appsec/auth-implementation/SKILL.md | dept-it/skills/it-appsec/auth-implementation/SKILL.md | same file | old copy IT-skills/skills/appsec/auth-implementation/SKILL.md of released dept-it/skills/it-appsec/auth-implementation/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/appsec/dependency-security/SKILL.md | dept-it/skills/it-appsec/dependency-security/SKILL.md | same file | old copy IT-skills/skills/appsec/dependency-security/SKILL.md of released dept-it/skills/it-appsec/dependency-security/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/appsec/secrets-management/SKILL.md | dept-it/skills/it-appsec/secrets-management/SKILL.md | same file | old copy IT-skills/skills/appsec/secrets-management/SKILL.md of released dept-it/skills/it-appsec/secrets-management/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/appsec/secure-coding/SKILL.md | dept-it/skills/it-appsec/secure-coding/SKILL.md | same file | old copy IT-skills/skills/appsec/secure-coding/SKILL.md of released dept-it/skills/it-appsec/secure-coding/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/appsec/security-auditing/SKILL.md | dept-it/skills/it-appsec/security-auditing/SKILL.md | same file | old copy IT-skills/skills/appsec/security-auditing/SKILL.md of released dept-it/skills/it-appsec/security-auditing/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/auto/database-repositories-skill/SKILL.md | dept-it/skills/it-backend/database-repositories-skill/SKILL.md | same file | old copy IT-skills/skills/auto/database-repositories-skill/SKILL.md of released dept-it/skills/it-backend/database-repositories-skill/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/auto/paygate-engineering/SKILL.md | dept-it/skills/it-backend/paygate-engineering/SKILL.md | same file | old copy IT-skills/skills/auto/paygate-engineering/SKILL.md of released dept-it/skills/it-backend/paygate-engineering/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/backend/api-design/SKILL.md | dept-it/skills/it-backend/api-design/SKILL.md | same file | old copy IT-skills/skills/backend/api-design/SKILL.md of released dept-it/skills/it-backend/api-design/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/backend/backend-architecture/SKILL.md | dept-it/skills/it-backend/backend-architecture/SKILL.md | same file | old copy IT-skills/skills/backend/backend-architecture/SKILL.md of released dept-it/skills/it-backend/backend-architecture/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/backend/docker-deployment/SKILL.md | dept-it/skills/it-backend/docker-deployment/SKILL.md | same file | old copy IT-skills/skills/backend/docker-deployment/SKILL.md of released dept-it/skills/it-backend/docker-deployment/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/backend/observability/SKILL.md | dept-it/skills/it-backend/observability/SKILL.md | same file | old copy IT-skills/skills/backend/observability/SKILL.md of released dept-it/skills/it-backend/observability/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/backend/queue-background-jobs/SKILL.md | dept-it/skills/it-backend/queue-background-jobs/SKILL.md | same file | old copy IT-skills/skills/backend/queue-background-jobs/SKILL.md of released dept-it/skills/it-backend/queue-background-jobs/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/data/data-architecture/SKILL.md | dept-it/skills/it-data/data-architecture/SKILL.md | same file | old copy IT-skills/skills/data/data-architecture/SKILL.md of released dept-it/skills/it-data/data-architecture/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/data/vector-data-pipeline/SKILL.md | dept-it/skills/it-data/vector-data-pipeline/SKILL.md | same file | old copy IT-skills/skills/data/vector-data-pipeline/SKILL.md of released dept-it/skills/it-data/vector-data-pipeline/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md | dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md | same file | old copy IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md of released dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ecommerce/shopify-development/SKILL.md | dept-it/skills/it-ecommerce/shopify-development/SKILL.md | same file | old copy IT-skills/skills/ecommerce/shopify-development/SKILL.md of released dept-it/skills/it-ecommerce/shopify-development/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md | dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md | same file | old copy IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md of released dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/ecommerce/webflow-development/SKILL.md | dept-it/skills/it-ecommerce/webflow-development/SKILL.md | same file | old copy IT-skills/skills/ecommerce/webflow-development/SKILL.md of released dept-it/skills/it-ecommerce/webflow-development/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md | dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md | same file | old copy IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md of released dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/security/it-infrastructure-security/SKILL.md | dept-it/skills/it-security/it-infrastructure-security/SKILL.md | same file | old copy IT-skills/skills/security/it-infrastructure-security/SKILL.md of released dept-it/skills/it-security/it-infrastructure-security/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/security/llm-agent-security/SKILL.md | dept-it/skills/it-security/llm-agent-security/SKILL.md | same file | old copy IT-skills/skills/security/llm-agent-security/SKILL.md of released dept-it/skills/it-security/llm-agent-security/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/shopify/shopify-admin-automation/SKILL.md | dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md | same file | old copy IT-skills/skills/shopify/shopify-admin-automation/SKILL.md of released dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/shopify/shopify-app-development/SKILL.md | dept-it/skills/it-shopify/shopify-app-development/SKILL.md | same file | old copy IT-skills/skills/shopify/shopify-app-development/SKILL.md of released dept-it/skills/it-shopify/shopify-app-development/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md | dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md | same file | old copy IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md of released dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/shopify/shopify-theme-development/SKILL.md | dept-it/skills/it-shopify/shopify-theme-development/SKILL.md | same file | old copy IT-skills/skills/shopify/shopify-theme-development/SKILL.md of released dept-it/skills/it-shopify/shopify-theme-development/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md | dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md | same file | old copy IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md of released dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/webflow/webflow-cms-api/SKILL.md | dept-it/skills/it-webflow/webflow-cms-api/SKILL.md | same file | old copy IT-skills/skills/webflow/webflow-cms-api/SKILL.md of released dept-it/skills/it-webflow/webflow-cms-api/SKILL.md: superseded in the catalog; the old repo is not changed |
-| IT-skills/skills/webflow/webflow-site-building/SKILL.md | dept-it/skills/it-webflow/webflow-site-building/SKILL.md | same file | old copy IT-skills/skills/webflow/webflow-site-building/SKILL.md of released dept-it/skills/it-webflow/webflow-site-building/SKILL.md: superseded in the catalog; the old repo is not changed |
-| MKT-Content-Skills/skills/example-hello/SKILL.md | MKT-Shopee-Skills/skills/example-hello/SKILL.md | same file | both in old repos (legacy or superseded, read only): nothing to do until the old repos retire |
-| MKT-Content-Skills/skills/example-hello/SKILL.md | MKT-Tiktok-Skills/skills/example-hello/SKILL.md | same file | both in old repos (legacy or superseded, read only): nothing to do until the old repos retire |
-| MKT-Shopee-Skills/skills/example-hello/SKILL.md | MKT-Tiktok-Skills/skills/example-hello/SKILL.md | same file | both in old repos (legacy or superseded, read only): nothing to do until the old repos retire |
-| dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md | dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md | same file | same file in two released repos: keep dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md (it, first released); remove dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md from dept-mkt-social or move it to common with a label (sf_evolve merge, M5) |
