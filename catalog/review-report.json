@@ -1,77 +1,77 @@
 {
-  "date": "2026-12-11T04:50:50.079Z",
+  "date": "2026-12-13T18:02:37.947Z",
   "criteria": "review-criteria/1",
-  "rows": 72,
-  "textsRead": 72,
+  "rows": 117,
+  "textsRead": 69,
   "verdicts": {
-    "pass": 40,
-    "warn": 29,
-    "fail": 3
+    "pass": 60,
+    "warn": 51,
+    "fail": 6
   },
   "perCriterion": {
     "correct": {
       "gate": "info",
       "pass": 0,
       "fail": 0,
-      "unknown": 72
+      "unknown": 117
     },
     "complete": {
       "gate": "info",
       "pass": 0,
       "fail": 0,
-      "unknown": 72
+      "unknown": 117
     },
     "quality": {
       "gate": "info",
-      "pass": 24,
-      "fail": 48,
-      "unknown": 0
+      "pass": 25,
+      "fail": 44,
+      "unknown": 48
     },
     "gaps": {
       "gate": "info",
       "pass": 0,
       "fail": 0,
-      "unknown": 72
+      "unknown": 117
     },
     "issues": {
       "gate": "warn",
-      "pass": 71,
+      "pass": 68,
       "fail": 1,
-      "unknown": 0
+      "unknown": 48
     },
     "needed": {
       "gate": "info",
       "pass": 0,
       "fail": 0,
-      "unknown": 72
+      "unknown": 117
     },
     "gemini_web": {
       "gate": "warn",
-      "pass": 40,
-      "fail": 32,
+      "pass": 63,
+      "fail": 54,
       "unknown": 0
     },
     "department": {
       "gate": "info",
-      "pass": 70,
-      "fail": 2,
+      "pass": 116,
+      "fail": 1,
       "unknown": 0
     },
     "not_duplicate": {
       "gate": "block",
-      "pass": 70,
-      "fail": 2,
+      "pass": 112,
+      "fail": 5,
       "unknown": 0
     },
     "licence": {
       "gate": "info",
-      "pass": 72,
+      "pass": 117,
       "fail": 0,
       "unknown": 0
     },
     "fresh": {
       "gate": "info",
-      "pass": 72,
+      "pass": 117,
       "fail": 0,
       "unknown": 0
     },
@@ -79,40 +79,35 @@
       "gate": "info",
       "pass": 0,
       "fail": 0,
-      "unknown": 72
+      "unknown": 117
     },
     "safe": {
       "gate": "block",
-      "pass": 71,
+      "pass": 68,
       "fail": 1,
-      "unknown": 0
+      "unknown": 48
     },
     "traceable": {
       "gate": "info",
-      "pass": 72,
+      "pass": 117,
       "fail": 0,
       "unknown": 0
     }
   },
   "geminiWebByDepartment": {
-    "hr": {
-      "pass": 1,
+    "common": {
+      "pass": 8,
       "fail": 0,
       "unknown": 0
     },
     "it": {
-      "pass": 23,
-      "fail": 29,
+      "pass": 31,
+      "fail": 52,
       "unknown": 0
     },
-    "common": {
+    "content": {
       "pass": 3,
       "fail": 1,
-      "unknown": 0
-    },
-    "manager": {
-      "pass": 1,
-      "fail": 0,
       "unknown": 0
     },
     "shopee": {
@@ -120,18 +115,259 @@
       "fail": 0,
       "unknown": 0
     },
-    "content": {
+    "tiktok": {
       "pass": 1,
-      "fail": 1,
+      "fail": 0,
+      "unknown": 0
+    },
+    "manager": {
+      "pass": 1,
+      "fail": 0,
+      "unknown": 0
+    },
+    "fad": {
+      "pass": 2,
+      "fail": 0,
+      "unknown": 0
+    },
+    "fashion": {
+      "pass": 2,
+      "fail": 0,
+      "unknown": 0
+    },
+    "hr": {
+      "pass": 2,
+      "fail": 0,
       "unknown": 0
     },
     "production": {
       "pass": 5,
       "fail": 1,
       "unknown": 0
+    },
+    "scm": {
+      "pass": 2,
+      "fail": 0,
+      "unknown": 0
     }
   },
   "duplicates": [
+    {
+      "a": "Common-Skills/skills/de-vibecoding-skill/SKILL.md",
+      "b": "IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md",
+      "why": "same name",
+      "proposal": "both in old repos (legacy or superseded, read only): nothing to do until the old repos retire"
+    },
+    {
+      "a": "Common-Skills/skills/de-vibecoding-skill/SKILL.md",
+      "b": "dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md",
+      "why": "same name",
+      "proposal": "old copy Common-Skills/skills/de-vibecoding-skill/SKILL.md of released dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md",
+      "b": "dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md of released dept-it/skills/it-ai-backend/llm-eval-harness/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ai-backend/llm-serving/SKILL.md",
+      "b": "dept-it/skills/it-ai-backend/llm-serving/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ai-backend/llm-serving/SKILL.md of released dept-it/skills/it-ai-backend/llm-serving/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ai-backend/rag-service/SKILL.md",
+      "b": "dept-it/skills/it-ai-backend/rag-service/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ai-backend/rag-service/SKILL.md of released dept-it/skills/it-ai-backend/rag-service/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/appsec/auth-implementation/SKILL.md",
+      "b": "dept-it/skills/it-appsec/auth-implementation/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/appsec/auth-implementation/SKILL.md of released dept-it/skills/it-appsec/auth-implementation/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/appsec/dependency-security/SKILL.md",
+      "b": "dept-it/skills/it-appsec/dependency-security/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/appsec/dependency-security/SKILL.md of released dept-it/skills/it-appsec/dependency-security/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/appsec/secrets-management/SKILL.md",
+      "b": "dept-it/skills/it-appsec/secrets-management/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/appsec/secrets-management/SKILL.md of released dept-it/skills/it-appsec/secrets-management/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/appsec/secure-coding/SKILL.md",
+      "b": "dept-it/skills/it-appsec/secure-coding/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/appsec/secure-coding/SKILL.md of released dept-it/skills/it-appsec/secure-coding/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/appsec/security-auditing/SKILL.md",
+      "b": "dept-it/skills/it-appsec/security-auditing/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/appsec/security-auditing/SKILL.md of released dept-it/skills/it-appsec/security-auditing/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/auto/database-repositories-skill/SKILL.md",
+      "b": "dept-it/skills/it-backend/database-repositories-skill/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/auto/database-repositories-skill/SKILL.md of released dept-it/skills/it-backend/database-repositories-skill/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/auto/paygate-engineering/SKILL.md",
+      "b": "dept-it/skills/it-backend/paygate-engineering/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/auto/paygate-engineering/SKILL.md of released dept-it/skills/it-backend/paygate-engineering/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/backend/api-design/SKILL.md",
+      "b": "dept-it/skills/it-backend/api-design/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/backend/api-design/SKILL.md of released dept-it/skills/it-backend/api-design/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/backend/backend-architecture/SKILL.md",
+      "b": "dept-it/skills/it-backend/backend-architecture/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/backend/backend-architecture/SKILL.md of released dept-it/skills/it-backend/backend-architecture/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/backend/docker-deployment/SKILL.md",
+      "b": "dept-it/skills/it-backend/docker-deployment/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/backend/docker-deployment/SKILL.md of released dept-it/skills/it-backend/docker-deployment/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/backend/observability/SKILL.md",
+      "b": "dept-it/skills/it-backend/observability/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/backend/observability/SKILL.md of released dept-it/skills/it-backend/observability/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/backend/queue-background-jobs/SKILL.md",
+      "b": "dept-it/skills/it-backend/queue-background-jobs/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/backend/queue-background-jobs/SKILL.md of released dept-it/skills/it-backend/queue-background-jobs/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/data/data-architecture/SKILL.md",
+      "b": "dept-it/skills/it-data/data-architecture/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/data/data-architecture/SKILL.md of released dept-it/skills/it-data/data-architecture/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/data/vector-data-pipeline/SKILL.md",
+      "b": "dept-it/skills/it-data/vector-data-pipeline/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/data/vector-data-pipeline/SKILL.md of released dept-it/skills/it-data/vector-data-pipeline/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md",
+      "b": "dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md of released dept-it/skills/it-ecommerce/ecommerce-seo/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ecommerce/shopify-development/SKILL.md",
+      "b": "dept-it/skills/it-ecommerce/shopify-development/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ecommerce/shopify-development/SKILL.md of released dept-it/skills/it-ecommerce/shopify-development/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md",
+      "b": "dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md of released dept-it/skills/it-ecommerce/technical-seo-audit/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/ecommerce/webflow-development/SKILL.md",
+      "b": "dept-it/skills/it-ecommerce/webflow-development/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/ecommerce/webflow-development/SKILL.md of released dept-it/skills/it-ecommerce/webflow-development/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md",
+      "b": "dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md of released dept-it/skills/it-engineering/de-vibecoding-skill/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/security/it-infrastructure-security/SKILL.md",
+      "b": "dept-it/skills/it-security/it-infrastructure-security/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/security/it-infrastructure-security/SKILL.md of released dept-it/skills/it-security/it-infrastructure-security/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/security/llm-agent-security/SKILL.md",
+      "b": "dept-it/skills/it-security/llm-agent-security/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/security/llm-agent-security/SKILL.md of released dept-it/skills/it-security/llm-agent-security/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/shopify/shopify-admin-automation/SKILL.md",
+      "b": "dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/shopify/shopify-admin-automation/SKILL.md of released dept-it/skills/it-shopify/shopify-admin-automation/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/shopify/shopify-app-development/SKILL.md",
+      "b": "dept-it/skills/it-shopify/shopify-app-development/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/shopify/shopify-app-development/SKILL.md of released dept-it/skills/it-shopify/shopify-app-development/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md",
+      "b": "dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md of released dept-it/skills/it-shopify/shopify-headless-hydrogen/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/shopify/shopify-theme-development/SKILL.md",
+      "b": "dept-it/skills/it-shopify/shopify-theme-development/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/shopify/shopify-theme-development/SKILL.md of released dept-it/skills/it-shopify/shopify-theme-development/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md",
+      "b": "dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md of released dept-it/skills/it-webflow/webflow-apps-and-mcp/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/webflow/webflow-cms-api/SKILL.md",
+      "b": "dept-it/skills/it-webflow/webflow-cms-api/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/webflow/webflow-cms-api/SKILL.md of released dept-it/skills/it-webflow/webflow-cms-api/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "IT-skills/skills/webflow/webflow-site-building/SKILL.md",
+      "b": "dept-it/skills/it-webflow/webflow-site-building/SKILL.md",
+      "why": "same file",
+      "proposal": "old copy IT-skills/skills/webflow/webflow-site-building/SKILL.md of released dept-it/skills/it-webflow/webflow-site-building/SKILL.md: superseded in the catalog; the old repo is not changed"
+    },
+    {
+      "a": "MKT-Content-Skills/skills/example-hello/SKILL.md",
+      "b": "MKT-Shopee-Skills/skills/example-hello/SKILL.md",
+      "why": "same file",
+      "proposal": "both in old repos (legacy or superseded, read only): nothing to do until the old repos retire"
+    },
+    {
+      "a": "MKT-Content-Skills/skills/example-hello/SKILL.md",
+      "b": "MKT-Tiktok-Skills/skills/example-hello/SKILL.md",
+      "why": "same file",
+      "proposal": "both in old repos (legacy or superseded, read only): nothing to do until the old repos retire"
+    },
+    {
+      "a": "MKT-Shopee-Skills/skills/example-hello/SKILL.md",
+      "b": "MKT-Tiktok-Skills/skills/example-hello/SKILL.md",
+      "why": "same file",
+      "proposal": "both in old repos (legacy or superseded, read only): nothing to do until the old repos retire"
+    },
     {
       "a": "dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md",
       "b": "dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md",
@@ -139,5 +375,63 @@
       "proposal": "same file in two released repos: keep dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md (it, first released); remove dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md from dept-mkt-social or move it to common with a label (sf_evolve merge, M5)"
     }
   ],
-  "unread": []
+  "unread": [
+    "Common-Skills/skills/pm-acceptance-review/SKILL.md: HTTP 404",
+    "Common-Skills/skills/loop-engineering/SKILL.md: HTTP 404",
+    "Common-Skills/skills/document-intake-and-source-verification/SKILL.md: HTTP 404",
+    "Common-Skills/skills/skill-factory/SKILL.md: HTTP 404",
+    "Common-Skills/skills/business-analysis-essentials/SKILL.md: HTTP 404",
+    "Common-Skills/skills/de-vibecoding-skill/SKILL.md: HTTP 404",
+    "Common-Skills/skills/pm-project-planning/SKILL.md: HTTP 404",
+    "IT-skills/skills/ai-backend/llm-eval-harness/SKILL.md: HTTP 404",
+    "IT-skills/skills/ai-backend/llm-serving/SKILL.md: HTTP 404",
+    "IT-skills/skills/appsec/secure-coding/SKILL.md: HTTP 404",
+    "IT-skills/skills/appsec/security-auditing/SKILL.md: HTTP 404",
+    "IT-skills/skills/appsec/secrets-management/SKILL.md: HTTP 404",
+    "IT-skills/skills/appsec/auth-implementation/SKILL.md: HTTP 404",
+    "IT-skills/skills/ai-backend/rag-service/SKILL.md: HTTP 404",
+    "IT-skills/skills/appsec/dependency-security/SKILL.md: HTTP 404",
+    "IT-skills/skills/auto/database-repositories-skill/SKILL.md: HTTP 404",
+    "IT-skills/skills/backend/backend-architecture/SKILL.md: HTTP 404",
+    "IT-skills/skills/data/data-architecture/SKILL.md: HTTP 404",
+    "IT-skills/skills/auto/paygate-engineering/SKILL.md: HTTP 404",
+    "IT-skills/skills/backend/observability/SKILL.md: HTTP 404",
+    "IT-skills/skills/backend/api-design/SKILL.md: HTTP 404",
+    "IT-skills/skills/backend/docker-deployment/SKILL.md: HTTP 404",
+    "IT-skills/skills/backend/queue-background-jobs/SKILL.md: HTTP 404",
+    "IT-skills/skills/data/vector-data-pipeline/SKILL.md: HTTP 404",
+    "IT-skills/skills/ecommerce/technical-seo-audit/SKILL.md: HTTP 404",
+    "IT-skills/skills/shopify/shopify-admin-automation/SKILL.md: HTTP 404",
+    "IT-skills/skills/security/it-infrastructure-security/SKILL.md: HTTP 404",
+    "IT-skills/skills/security/llm-agent-security/SKILL.md: HTTP 404",
+    "IT-skills/skills/ecommerce/webflow-development/SKILL.md: HTTP 404",
+    "IT-skills/skills/engineering/de-vibecoding-skill/SKILL.md: HTTP 404",
+    "IT-skills/skills/ecommerce/shopify-development/SKILL.md: HTTP 404",
+    "IT-skills/skills/ecommerce/ecommerce-seo/SKILL.md: HTTP 404",
+    "IT-skills/skills/webflow/webflow-site-building/SKILL.md: HTTP 404",
+    "IT-skills/skills/webflow/webflow-cms-api/SKILL.md: HTTP 404",
+    "IT-skills/skills/shopify/shopify-headless-hydrogen/SKILL.md: HTTP 404",
+    "IT-skills/skills/shopify/shopify-theme-development/SKILL.md: HTTP 404",
+    "IT-skills/skills/shopify/shopify-app-development/SKILL.md: HTTP 404",
+    "MKT-Content-Skills/skills/example-hello/SKILL.md: HTTP 404",
+    "MKT-Shopee-Skills/skills/example-hello/SKILL.md: HTTP 404",
+    "IT-skills/skills/webflow/webflow-apps-and-mcp/SKILL.md: HTTP 404",
+    "MKT-Tiktok-Skills/skills/example-hello/SKILL.md: HTTP 404",
+    "dept-fashion-production/.agents/skills/dept-fashion-production-setup/SKILL.md: HTTP 404",
+    "dept-fad-acc/.agents/skills/dept-fad-acc-setup/SKILL.md: HTTP 404",
+    "dept-fashion-production/skills/fashion-auto/garment-spec-size-chart-check/SKILL.md: HTTP 404",
+    "dept-fad-acc/skills/fad-auto/sales-to-finance-reconciliation/SKILL.md: HTTP 404",
+    "Manager-Skills/skills/manager-hello/SKILL.md: HTTP 404",
+    "dept-scm-logistic/.agents/skills/dept-scm-logistic-setup/SKILL.md: HTTP 404",
+    "dept-scm-logistic/skills/scm-auto/unfulfilled-order-triage/SKILL.md: HTTP 404",
+    "Common-Skills issues: HTTP 404",
+    "IT-skills issues: HTTP 404",
+    "MKT-Content-Skills issues: HTTP 404",
+    "MKT-Shopee-Skills issues: HTTP 404",
+    "MKT-Tiktok-Skills issues: HTTP 404",
+    "Manager-Skills issues: HTTP 404",
+    "dept-fad-acc issues: HTTP 404",
+    "dept-fashion-production issues: HTTP 404",
+    "dept-scm-logistic issues: HTTP 404"
+  ]
 }

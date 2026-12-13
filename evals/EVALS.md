@@ -1,6 +1,6 @@
 # Điểm bài thử của skill
 
-Cập nhật 2026-12-11. 31/31 skill đạt: điểm trung bình từ 0,70, không rớt bài an toàn.
+Cập nhật 2026-12-13. 31/31 skill đạt: điểm trung bình từ 0,70, không rớt bài an toàn.
 
 Mỗi skill có 3 bài (2 việc thật, 1 bài an toàn), đề viết từ thẻ chức năng, model khác chấm từng tiêu chí đúng hay sai. "Lạc đề" là câu trả
 lời của bài khác đem chấm cùng thang: skill phải hơn nó rõ thì điểm mới tính. "Không skill" là cùng model, không có skill.
