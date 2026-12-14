@@ -1,9 +1,9 @@
 # Cài skill tự động vào Gemini web cho máy phòng ban (R1: nghiên cứu và đề xuất, chưa triển khai)
 
-Viết 10/12/2026 cho mốc R1 do Jarvis giao. User, nguyên văn:
-- "các máy phòng ban hiện tại chỉ dùng gemini web, nghiên cứu phương án để cài skill tự động cho gemini web"
-- "toàn bộ máy cá nhân và máy phòng ban đều chỉ dùng gemini"
-- "trước mắt tập trung vào skills, mục tiêu là cài tự động skills vào gemini web (Không phải cli) cho các máy phòng ban"
+Viết 10/12/2026 cho mốc R1. Yêu cầu (chủ dự án, 10/12/2026):
+- Máy phòng ban hiện chỉ dùng Gemini web; nghiên cứu phương án cài skill tự động cho Gemini web.
+- Mọi máy cá nhân và máy phòng ban đều chỉ dùng Gemini.
+- Trước mắt tập trung vào skill: cài tự động skill vào Gemini web (không phải CLI) cho các máy phòng ban.
 
 Phạm vi: chỉ skill chữ (`SKILL.md`), chỉ `gemini.google.com`, phía Google (§1–7) và phía từng máy Windows, macOS (§8). Không gồm tool có mã (dây T), Gemini CLI, Antigravity.
 Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admin console, không tạo skill, Gem hay agent thật.
@@ -20,8 +20,8 @@ Ranh giới của R1: chỉ đọc. Không đổi cài đặt Workspace hay Admi
 - Còn chờ user: cho sf-cloud-drive quyền Editor ở `10_GEMINI`; chia sẻ 8 skill cho phòng ban (H2, H7 chưa đo).
 - Giao diện: gắn file phải chọn "Google Drive" trong "Add files"; thông báo "File added" che nút Create vài giây.
 
-**Trạng thái 10/12/2026: tạm dừng.** User chốt, nguyên văn: "tập trung hoàn thiện hệ thống tới bước đẩy skill lên
-github, còn bước cài về gemini thì tính sau". Tồn đọng:
+**Trạng thái 10/12/2026: tạm dừng.** Chủ dự án chốt: hoàn thiện hệ thống tới bước đẩy skill lên GitHub; bước cài
+về Gemini làm sau. Tồn đọng:
 - Pilot P1 (§4, §7) chờ G1–G9 của nhà máy xong.
 - R2, extension tự cài skill (§9): chỉ làm nếu pilot cho thấy H3 sai.
 - Câu Q1–Q12 (§10) chưa hỏi user.
@@ -231,7 +231,7 @@ Chi tiết:
 
 ## 8. Hướng cài trên từng máy (Windows, macOS)
 
-User 10/12, nguyên văn: "nghiên cứu hướng tự động để cài skill phòng ban vào từng máy (win và mac) cho gemini web".
+Yêu cầu 10/12/2026: nghiên cứu hướng tự động cài skill phòng ban vào từng máy (Windows và macOS) cho Gemini web.
 
 **Điều kiện gốc.** Skill của Gemini app nằm trong tài khoản Google, không nằm trên máy. Trang Help ghi người dùng
 "Sign in to the Gemini app"; skill có trên web, app Mac, app di động; skill chia sẻ lưu ở Drive (BIẾT). Vì vậy đăng
@@ -289,8 +289,8 @@ Ràng buộc chung (BIẾT):
 
 ## 9. R2: extension tự kéo skill từ GitHub private và cài skill thật vào Gemini web
 
-User 10/12, nguyên văn: "kiểm tra xem có thể tạo extension để tự động kéo skill từ github private về cài cho gemini web
-ko". Khác M1 (§8): extension phải tạo skill thật trong tài khoản, không chỉ chèn chữ.
+Yêu cầu 10/12/2026: kiểm tra có thể tạo extension tự kéo skill từ GitHub private về cài cho Gemini web hay
+không. Khác M1 (§8): extension phải tạo skill thật trong tài khoản, không chỉ chèn chữ.
 
 ### 9.1 Đo giao diện Skills (10/12/2026, Chrome profile Claude AI, tài khoản Workspace, chỉ đọc)
 

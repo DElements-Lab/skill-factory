@@ -1,7 +1,8 @@
 # BA/PM review of a skill (design M1; rule criteria run in sf_nightly since M2; model criteria M4)
 
-User, 11/12: "ở phần sản xuất skill thì BA PM lưu ý đánh giá skill có đúng, đủ, chất lượng không, có thiếu hay có vấn đề
-gì không,... sau này chúng mày phải tự đặt ra vấn đề, đặt tiêu chuẩn, đặt câu hỏi,... và tự giải quyết với nhau".
+Requirement (project owner, 11/12/2026): in skill production, the BA and PM roles check that each skill is correct,
+complete and of good quality, and find what is missing or wrong; over time they set the questions, the standards and the
+checks themselves and resolve them between them.
 
 ## What it is
 

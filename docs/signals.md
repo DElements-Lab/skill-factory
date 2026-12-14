@@ -65,7 +65,7 @@ Content-Type: application/json
 nhánh rỗng là đủ, không phải nới ruleset; sau đó App ghi tiếp được vì ruleset chỉ chặn lúc tạo:
 
 ```
-Set-Location -LiteralPath "C:\Tuong\Claude-temp\skill-factory"; if ($?) { $c = git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "signals: start"; git push origin "${c}:refs/heads/data/signals" }
+Set-Location -LiteralPath "<thư mục repo skill-factory>"; if ($?) { $c = git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "signals: start"; git push origin "${c}:refs/heads/data/signals" }
 ```
 
 **b. Quyền issue cho App phát hành.** App `delements-sf-publisher` hiện chỉ có `contents:write` (BIẾT). GitHub → Organization settings → Developer

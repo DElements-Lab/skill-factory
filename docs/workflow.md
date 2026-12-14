@@ -230,7 +230,7 @@ sẵn có của app. Dùng lại S0 (token hẹp), S9 (report), công tắc `sf_
 
 ## 3. Ít thao tác tay: điểm chạm người
 
-User 10/12: "tao muốn hệ thống chạy mượt mà, hoàn hảo, hạn chế thao tác tay và chất lượng phải đảm bảo". Luật của
+Yêu cầu 10/12/2026: hệ thống chạy ổn định, ít thao tác tay, chất lượng được bảo đảm. Luật của
 bản này: một điểm chạm người chỉ được giữ khi nó là **danh tính hoặc bí mật**, **tiền vượt trần**, hoặc **bản đầu của
 tool** (user chốt 09/12). Mọi điểm khác thay bằng cổng tự động có số đo.
 

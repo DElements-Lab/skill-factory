@@ -63,6 +63,7 @@ issues:
 bundle:
   repo: ..
   branch: main
+  exclude: ["docs/cards/**", "docs/handoff-*.md"]  # internal hand-off cards; the Drive folder has outside accounts
   allow:   # 14 findings read 14/12 (sf-m3): secret NAMES in comments and config, a key path, fake test keys; no values
     - ".harness/*.yaml:assigned_secret"
     - "infra/account.json:assigned_secret"
