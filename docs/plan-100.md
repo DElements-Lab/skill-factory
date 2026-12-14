@@ -34,7 +34,7 @@ Pre-mortem: hỏng thì nhiều khả năng vì Gemini chưa có tiền trước
 
 ## Số đo bài thử 11/12 (bước 8)
 
-31 skill nhà máy làm, 3 bài mỗi skill, có bước kiểm lại tiêu chí. Trả lời: claude-haiku-5-5, chấm: claude-sonnet-5-5, vì Gemini báo 402.
+31 skill nhà máy làm, 3 bài mỗi skill, có bước kiểm lại tiêu chí. Trả lời và chấm bằng hai AI khác Gemini, vì dịch vụ Gemini báo lỗi thanh toán (402) lúc đo.
 
 | Nhánh | Điểm trung bình |
 |---|---|
