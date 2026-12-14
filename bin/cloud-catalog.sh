@@ -111,7 +111,7 @@ echo "== check"
 validator="$W/src/dept-it/tools/validate-skills.mjs"
 [ -f "$validator" ] || { echo "trusted validator: dept-it tools/validate-skills.mjs not readable" >&2; exit 1; }
 echo "validator: dept-it $(git -C "$W/src/dept-it" rev-parse --short HEAD), sha256 $(sha256sum "$validator" | cut -c1-16)"
-bad=""; unread=""; passed=0
+bad=""; unread=""; drift=""; passed=0
 for r in $checked; do
   if [ ! -d "$W/src/$r/.git" ]; then
     unread="$unread $r"; echo "WARNING check $r: NOT READ"
@@ -120,8 +120,14 @@ for r in $checked; do
   else
     bad="$bad $r"; echo "check $r: FAIL"; sed 's/^/    /' "$W/check.log"
   fi
+  # X12: the copy a repo keeps for its Macs and local runs. Not used here (dept-it's is), so a stale copy only warns.
+  copy="$W/src/$r/tools/validate-skills.mjs"
+  # Line endings do not count: measured 14/12, Common-Skills keeps the same file with CRLF.
+  if [ "$r" != dept-it ] && [ -f "$copy" ] && [ "$(tr -d '\r' < "$copy" | sha256sum)" != "$(tr -d '\r' < "$validator" | sha256sum)" ]; then
+    drift="$drift $r"; echo "WARNING check $r: tools/validate-skills.mjs differs from dept-it's (sha256 $(sha256sum "$copy" | cut -c1-16)): copy dept-it's over it"
+  fi
 done
-echo "check: $passed pass, $(echo $bad | wc -w) fail, $(echo $unread | wc -w) not read"
+echo "check: $passed pass, $(echo $bad | wc -w) fail, $(echo $unread | wc -w) not read, $(echo $drift | wc -w) stale copies"
 
 echo "== build ($MODE, cards $CARDS)"
 rec=""; [ "$MODE" = write ] && rec="--record"

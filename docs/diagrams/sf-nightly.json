@@ -130,8 +130,8 @@
       "lane": "gate",
       "col": 5,
       "type": "security",
-      "label": "Chạy thử",
-      "sublabel": "tool giả · ca mẫu"
+      "label": "Chạy thử, chấm",
+      "sublabel": "tool giả · 3 bài thử"
     },
     {
       "id": "publish",
@@ -237,7 +237,7 @@
       "dot": "violet",
       "title": "Người vào khi nào",
       "items": [
-        "Nạp tiền Gemini khi sắp hết",
+        "Bổ sung số dư dịch vụ AI",
         "Muốn dừng cả nhà máy",
         "Muốn gỡ một skill đã phát hành"
       ]

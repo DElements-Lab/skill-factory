@@ -5,7 +5,7 @@
     "title": "Nhà máy skill: sơ đồ hệ thống",
     "output": "sf-system.html",
     "quality_profile": "showcase",
-    "subtitle": "Nét liền: đang chạy · Nét đứt: chạy thử hoặc dự kiến · 11/12/2026",
+    "subtitle": "Nét liền: đang chạy · Nét đứt: chạy thử hoặc dự kiến · cập nhật 11/12/2026",
     "legend": {
       "mode": "auto",
       "entries": {
@@ -112,6 +112,16 @@
       ]
     },
     {
+      "id": "evals",
+      "type": "security",
+      "label": "Bài thử",
+      "sublabel": "3 bài · từ 0,7 điểm",
+      "pos": [
+        330,
+        580
+      ]
+    },
+    {
       "id": "review",
       "type": "security",
       "label": "Duyệt",
@@ -127,7 +137,7 @@
       "label": "Phát hành",
       "sublabel": "commit và tag",
       "pos": [
-        330,
+        640,
         580
       ]
     },
@@ -147,7 +157,7 @@
       "label": "Gỡ, khôi phục",
       "sublabel": "người bấm chạy",
       "pos": [
-        40,
+        330,
         740
       ]
     },
@@ -157,7 +167,17 @@
       "label": "Repo phòng ban",
       "sublabel": "GitHub công ty",
       "pos": [
-        330,
+        640,
+        740
+      ]
+    },
+    {
+      "id": "library",
+      "type": "database",
+      "label": "Thư viện Gemini",
+      "sublabel": "mỗi phòng một file Drive",
+      "pos": [
+        940,
         740
       ]
     },
@@ -167,8 +187,8 @@
       "label": "Nhân viên",
       "sublabel": "dùng trong Gemini web",
       "pos": [
-        640,
-        740
+        940,
+        900
       ],
       "icon": "person"
     }
@@ -183,6 +203,7 @@
         "draft",
         "sandbox",
         "review",
+        "evals",
         "publish"
       ]
     }
@@ -226,6 +247,11 @@
     },
     {
       "from": "sandbox",
+      "to": "evals",
+      "label": "đạt"
+    },
+    {
+      "from": "evals",
       "to": "publish",
       "label": "đạt",
       "variant": "emphasis"
@@ -247,15 +273,21 @@
       "label": "bản trước"
     },
     {
-      "from": "repos",
-      "to": "staff",
-      "label": "đưa vào",
-      "variant": "dashed"
-    },
-    {
       "from": "evolve",
       "to": "select",
       "label": "bản mới",
+      "variant": "dashed"
+    },
+    {
+      "from": "repos",
+      "to": "library",
+      "label": "đồng bộ",
+      "variant": "dashed"
+    },
+    {
+      "from": "library",
+      "to": "staff",
+      "label": "chia sẻ",
       "variant": "dashed"
     }
   ],
@@ -273,16 +305,16 @@
       "dot": "emerald",
       "title": "Đã có",
       "items": [
-        "10/12: phát hành 24 lượt skill lên 3 repo",
-        "IT 15, Ecom 5, Production 4",
-        "Mọi bước chạy trên Harness Cloud, không dùng Mac"
+        "Danh mục đủ 117 skill của 15 repo",
+        "Thư viện Gemini cho 8 phòng ban",
+        "Mọi bước chạy trên Harness Cloud"
       ]
     },
     {
       "dot": "violet",
       "title": "Giới hạn",
       "items": [
-        "Trần chi Gemini 250.000 đồng một tháng, đặt ở phía Google",
+        "Có trần chi dịch vụ AI mỗi tháng",
         "Có trần số skill phát hành mỗi ngày",
         "Công tắc dừng toàn bộ"
       ]
@@ -291,9 +323,9 @@
       "dot": "amber",
       "title": "Chưa xong",
       "items": [
-        "Đưa skill vào Gemini web: đang hoãn",
-        "Cải tiến skill cũ: mới chạy thử",
-        "Lượt thử sáng 11/12 dừng vì hết tiền trả trước"
+        "Chia sẻ skill Gemini cho nhân viên",
+        "Đồng bộ thư viện tự động: chờ quyền Drive",
+        "Lượt viết skill kế tiếp: chờ số dư dịch vụ AI"
       ]
     }
   ]

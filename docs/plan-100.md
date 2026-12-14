@@ -73,6 +73,8 @@ Nguyên nhân: thẻ soạn không có ô cho luật của công ty và prompt b
 Không phát hành: `garment-spec-size-chart-check` (0,77 → 0,62, nguồn là SOP đăng bán chứ không phải tài liệu may), `shopee-live-session-planner`
 (0,72 → 0,72), `payslip-complaint-review` (0,83 → 0,92 nhưng bài thử phát hành đúng 0,70, sát ngưỡng).
 Đã gỡ `payslip-complaint-review`: chấm lại 3 lượt 0,73 · 0,65 · 0,63, trung bình 0,67; không skill 0,86 (dept-hr-admin PR #5).
+Soạn lại và phát hành lại tối 11/12 (PR #6, `3dbd5f1`), trung bình 3 lượt: đề luật công ty 1,00 (không skill 0,51), bài thử phát hành 0,81 (không skill 0,83),
+bộ đề thứ ba 0,87 ở lần chấm đầu khi người soạn chưa xem đề (không skill 0,54). Skill giúp ở luật riêng của công ty; ở đề dùng luật bịa thì không hơn model trần.
 17 skill IT và Production lấy từ dự án công khai chưa đo theo cách này: chúng không có luật của công ty để đo.
 
 ## Việc chỉ user làm được (trạng thái đo 11/12 17:40)
