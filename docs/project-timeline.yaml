@@ -1,7 +1,7 @@
 # Source of the Project Timeline sheet (skill project-timeline). Notes are read by people outside IT:
 # plain wording, no personal names, no secrets, no cost figures.
 project: SKILL FACTORY
-drive_folder: 1SnIgifp-UuOUUPO82F-vn0e3T0YnqnBG  # root of the project folder; the Sheet sits here
+drive_folder: 1MncsNkYO9D60m2g6oUASybFOphcxTrbh  # root of the project folder; the Sheet sits here (IT drive layout of 14/12: 01 Runners, 02 Program Knowledge, 03 Releases)
 # client, targets, sop: the "Client Board" tab, read by the department (skill project-timeline 2b). Plain wording.
 client:
   department: "Phòng IT"
