@@ -29,7 +29,7 @@ function main(argv) {
     allowPositionals: true,
     options: { out: { type: "string" }, graph: { type: "string" }, vocab: { type: "string" } },
   });
-  const matched = positionals.map((p) => p.match(/^([a-z0-9][a-z0-9._-]*)=(.+)$/));
+  const matched = positionals.map((p) => p.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)=(.+)$/));
   if (!values.out || !matched.length || matched.some((m) => !m)) return usage();
   const roots = matched.map(([, label, dir]) => ({ label, dir: resolve(dir) }));
   const labels = roots.map((r) => r.label);

@@ -4,8 +4,9 @@
 # log: no push, no write to any repo. The cards part (a model, batches of 20 skills) is not in this version.
 # 0. pause: project variable sf_pause "true" skips the build; the run ends green (S-5).
 # 1. build: the graph of skills/ under the label skill-factory, as paths of this repo (skill-factory/skills/...).
-# The department repos need the read App (secret sf_app_read_key, not created yet): the step for them is below, commented
-# out, until that App, its secret and its id exist.
+# The department repos: sf_catalog builds their structure graph on every run with the read App (state:catalog/nodes.jsonl,
+# edges.jsonl; measured 14/12: 102 of 109 blobs equal to the repos' heads, the 7 others changed after that run). The step
+# below stays commented out so this pipeline keeps no secret; uncomment it only to rebuild that graph outside sf_catalog.
 # No secret, no trigger: run by hand. Registered in Harness by bin/infra.mjs (infra/harness.json).
 pipeline:
   name: sf_graph_backfill

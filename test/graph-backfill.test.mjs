@@ -110,6 +110,12 @@ test("bin/graph-backfill.mjs: report counts, unchanged artefacts reused, changed
   assert.deepEqual(where, ["dept-a/skills/ecom-auto/order-report/SKILL.md", "dept-a/skills/media-auto/video-cut/SKILL.md",
     "dept-a/skills/office-auto/notes/SKILL.md"]);
 
+  // A GitHub repository name keeps its capitals as the label (Common-Skills, as the catalog graph names it).
+  const third = tmp("sf-backfill-caps-");
+  const caps = run("--out", third, `Common-Skills=${repo}`);
+  assert.equal(caps.status, 0, caps.stderr);
+  assert.ok(Object.keys(report(third).labels).includes("Common-Skills"));
+  assert.equal(run("--out", second, `_a=${repo}`).status, 2, "a label must start with a letter or digit");
   assert.equal(run("--out", second).status, 2, "no root");
   assert.equal(run("--out", second, `a=${repo}`, `a=${repo}`).status, 2, "a label twice");
   assert.equal(run("--out", second, "--graph", join(repo, "nope"), `a=${repo}`).status, 1, "no earlier graph there");

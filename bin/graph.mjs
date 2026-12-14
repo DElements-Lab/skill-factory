@@ -27,7 +27,7 @@ function main(argv) {
   const vocab = loadVocab(values.vocab ? resolve(values.vocab) : undefined);
 
   if (command === "build") {
-    const roots = positionals.map((p) => p.match(/^([a-z0-9][a-z0-9._-]*)=(.+)$/));
+    const roots = positionals.map((p) => p.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)=(.+)$/));
     if (!values.out || !roots.length || roots.some((m) => !m)) return usage();
     const labels = roots.map((m) => m[1]);
     if (new Set(labels).size !== labels.length) return usage("a label is given twice");
