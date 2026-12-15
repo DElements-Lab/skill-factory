@@ -416,3 +416,41 @@ test("probe-model: the sandbox reads the note in its skill folder and its tool c
   assert.deepEqual([none.code, none.lines[3]],
     [1, 'FAIL  sandbox  reply "OK", 0 tool call(s), 1 request(s); thought signature on 0 of 0 tool call(s) sent back: no tool round trip']);
 });
+
+test("a role's own time cap: a request that hangs or meets HTTP 503 is sent once more, then the turn fails", async () => {
+  const reply = { choices: [{ message: { content: "VERDICT x | pass" }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
+  const answers = [];
+  const fakeFetch = async (_url, init) => {
+    const next = answers.shift();
+    if (next === "hang") {
+      return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+    }
+    if (next === 503) return new Response(JSON.stringify({ error: { code: 503, message: "high demand" } }), { status: 503 });
+    return new Response(JSON.stringify(reply), { status: 200 });
+  };
+  const c = loadModelConfig({ ...MODELS, roleTimeoutSeconds: { reviewer: 10 }, retries: { reviewer: 1 } });
+  assert.equal(c.roleTimeoutMs.reviewer, 10000);
+  assert.throws(() => loadModelConfig({ ...MODELS, retries: { judge: 1 } }), /retries/);
+  assert.throws(() => loadModelConfig({ ...MODELS, roleTimeoutSeconds: { reviewer: 5 } }), /roleTimeoutSeconds/);
+  const dir = tmp("sf-retry-");
+  const msg = join(dir, "m.md");
+  writeFileSync(msg, "review this");
+  const backend = (retries) => modelBackend({ api: "gemini-chat", endpoint: MODELS.endpoint, key: KEY, timeoutMs: 60000, maxToolCalls: 2,
+    fetch: fakeFetch, retryDelayMs: 1, agents: { r: { role: "reviewer", model: "m", tools: false, timeoutMs: 50, retries } } });
+  answers.push("hang", 200);
+  const b1 = backend(1);
+  assert.equal((await agentTurn(b1, { agent: "r", sessionKey: "agent:r:t-1", messageFile: msg })).text, "VERDICT x | pass");
+  assert.equal(b1.models().agents.r.retriedAfterTimeout, 1);
+  answers.push(503, 200);
+  const b2 = backend(1);
+  assert.equal((await agentTurn(b2, { agent: "r", sessionKey: "agent:r:t-2", messageFile: msg })).text, "VERDICT x | pass");
+  assert.equal(b2.models().agents.r.retriedAfter503, 1);
+  answers.push("hang", "hang");
+  await assert.rejects(agentTurn(backend(1), { agent: "r", sessionKey: "agent:r:t-3", messageFile: msg }), /aborted|timeout/i);
+  answers.length = 0;
+  answers.push(503, 503);
+  await assert.rejects(agentTurn(backend(1), { agent: "r", sessionKey: "agent:r:t-4", messageFile: msg }), /HTTP 503/);
+  answers.length = 0;
+  answers.push("hang");
+  await assert.rejects(agentTurn(backend(0), { agent: "r", sessionKey: "agent:r:t-5", messageFile: msg }), /aborted|timeout/i);
+});

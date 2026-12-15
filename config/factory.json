@@ -65,9 +65,12 @@
     "sandbox": "gemini-4-hydrogen",
     "reasoningEffort": { "drafter": "medium", "reviewer": "medium", "sandbox": "low" },
     "timeoutSeconds": 300,
+    "roleTimeoutSeconds": { "reviewer": 120 },
+    "retries": { "drafter": 1, "reviewer": 1, "sandbox": 1 },
     "maxToolCalls": 8
   },
   "review": { "batchSize": 1, "thinking": "off" },
+  "concurrency": 3,
   "evals": { "minMean": 0.7, "minMargin": 0.25, "arms": ["skill"], "gate": true, "recheckDays": 28, "maxPerRun": 8, "maxUsd": 1 },
   "prompts": { "reviewer": "prompts/reviewer.md", "sandbox": "prompts/sandbox.md" },
   "git": {

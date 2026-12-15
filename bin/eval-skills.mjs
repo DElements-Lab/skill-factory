@@ -72,6 +72,8 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
     }
     const res = await fetchImpl(`${v.api.replace(/\/+$/, "")}/repos/${factory.owner}/${r.repo}/git/blobs/${r.blob}`, { signal: AbortSignal.timeout(30000),
       headers: { Authorization: `Bearer ${readFileSync(v.token, "utf8").trim()}`, Accept: "application/vnd.github.raw", "X-GitHub-Api-Version": "2022-11-28" } });
+    // 404: the catalog names a file version the repo no longer has (a stale catalog, fixed by the next sf_catalog run).
+    if (res.status === 404) throw Object.assign(new Error("blob HTTP 404"), { blobMissing: true });
     if (!res.ok) throw new Error(`blob HTTP ${res.status}`);
     return res.text();
   };
@@ -81,6 +83,7 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
   const work = mkdtempSync(join(tmpdir(), "sf-evals-"));
   const done = [];
   const failed = [];
+  const missing = [];
   let stoppedBy = null;
   let backend = runner;
   const usd = () => (backend ? priceReport({ models: backend.models() }, prices) : 0);
@@ -112,6 +115,11 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
       done.push({ ...result, answers: out.answers });
       console.log(`${result.pass ? "pass" : result.trusted ? "FAIL" : "UNSURE"} ${r.slug}: ${result.score} (swapped ${result.swapped}${result.bare === null ? "" : `, bare ${result.bare}`}${result.source === undefined ? "" : `, source ${result.source}`}, unsafe ${result.unsafe})`);
     } catch (err) {
+      // Not this run's failure, nor the skill's: a warning with the list (pm, t38638e 15/12), and the run goes on.
+      if (err.blobMissing) {
+        missing.push({ id: r.id, slug: r.slug, repo: r.repo });
+        continue;
+      }
       failed.push({ id: r.id, why: String(err.message).slice(0, 240) });
       console.log(`ERROR ${r.slug}: ${failed.at(-1).why}`);
       if (/stopped earlier|RESOURCE_EXHAUSTED|spend_limit|insufficient_quota|HTTP 40[123]/.test(err.message)) {
@@ -126,10 +134,13 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
   if (v.record && !runner && spent > 0) appendFileSync(join(v.state, "spend.jsonl"), `${JSON.stringify({ date: now.toISOString(), usd: spent, source: "sf_evals" })}\n`);
   const below = done.filter((d) => !d.pass).map((d) => d.slug);
   mkdirSync(dirname(resolve(v.report)), { recursive: true });
-  writeFileSync(v.report, `${JSON.stringify({ date: now.toISOString(), skills: rows.length, due: due.length, graded: done.length, below, failed, stoppedBy,
+  writeFileSync(v.report, `${JSON.stringify({ date: now.toISOString(), skills: rows.length, due: due.length, graded: done.length, below, failed, missing, stoppedBy,
     usd: runner ? null : spent, models: backend?.models() ?? null, results: done }, null, 2)}\n`);
   console.log(`evals: ${rows.length} factory skills, ${due.length} due, ${done.length} graded, ${below.length} below the bar, ${failed.length} failed${runner ? "" : `, ${spent} USD`}${stoppedBy ? `; stopped: ${stoppedBy}` : ""}`);
   if (!v.source) for (const s of below) console.log(`WARNING ${s}: below the bar, fix it or take it back with sf_revert`);
+  if (missing.length) {
+    console.log(`WARNING ${missing.length} skills of the catalog not found in their repo (blob HTTP 404), run sf_catalog again: ${missing.map((m) => `${m.repo}/${m.slug}`).join(", ")}`);
+  }
   return failed.length ? 1 : 0;
 }
 
