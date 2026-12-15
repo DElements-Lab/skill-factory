@@ -301,5 +301,5 @@ pipeline:
                       set -e
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
-                      node bin/probe-model.mjs
-                  timeout: 5m
+                      node bin/bench-review.mjs
+                  timeout: 25m
