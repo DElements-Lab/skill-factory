@@ -4,18 +4,55 @@
 // reviewer answer one word. The sandbox makes one real tool round trip, as in layer 5: offered the fake tools, it is asked
 // to read a note in a skill folder of its workspace, gets the file back and answers with the word in it. The request
 // after the tool call shows whether each tool call went back with its thought signature (Gemini 3 and later want it
-// back). Prints names, models, counts and yes/no only, never a signature; exit 1 if any role fails.
+// back). Before the turns, one free request lists the models the key may call (GET <endpoint>/../models): it tells a key
+// that does not work, or belongs to another project, apart from a model or billing refusal on the turns (a Gemini 402
+// "prepayment credits are depleted" on every model is the billing account, not the key or the model, docs/workflow.md).
+// Prints names, models, counts and yes/no only, never a signature or the key; exit 1 if any role fails.
 // Usage: node bin/probe-model.mjs [--config <factory.json>]   (key: $SF_MODEL_KEY or models.keyFile)
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { modelRunner } from "../lib/model.mjs";
+import { loadModelConfig, modelRunner, readModelKey } from "../lib/model.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROLES = ["drafter", "reviewer", "sandbox"];
 const SLUG = "probe-note";
 const WORD = "LANTERN";
+
+/**
+ * The free check: list the models the key may call. Returns one line, never the key; the error text is cut short and
+ * anything shaped like a Google API key is masked.
+ * @param {unknown} models config/factory.json `models`
+ * @returns {Promise<{ ok: boolean, line: string }>}
+ */
+export async function keyCheck(models, { env = process.env, fetch = globalThis.fetch } = {}) {
+  const c = loadModelConfig(models);
+  const key = readModelKey(c, env);
+  const url = new URL("models", c.endpoint.replace(/\/chat\/completions$/, "/"));
+  let res;
+  let text;
+  try {
+    res = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { Authorization: `Bearer ${key}` } });
+    text = await res.text();
+  } catch (err) {
+    return { ok: false, line: `key   GET ${url.pathname} failed: ${String(err?.cause?.code ?? err?.message ?? err).slice(0, 120)}` };
+  }
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = null;
+  }
+  const mask = (t) => String(t).replace(/AIza[0-9A-Za-z_-]{10,}/g, "[key]").replace(key, "[key]").slice(0, 240);
+  if (!res.ok) {
+    const e = (Array.isArray(json) ? json[0] : json)?.error;
+    return { ok: false, line: `FAIL  key GET ${url.pathname} HTTP ${res.status}: ${mask(e?.message ?? text)}` };
+  }
+  const ids = new Set((json?.data ?? []).map((m) => String(m?.id ?? "").replace(/^models\//, "")));
+  const wanted = [...new Set(Object.values(c.roles))].map((m) => `${m} ${ids.has(m) ? "listed" : "not listed"}`);
+  return { ok: true, line: `ok    key GET ${url.pathname} HTTP ${res.status}, ${ids.size} model(s); ${wanted.join(", ")}` };
+}
 
 /**
  * @param {unknown} models config/factory.json `models`
@@ -53,6 +90,14 @@ export async function probe(models, { env = process.env, fetch = globalThis.fetc
   writeFileSync(join(note, "NOTE.md"), `The code word is ${WORD}.\n`);
 
   let failed = 0;
+  try {
+    const k = await keyCheck(models, { env, fetch });
+    log(k.line);
+    if (!k.ok) failed++;
+  } catch (err) {
+    failed++;
+    log(`FAIL  key ${err.message}`);
+  }
   for (const role of ROLES) {
     const agent = `probe_${role}`;
     const sessionKey = `agent:${agent}:probe`;
