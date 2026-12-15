@@ -325,6 +325,39 @@ Không có Q4 thì chỉ còn hai dòng cuối (chấm lại trên Cloud và iss
 - **Vì sao không đặt `sf_pause` sẵn:** nó bỏ qua cả lượt dry, bỏ qua bước chính của `sf_catalog`, `sf_evolve`, `sf_graph_backfill`,
   và làm `sf_tool_ci` đỏ.
 
+### Trần 30 phút một stage của Harness Cloud Free (t38638e, 15/12)
+
+- **Trần:** "Free | 30 minutes", cột "Maximum stage timeout"; "If the custom timeout exceeds the limit for your plan tier, the
+  stage is terminated at the plan limit." Gói Startup, Enterprise: 24 giờ. Nguồn:
+  https://developer.harness.io/continuous-integration/troubleshooting-and-resources/ci-subscription-mgmt (đọc 15/12/2026).
+  Trần tính theo stage; trang không nói gì về tổng của cả pipeline. `timeout: 2h` của step không cứu được.
+- **Lượt Expired `dGsetQEcQwm3GkBCvrzf6g` (dry, 15/12):** stage chạy 09:12:32–09:42:35 UTC, đúng 30 phút. Phút từng bước, đọc
+  từ log Harness (mỗi dòng có giờ):
+
+  | Bước | Phút | Ghi chú |
+  |---|---|---|
+  | Máy, clone, `pause` | 1,1 | trước khi `factory run` bắt đầu |
+  | prepare + plan | 0,05 | |
+  | select | 0,6 | không gọi model |
+  | draft: nạp nguồn | 1,1 | Drive, Audit, corpus |
+  | draft: 17 lượt model | 20,3 | khoảng 1,2 phút một lượt; 9 skill qua (6 project, 3 tài liệu), 2,25 phút một skill |
+  | factory: 9 skill | 7,0, chưa xong | review, sandbox, trial cases: chưa tới phần nào in ra |
+  | review BA/PM, evals, account | chưa tới | |
+
+  So với 10/12 (`HA-EH-diR-uFPQYSLoRTTQ`, cùng model): 16 giây một lượt draft, 21 giây một skill ở factory (khi đó chưa có
+  trial cases). Cùng việc, 15/12 chậm hơn khoảng 4 lần. Nên đếm số skill cố định không vừa được cả hai ngày.
+- **Cách sửa (t38638e): ngân sách giờ.** `bin/cloud-nightly.sh` cho mỗi phần một mốc `SF_STOP_AT` = giờ bắt đầu bước +
+  `nightly.stopMinutes` (`draft` 7, `factory` 16, `evals` 17 phút). Qua mốc thì không mở lượt model mới (`lib/budget.mjs`).
+  Skill chưa làm xong lấy trạng thái `deferred-time-budget` và chờ lượt sau, không tính là lỗi. Ngày model nhanh vẫn ra đủ
+  `maxNewPerRun` 10; ngày chậm ra ít hơn nhưng lượt vẫn xanh. Mốc chỉ xét trước mỗi skill: phần đang dở (một lượt draft, hay
+  sandbox, trial cases của một skill, vài lượt model) vẫn chạy cho xong, thường 1–4 phút. Còn 13 phút dư tới trần cho phần
+  đó, account và push; đích thường là 22 phút. Một lượt model treo tới `timeoutSeconds` 300 giây nhiều lần liền vẫn có thể
+  chạm trần: chưa chặn.
+- **Không chọn:** (a) hạ `afterCanary.draftsPerRun`: để vừa 22 phút ở tốc độ 15/12 thì phải còn khoảng 2 skill mỗi lượt,
+  tụt quá nửa. (c) tách stage: mỗi stage là một máy mới, phải chuyển skill nháp giữa các stage; lượt dry lại không ghi `state`,
+  nên lô sau chọn lại đúng skill của lô trước. (b) nâng gói: tốn tiền, user quyết.
+- **Sau khi sửa:** số phút, số skill mỗi lượt và sản lượng mỗi tuần đo ở lượt dry đầu tiên sau merge, ghi ở dòng dưới.
+
 **Một tin gom mỗi lượt** (chỉ khi có lỗi cứng, rollback hay dừng vì trần): nhãn lượt, số skill qua từng lớp, mã lỗi,
 link execution. Gửi qua Jarvis; Telegram chỉ trạng thái và số đo (không log, không code).
 

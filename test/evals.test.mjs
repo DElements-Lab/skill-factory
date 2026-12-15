@@ -148,6 +148,14 @@ test("eval-skills: grades factory skills only, writes cases, results, EVALS.md a
   const quiet = fakeRunner({ grade: () => ({ met: 4 }) });
   assert.equal(await main(args, { runner: quiet, now }), 0);
   assert.equal(quiet.seen.length, 0, "graded today: not due");
+  // Past the time budget (SF_STOP_AT, lib/budget.mjs) nothing more is graded, and that is not a failure.
+  process.env.SF_STOP_AT = "1";
+  try {
+    assert.equal(await main([...args, "--all"], { runner: quiet, now }), 0);
+  } finally {
+    delete process.env.SF_STOP_AT;
+  }
+  assert.deepEqual([quiet.seen.length, JSON.parse(readFileSync(join(dir, "eval-report.json"), "utf8")).stoppedBy], [0, "time budget"]);
   // A text that is not the catalog's version is an error, not a grade.
   writeFileSync(join(src, "skills/timesheet-check.md"), `${TEXT}x`);
   assert.equal(await main([...args, "--all"], { runner: quiet, now }), 1);

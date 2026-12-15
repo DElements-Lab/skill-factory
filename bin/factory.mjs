@@ -19,6 +19,7 @@ import { buildReviewPrompt, parseFunction, parseReview } from "../lib/review.mjs
 import { checkCard, loadVocab, readGraph, skillCard } from "../lib/graph.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
 import { EVAL_FILES, EVAL_ROLES, evaluateSkill, loadEvalConfig } from "../lib/evals.mjs";
+import { pastStop, TIME_BUDGET } from "../lib/budget.mjs";
 import { evalTemplates } from "./eval-skills.mjs";
 import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills, releaseUnit } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
@@ -150,6 +151,11 @@ const verdicts = new Map();
 const functions = new Map();
 for (let i = 0; i < candidates.length; i += batchSize) {
   const batch = candidates.slice(i, i + batchSize);
+  // Past SF_STOP_AT (lib/budget.mjs) no new turn starts in any layer; the skill waits for the next run.
+  if (pastStop()) {
+    for (const c of batch) verdicts.set(c.slug, { pass: false, target: null, reasons: ["time budget"], missing: true, late: true });
+    continue;
+  }
   const { prompt } = buildReviewPrompt(reviewTemplate, batch.map((c) => ({ name: c.slug, route: c.tableTarget ?? "needs-ai", text: c.text,
     files: c.files, similar: c.similar, neighbours: c.neighbours })), targets, config.departments, vocab);
   const reviewFile = join(work, `review-${i / batchSize + 1}.md`);
@@ -177,7 +183,8 @@ for (const c of candidates) {
   }
   if (c.near && c.near.with && !c.near.known) c.notes.push(`reviewer named ${c.near.with}, not one of the skills shown`);
   c.target = c.tableTarget ?? c.review.target;
-  if (c.review.missing) c.status = "error-reviewer-no-verdict";
+  if (c.review.late) c.status = TIME_BUDGET;
+  else if (c.review.missing) c.status = "error-reviewer-no-verdict";
   else if (!c.review.pass) c.status = "refused-by-reviewer";
   else if (!c.target) c.status = "refused-no-target";
   if (c.tableTarget && c.review.target && c.review.target !== c.tableTarget) c.notes.push(`reviewer would route to ${c.review.target}`);
@@ -187,6 +194,10 @@ for (const c of candidates) {
 let sandboxWorkspace = null;
 const sandboxTemplate = readFileSync(join(ROOT, config.prompts.sandbox), "utf8");
 for (const c of candidates.filter((x) => x.status === "staged")) {
+  if (pastStop()) {
+    c.status = TIME_BUDGET;
+    continue;
+  }
   try {
     sandboxWorkspace ??= await workspaceOf(backend, config.agents.sandbox);
     c.sandbox = await runSandbox(backend, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
@@ -203,6 +214,10 @@ for (const c of candidates.filter((x) => x.status === "staged")) {
 if (config.evals?.gate) {
   const templates = evalTemplates();
   for (const c of candidates.filter((x) => x.status === "staged")) {
+    if (pastStop()) {
+      c.status = TIME_BUDGET;
+      continue;
+    }
     const card = functions.get(c.slug)?.card;
     try {
       if (!card) throw new Error("no function card from layer 4 to write the cases from");
