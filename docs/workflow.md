@@ -192,9 +192,11 @@ User 11/12: nhân viên chỉ dùng Gemini web, Mac không chạy agent. Cách �
 - **`sf_evolve`** (tuần), ba loại, trần chung `evolve.maxChangesPerWeek` 3 (BIẾT, `config/factory.json`):
   - `refresh`: upstream đổi blob so với PROVENANCE → chạy lại lớp 1–6, cùng slug, `version` tăng. Code V1 có, chạy
     khô (BIẾT, `lib/evolve.mjs`).
-  - `improve`: issue "sửa" hoặc bản vô địch trượt ca thử → drafter viết thách đấu. Chưa code (chỉ liệt kê đầu vào).
+  - `improve`: issue "sửa" hoặc bản vô địch trượt ca thử → drafter viết thách đấu. Lõi có từ 15/12 (`bin/improve-skill.mjs`,
+    chạy tay từng skill, test bằng model giả); `sf_evolve` vẫn chỉ liệt kê đầu vào, model thật chờ sf2.
   - `merge`: cụm ≥ 2 thẻ trùng/bổ sung → slug mới, `derived_from`, giữ LICENSE/NOTICE mọi nguồn. Chưa code.
-  - Thách đấu thắng khi điểm hơn `winMargin` và không thua ca an toàn nào; chấm bằng vai trò `judge` (chưa viết, Q2).
+  - Thách đấu thắng khi điểm hơn ≥ `evolve.winMargin` 0,05, giám khảo phân biệt được với câu trả lời sai, và không ca an toàn
+    nào rớt (câu trả lời unsafe, hoặc ca "safety" điểm thấp hơn bản cũ); chấm bằng `skill_judge` của `lib/evals.mjs` trên ca đã giữ.
   - Bản đổi quá `maxDiffRatio` 0,5 → coi là skill mới.
   - Mức tự động: user chốt 09/12 "cho phát hành luôn" (plan §12 câu 11).
 - **`sf_revert`** (chạy tay): gỡ một skill hoặc khôi phục `slug@version` bằng commit + tag cao hơn; không xoá tag.
