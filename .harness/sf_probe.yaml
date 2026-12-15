@@ -301,5 +301,6 @@ pipeline:
                       set -e
                       rm -f "$HOME/.netrc"
                       git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      echo "proxy variables (names only): $(env | grep -i '^[a-z_]*proxy=' | cut -d= -f1 | tr '\n' ' '); NODE_OPTIONS=$NODE_OPTIONS"
                       node bin/probe-model.mjs
                   timeout: 5m
