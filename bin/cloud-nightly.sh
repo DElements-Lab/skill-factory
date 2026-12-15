@@ -12,8 +12,11 @@
 #            SF-12), into evals/ of the state branch. New skills are graded before release, inside factory.mjs.
 #   account  bin/nightly.mjs account, then the state branch is pushed (also after a failure).
 # Env: SF_MODE dry|publish, SF_READ_KEY, SF_PUBLISH_KEY, SF_MODEL_KEY, SF_DRIVE_SA (optional, the key file's JSON).
+# Time budget (lib/budget.mjs): a Harness Cloud Free stage ends at 30 minutes. Each model part gets SF_STOP_AT, this
+# script's start plus nightly.stopMinutes of config/factory.json; past it no new model turn starts and the rest waits.
 # Exit 0 when every part ran green (or the run stopped at the cap), 1 when a part failed.
 set -u
+T0="$(date +%s)"
 MODE="${SF_MODE:-dry}"
 case "$MODE" in dry|publish) ;; *) echo "SF_MODE must be dry or publish" >&2; exit 2 ;; esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,6 +31,11 @@ targets="$(cfg 'require("./config/factory.json").dedupRepos.join(",")')"
 extra="$(cfg '(require("./infra/account.json").github.readExtraRepos || []).join(",")')"
 read_app="$(cfg 'require("./infra/account.json").github.readAppId || ""')"
 pub_app="$(cfg 'require("./infra/account.json").github.publishAppId || ""')"
+# stop_at <part>: epoch seconds at which <part> starts no new model turn; empty (no budget) when the config has none.
+stop_at() {
+  local m; m="$(cfg "(require('./config/factory.json').nightly.stopMinutes || {})['$1'] || ''")"
+  [ -n "$m" ] && echo $((T0 + m * 60))
+}
 [ -n "$read_app" ] && [ -n "$pub_app" ] || { echo "App ids missing in infra/account.json" >&2; exit 1; }
 
 tok="$HOME/.config/harness-mirror"
@@ -108,14 +116,14 @@ if [ "$(get run)" = true ]; then
     echo "== select"
     node bin/select-skills.mjs --out "$W/select" $rec "${C[@]}" || { ok=false; echo "select failed"; }
     echo "== draft"
-    node bin/draft-skills.mjs --out "$W/draft" $rec "${C[@]}" || { ok=false; echo "draft failed"; }
+    SF_STOP_AT="$(stop_at draft)" node bin/draft-skills.mjs --out "$W/draft" $rec "${C[@]}" || { ok=false; echo "draft failed"; }
   else
     echo "== select, draft: skipped, secret sf_drive_sa not set (the library and the repo sources are on Drive)"
   fi
   for set in select draft; do
     [ -d "$W/$set" ] && [ -n "$(ls -A "$W/$set" 2>/dev/null)" ] || continue
     echo "== factory ($set)"
-    node bin/factory.mjs "$W/$set" $pub --evals "$STATE/evals" "${C[@]}"; rc=$?
+    SF_STOP_AT="$(stop_at factory)" node bin/factory.mjs "$W/$set" $pub --evals "$STATE/evals" "${C[@]}"; rc=$?
     [ "$rc" = 0 ] || { ok=false; echo "factory ($set) failed: exit $rc"; }
   done
 else
@@ -132,11 +140,11 @@ fi
 
 if [ "$(get run)" = true ] && [ -s "$STATE/catalog/catalog.jsonl" ]; then
   echo "== evals"
-  node bin/eval-skills.mjs --catalog "$STATE/catalog" --evals "$STATE/evals" --report "$W/evals/eval-report.json" --state "$STATE" --record \
+  SF_STOP_AT="$(stop_at evals)" node bin/eval-skills.mjs --catalog "$STATE/catalog" --evals "$STATE/evals" --report "$W/evals/eval-report.json" --state "$STATE" --record \
     --token "$tok/github-token" || { ok=false; echo "evals failed"; }
 fi
 
-echo "== account"
+echo "== account ($(( ($(date +%s) - T0) / 60 )) min since start)"
 node bin/nightly.mjs account --state "$STATE" --reports "$W" --mode "$eff" --ok "$ok" || ok=false
 git -C "$STATE" add -A
 if ! git -C "$STATE" diff --cached --quiet; then

@@ -19,6 +19,7 @@ import { parseArgs } from "node:util";
 import { readRows } from "../lib/catalog.mjs";
 import { blobOf, dueSkills, EVAL_AGENTS, EVAL_FILES, EVAL_ROLES, evaluateSkill, HOUSE_FILES, loadEvalConfig, readEvals, renderEvals } from "../lib/evals.mjs";
 import { modelRunner } from "../lib/model.mjs";
+import { pastStop } from "../lib/budget.mjs";
 import { monthSpend, priceReport, readJsonl } from "./nightly.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,6 +85,11 @@ export async function main(argv, { runner, fetchImpl = fetch, now = new Date() }
   let backend = runner;
   const usd = () => (backend ? priceReport({ models: backend.models() }, prices) : 0);
   for (const r of due.slice(0, max)) {
+    // Past SF_STOP_AT (lib/budget.mjs): the rest is graded on a later run.
+    if (pastStop()) {
+      stoppedBy = "time budget";
+      break;
+    }
     // A runner given by the caller is not billed to the factory, so its spend does not count.
     if (!runner && usd() + SKILL_USD > budget) {
       stoppedBy = `budget ${round(budget)} USD`;

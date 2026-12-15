@@ -22,6 +22,7 @@ import { DRAFT_STATUS, DRAFTED, draftTurn, evaluationLine, pickRecords, renderSk
 import { issueRecord, pickIssues } from "../lib/issues.mjs";
 import { modelRunner } from "../lib/model.mjs";
 import { workspaceOf } from "../lib/agent.mjs";
+import { pastStop } from "../lib/budget.mjs";
 import { interleave } from "../lib/docs.mjs";
 import { readSources, sourceLines } from "../lib/adapters/index.mjs";
 import { driveSession } from "../lib/drive.mjs";
@@ -143,6 +144,8 @@ try {
   const results = [];
   let corpus = [];
   let outage = null;
+  // Past SF_STOP_AT (lib/budget.mjs) no new turn starts; what was not drafted stays open for the next run.
+  let timeUp = false;
   let runner = null;
   const rules = loadRules(readFileSync(resolve(ROOT, config.rulesFile), "utf8"));
   if (requests.length || (limit > 0 && (projects.length || docs.length)) || videos.length) {
@@ -160,6 +163,10 @@ try {
     let streak = [];
     /** One drafting turn; false once turns fail in a row (an outage): the rest of the run is skipped. */
     const turnOf = async ({ record, retry }) => {
+      if (pastStop()) {
+        timeUp = true;
+        return false;
+      }
       const turn = await draftTurn(runner, {
         agent: draft.agent, workspace, thinking: draft.thinking, template, record, runTag, dir: turns,
         maxTranscriptChars: draft.maxTranscriptChars, quoteMinWords: draft.quoteMinWords, maxCopiedWords: draft.maxCopiedWords,
@@ -167,6 +174,8 @@ try {
       });
       const x = { key: keyOf(record), record, retry, ...turn };
       results.push(x);
+      // One line a turn, so the run's log carries how long each one took (Harness stamps every line).
+      console.log(`turn ${results.length}: ${x.status} ${x.key}`);
       streak = x.status === DRAFT_STATUS.turn ? [...streak, x] : [];
       if (streak.length < OUTAGE_STREAK) return true;
       outage = `${streak.length} drafting turns failed in a row (last: ${x.errors[0] ?? "no detail"}); the rest of the run is skipped`;
@@ -289,7 +298,7 @@ try {
   writeFileSync(join(out, "draft-report.json"), `${JSON.stringify({
     date, run: runTag, record: recordState, drive, library: { records: records.length, buckets, duplicateIds },
     state: { unreadableLines: state.unreadable, ignoredLines: known.ignored, inFlight }, pick: counts, paused, room, limit,
-    corpus: corpus.length, funnel, outage, stageError, evaluations,
+    corpus: corpus.length, funnel, outage, timeUp, stageError, evaluations,
     sources: read, projects: { checked, skipped: allProjects.length - projects.length },
     intake: intake && { counts: intake.counts, picked: intake.picked.map((x) => x.issue), skipped: intake.skipped, errors: intake.errors,
       improve: intake.improve.map((x) => ({ issue: x.issue, slug: x.slug, title: x.title, url: x.url, urgency: x.urgency, createdAt: x.createdAt })),
@@ -348,6 +357,7 @@ try {
     : "dry run: state not recorded (add --record)");
   // Exit 1 so the scheduled run reports it; what could be decided is already reported and recorded.
   if (outage) console.error(`WARNING ${outage}`);
+  if (timeUp) console.log(`time budget: SF_STOP_AT reached after ${results.length} results; the rest waits for the next run`);
   // A request repository the token cannot read is reported, not fatal: the videos and the other repositories go on.
   for (const e of intake?.errors ?? []) console.error(`WARNING intake ${e.repo}: ${e.error}`);
   if (stageError) console.error(`WARNING staging failed, this run stages nothing: ${stageError}`);

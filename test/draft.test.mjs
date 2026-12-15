@@ -437,6 +437,14 @@ test("draft-skills: turns, checks, layers 1/3/1b, report for the factory, --reco
   assert.deepEqual(reportOf("run-5").videos.map((v) => [v.status, v.recorded]), [["error-draft-turn", false], ["error-draft-turn", false]]);
   assert.equal(readFileSync(stateFile, "utf8"), stateBefore);
 
+  // Past the time budget (SF_STOP_AT, lib/budget.mjs) no turn starts: exit 0, nothing recorded, the videos stay open.
+  const lateCalls = calls().length;
+  const late = await run(process.execPath, [...fake.args, join(ROOT, "bin/draft-skills.mjs"), "--out", join(dir, "run-late"), "--library", library,
+    "--sources", sourcesFile, "--config", unpaused, "--record"], { env: { ...fake.env, SF_STOP_AT: "1" } });
+  assert.match(late.stdout, /time budget: SF_STOP_AT reached/);
+  assert.deepEqual([reportOf("run-late").timeUp, reportOf("run-late").videos.length, calls().length], [true, 0, lateCalls]);
+  assert.equal(readFileSync(stateFile, "utf8"), stateBefore);
+
   // A broken import-manual setting (here the routing table) stops the run before any AI turn.
   const broken = join(dir, "factory-broken.json");
   writeFileSync(broken, JSON.stringify({ ...factory, routingFile: "config/no-such-routing.tsv", pauseFile: join(dir, "NO-PAUSE"), stateFile: join(dir, "published.jsonl") }));

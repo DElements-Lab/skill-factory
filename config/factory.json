@@ -88,6 +88,7 @@
     "capVnd": 250000, "vndPerUsd": 26300, "candidatesPerRun": 0, "draftsPerRun": 2, "draftVideos": false, "maxNewPerRun": 10,
     "afterCanary": { "candidatesPerRun": 0, "draftsPerRun": 12, "draftVideos": true, "projectTries": 20 },
     "canaryDays": 0, "canaryMax": 1, "redRunsToDry": 3,
+    "stopMinutes": { "draft": 7, "factory": 16, "evals": 17 },
     "prices": { "gemini-4-carbon": { "in": 4.0, "out": 20.0 }, "gemini-4-neon": { "in": 3.0, "out": 15.0 }, "gemini-4-hydrogen": { "in": 1.5, "out": 7.5 } }
   }
 }
