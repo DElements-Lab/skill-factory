@@ -259,7 +259,7 @@ Fashion production staff: garment design and tech packs, fabrics and trims, samp
 | MKT-Shopee-Skills/skills/example-hello/SKILL.md | MKT-Tiktok-Skills/skills/example-hello/SKILL.md | same file |
 | dept-it/programs/harness-ops/macmini/skills/codegraph/SKILL.md | dept-mkt-social/programs/codegraph/skill/codegraph/SKILL.md | same file |
 
-## BA/PM review (2026-12-15T10:12:55.769Z, review-criteria/1)
+## BA/PM review (2026-12-15T11:26:53.227Z, review-criteria/1)
 
 Verdicts: 60 pass, 51 warn, 6 fail (fail: a block criterion failed; warn: a warn criterion failed).
 A criterion with no threshold yet runs as info: counted, not deciding. Model criteria come in M4, "used" with sf_evolve.
