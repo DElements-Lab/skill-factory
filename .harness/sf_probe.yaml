@@ -291,8 +291,11 @@ pipeline:
                     # Same image as sf_nightly (node:24-bookworm, pinned by digest).
                     image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
                     shell: Sh
+                    # Harness Cloud reaches the internet only through the proxy in HTTP(S)_PROXY; Node's fetch needs
+                    # this to use it, as in sf_nightly.
                     envVariables:
                       SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
+                      NODE_OPTIONS: --use-env-proxy
                     # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below holds a token.
                     command: |-
                       set -e
