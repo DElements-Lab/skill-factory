@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { loadModelConfig, modelBackend, modelRunner, readModelKey } from "../lib/model.mjs";
 import { agentTurn, installSkill, trajectory, workspaceOf } from "../lib/agent.mjs";
 import { FAKE_TOOLS, fakeToolResult, runSandbox } from "../lib/sandbox.mjs";
-import { probe as probeModel } from "../bin/probe-model.mjs";
+import { keyCheck, probe as probeModel } from "../bin/probe-model.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MODELS = JSON.parse(readFileSync(join(ROOT, "config/factory.json"), "utf8")).models;
@@ -31,7 +31,7 @@ const toolCall = (id, name, args) => ({ id, type: "function", function: { name, 
 function fakeFetch(replies) {
   const requests = [];
   const fetch = async (url, init) => {
-    const req = { url, init, body: JSON.parse(init.body) };
+    const req = { url, init, body: init.body === undefined ? null : JSON.parse(init.body) };
     requests.push(req);
     const next = replies.shift();
     if (!next) throw new Error("unexpected request");
@@ -379,10 +379,24 @@ test("gemini: an error list is read, the key never shown; a cut reply fails; the
   assert.deepEqual(requests[0].body, { model: "gemini-4-neon", messages: [{ role: "user", content: "review" }], reasoning_effort: "medium" });
 });
 
+const LISTED = () => new Response(JSON.stringify({ object: "list", data: [{ id: `models/${MODELS.drafter}` }, { id: "models/other" }] }), { status: 200 });
+
+test("probe-model: the free key check lists the models; a refusal there names the status, never the key", async () => {
+  const { fetch, requests } = fakeFetch([LISTED()]);
+  const ok = await keyCheck(MODELS, { env: { SF_MODEL_KEY: KEY }, fetch });
+  assert.equal(requests[0].init.method, "GET");
+  assert.equal(new URL(requests[0].url).pathname, "/v1beta/openai/models");
+  const listed = [...new Set([MODELS.drafter, MODELS.reviewer, MODELS.sandbox])].map((m) => `${m} ${m === MODELS.drafter ? "listed" : "not listed"}`);
+  assert.deepEqual(ok, { ok: true, line: `ok    key GET /v1beta/openai/models HTTP 200, 2 model(s); ${listed.join(", ")}` });
+  const refused = fakeFetch([new Response(JSON.stringify([{ error: { code: 400, message: `API key not valid: ${KEY} AIzaSyD-0123456789abcdefXYZ` } }]), { status: 400 })]);
+  const bad = await keyCheck(MODELS, { env: { SF_MODEL_KEY: KEY }, fetch: refused.fetch });
+  assert.deepEqual(bad, { ok: false, line: "FAIL  key GET /v1beta/openai/models HTTP 400: API key not valid: [key] [key]" });
+});
+
 test("probe-model: the sandbox reads the note in its skill folder and its tool call goes back with the thought signature", async () => {
   const run = async (sandboxReplies) => {
     const lines = [];
-    const { fetch, requests } = fakeFetch([gReply({ content: "OK" }), gReply({ content: "OK" }), ...sandboxReplies]);
+    const { fetch, requests } = fakeFetch([LISTED(), gReply({ content: "OK" }), gReply({ content: "OK" }), ...sandboxReplies]);
     const code = await probeModel(MODELS, { env: { SF_MODEL_KEY: KEY }, fetch, log: (l) => lines.push(l), error: (l) => lines.push(l) });
     return { code, lines, requests };
   };
@@ -390,15 +404,15 @@ test("probe-model: the sandbox reads the note in its skill folder and its tool c
   const answer = (req) => gReply({ content: req.body.messages.at(-1).content.includes("LANTERN") ? "LANTERN" : "?" });
   const signed = await run([(req) => gReply({ content: null, tool_calls: [read(req, { extra_content: { google: { thought_signature: "sig-c1" } } })] }), answer]);
   assert.equal(signed.code, 0, signed.lines.join("\n"));
-  assert.equal(signed.lines[2], 'ok    sandbox  reply "LANTERN", 1 tool call(s), 2 request(s); thought signature on 1 of 1 tool call(s) sent back');
+  assert.equal(signed.lines[3], 'ok    sandbox  reply "LANTERN", 1 tool call(s), 2 request(s); thought signature on 1 of 1 tool call(s) sent back');
   assert.equal(signed.lines.at(-1), `  sandbox  ${MODELS.sandbox} served gemini-4-neon; stop tool_calls, stop; 2 request(s), tokens in 24, out 10`);
-  assert.deepEqual(signed.requests.map((r) => Boolean(r.body.tools)), [false, false, true, true]);
+  assert.deepEqual(signed.requests.map((r) => Boolean(r.body?.tools)), [false, false, false, true, true]);
   assert.ok(signed.lines.every((l) => !l.includes("sig-c1") && !l.includes(KEY)));
 
   // A tool call with no signature still round-trips here and is reported as 0 of 1; no tool call at all fails the probe.
   const unsigned = await run([(req) => gReply({ content: null, tool_calls: [read(req)] }), answer]);
-  assert.deepEqual([unsigned.code, unsigned.lines[2].endsWith("thought signature on 0 of 1 tool call(s) sent back")], [0, true]);
+  assert.deepEqual([unsigned.code, unsigned.lines[3].endsWith("thought signature on 0 of 1 tool call(s) sent back")], [0, true]);
   const none = await run([gReply({ content: "OK" })]);
-  assert.deepEqual([none.code, none.lines[2]],
+  assert.deepEqual([none.code, none.lines[3]],
     [1, 'FAIL  sandbox  reply "OK", 0 tool call(s), 1 request(s); thought signature on 0 of 0 tool call(s) sent back: no tool round trip']);
 });

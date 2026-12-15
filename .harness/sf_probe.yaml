@@ -4,6 +4,10 @@
 #   codegraph (was sf_k0) no secret, no push.
 #   net       (was sf_net_diag, an inline pipeline outside the repo until now) proxy and reachability of the Cloud VM and
 #             of the factory image: names of proxy variables only, never their values.
+#   model     bin/probe-model.mjs with the key sf_nightly uses (secret sf_model_key_gemini): one free request lists the
+#             models the key may call, then one short turn per role. Tells a key that does not work, or belongs to another
+#             Google project, apart from a billing refusal (402 prepayment credits depleted) before a dry sf_nightly.
+#             Cost: a few hundred tokens. No push, no GitHub token.
 # Registered in Harness by bin/infra.mjs (infra/harness.json). sf_admins run it; sf_operators only view.
 #
 # --- ruleset ---
@@ -41,9 +45,9 @@ pipeline:
   variables:
     - name: kind
       type: String
-      description: ruleset, codegraph or net
+      description: ruleset, codegraph, net or model
       required: true
-      value: <+input>.allowedValues(ruleset,codegraph,net)
+      value: <+input>.allowedValues(ruleset,codegraph,net,model)
     - name: repo
       type: String
       description: "kind ruleset: target repo with its rulesets in place (dept-mkt-ecom or dept-mkt-social)"
@@ -260,4 +264,39 @@ pipeline:
                         b=$(curl -sI -o /dev/null -m 15 --noproxy '*' -w '%{http_code}/%{http_connect}' "$h" 2>/dev/null; echo " e$?")
                         echo "$h default=$a direct=$b"
                       done
+                  timeout: 5m
+    - stage:
+        name: model
+        identifier: model
+        type: CI
+        when:
+          pipelineStatus: Success
+          condition: <+pipeline.variables.kind> == "model"
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: model probe
+                  identifier: probe
+                  spec:
+                    connectorRef: dockerhub_anon_sf
+                    # Same image as sf_nightly (node:24-bookworm, pinned by digest).
+                    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+                    shell: Sh
+                    envVariables:
+                      SF_MODEL_KEY: <+secrets.getValue("sf_model_key_gemini")>
+                    # As in sf_ci: drop what the clone step left for gh_skill_factory, so nothing below holds a token.
+                    command: |-
+                      set -e
+                      rm -f "$HOME/.netrc"
+                      git config --local --unset-all 'http.https://github.com/.extraheader' || true
+                      node bin/probe-model.mjs
                   timeout: 5m
