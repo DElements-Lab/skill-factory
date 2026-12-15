@@ -1,6 +1,6 @@
 # Kết quả mốc sf-m5 (15/12/2026)
 
-Thẻ: t3f2407, mốc sf-m5. Làm từ `origin/main` a693bd2, nhánh `feat/sf-m5-core`. Không gọi Gemini; 0 lượt model thật.
+Thẻ: t3f2407, mốc sf-m5. Làm từ `origin/main` a693bd2, nhánh `feat/sf-m5-core`; PR #77 merge ở bdf7763. Không gọi Gemini; 0 lượt model thật.
 
 ## Lõi V2 `improve`
 - `bin/improve-skill.mjs` + `lib/improve.mjs` + `prompts/improve.md`: chấm bản thách đấu và skill đang dùng trên **cùng bộ ca đã giữ**
@@ -30,3 +30,15 @@ Dữ liệu: nhánh `state` 864d867 (lượt `sf_catalog` 13/12 21:01Z); 9 repo 
 ## Chờ
 sf2 (credit Prepay: K4 cards, V2 với model thật) · sf1, sf4 (SF-17), sf16 · G5 (phát hành). Không làm ở mốc này: V2 đầy đủ (nối vào
 `sf_evolve`), V3, cron.
+
+## §4c và t5ed887 (15/12, sau khi PR #77 merge ở bdf7763)
+| Mục | Kết quả |
+|---|---|
+| Gói code | `skill-factory-bundle-2026-12-15-bdf7763.zip`, cùng file Drive trong `01 Runners › Skill Factory › Source` (gói a693bd2 còn trong lịch sử phiên bản); quét bí mật exit 0; 171/171 file trùng từng byte với `git archive bdf7763` (bỏ thẻ nội bộ); SHA-256 `3871584f…1801` |
+| 00_README | dòng Code và dòng 03_CODE trỏ bdf7763 và gói mới; "Cập nhật lần cuối" 15/12; mở bằng tài khoản dự án trong trình duyệt, chụp ảnh: khớp 5/5 (SHA dòng Code, tên gói, SHA dòng 03_CODE, nội dung gói, ngày cập nhật) |
+| CODE doc, README Source | số bản bdf7763, mục "Thay đổi ngày 15/12/2026" (PR #77); README Source: SHA-256, 171/171 |
+| Sheet | `timeline.py push` UPDATED; `verify`: VERIFY OK, 19 việc, 10 xong, 2 bị chặn, 53%; ghi chú SF-18, SF-19 ngày 15/12 |
+| Google task | task có sẵn của dự án: thêm STATUS 15 Dec 2026 và DEBRIEF 15/12 lên trên; tải lại trang, đọc lại khớp |
+
+Nhập lại Doc bằng HTML làm mất dấu đầu dòng khi `ul.lst-kix_*` giữ `list-style-type:none` (dấu chấm nằm ở `li:before`, bị bỏ khi nhập);
+đổi thành `disc` trước khi tải lên thì giữ được.
