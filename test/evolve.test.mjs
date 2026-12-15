@@ -80,7 +80,7 @@ test("weekly cap: ISO weeks, changes already released this week count across kin
 });
 
 test("config: the evolve block of config/factory.json passes; a bad one stops at the edge", () => {
-  assert.deepEqual(loadEvolveConfig(FACTORY.evolve), { maxChangesPerWeek: 3, maxDiffRatio: 0.5, kinds: ["refresh", "improve", "merge"], tokenEnv: "SF_GITHUB_READ_TOKEN" });
+  assert.deepEqual(loadEvolveConfig(FACTORY.evolve), { maxChangesPerWeek: 3, maxDiffRatio: 0.5, winMargin: 0.05, kinds: ["refresh", "improve", "merge"], tokenEnv: "SF_GITHUB_READ_TOKEN" });
   const ok = FACTORY.evolve;
   for (const [bad, re] of [[undefined, /evolve\.\{/], [{ ...ok, maxChangesPerWeek: 3.5 }, /maxChangesPerWeek/], [{ ...ok, maxDiffRatio: 0 }, /maxDiffRatio/],
     [{ ...ok, maxDiffRatio: "0.5" }, /maxDiffRatio/], [{ ...ok, kinds: ["refresh", "rewrite"] }, /kinds/], [{ ...ok, kinds: [] }, /kinds/],

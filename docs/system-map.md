@@ -95,7 +95,7 @@ flowchart TB
 | tool reviewer | agent | `bin/tool-ci.mjs:92,97` (role `reviewer`) | layer 4 for a tool | tool files → verdict + card | `gemini-4-neon` medium | not run yet |
 | `skill_sandbox` | agent | `bin/factory.mjs:183` → `lib/sandbox.mjs:97` | layer 5: follow the skill with fake tools | task → tool calls → answer | `models.sandbox` | Cloud `sf_nightly` |
 | `probe_*` | agent | `bin/probe-model.mjs:39,62` | one short turn per role | fixed prompt → "OK" / file word | the three role models | Cloud: every `sf_nightly` |
-| `judge` | agent | not written (V2) | score champion vs challenger | eval case + 2 outputs → score | proposed `gemini-4-neon` medium | not written |
+| `judge` | agent | `skill_judge` of `lib/evals.mjs`, reused by `lib/improve.mjs` | score champion vs challenger | eval case + answers → score | reviewer model | V2 core, fake model in tests (needs sf2) |
 | `cards` | agent | not written (K4 cards part) | cards of released skills | skill → card | proposed Hydrogen low, Batch | not written |
 | select-skills | worker | `bin/select-skills.mjs` | layers 1, 1b, 1c, 3 on GitHub packs; caps | Drive library + GitHub → staged dir | none | Cloud `sf_nightly` |
 | import-manual | worker | `bin/import-manual.mjs` | stage hand-given or drafted skills | dir → staged dir | none | Cloud `sf_nightly` (sample) |
@@ -103,6 +103,7 @@ flowchart TB
 | graph | worker | `bin/graph.mjs` | structure graph, layer 1c by hand | dirs → nodes/edges/cards jsonl | none | in select/draft |
 | graph-backfill | worker | `bin/graph-backfill.mjs`, `sf_graph_backfill` | structure graph of released skills, blob check | checkouts → graph + report | none | written, not run on Cloud |
 | evolve | worker | `bin/evolve.mjs`, `sf_evolve` | refresh jobs, weekly cap | state files + upstream → `evolve-report.json` | none | written, not run on Cloud |
+| improve-skill | worker | `bin/improve-skill.mjs`, `lib/improve.mjs` | V2 core: challenger vs skill on kept cases, gate (gain ≥ `evolve.winMargin`, no safety fall) | SKILL.md + cases.jsonl → winner SKILL.md + `improve-report.json` | drafter, answerer, judge (fake in tests) | local tests only (needs sf2) |
 | tool-ci check / release | worker | `bin/tool-ci.mjs` | tool layers 1, 3, tests; release | tool dir → report / commit + tag | none | not run yet |
 | revert-skill | worker | `bin/revert-skill.mjs`, `sf_revert` | remove or restore a skill, next tag | slug → commit + tag | none | local tests only (needs G3) |
 | app-token | worker | `bin/app-token.mjs` | App key → 1-hour token file | key env → token file | none | used by `sf_probe`, `sf_revert` |
