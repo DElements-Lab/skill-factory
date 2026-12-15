@@ -160,5 +160,15 @@ test("eval-skills: grades factory skills only, writes cases, results, EVALS.md a
   writeFileSync(join(src, "skills/timesheet-check.md"), `${TEXT}x`);
   assert.equal(await main([...args, "--all"], { runner: quiet, now }), 1);
   assert.equal(await main(["--catalog", catalog]), 2);
+  // A blob the repo no longer has (HTTP 404, a stale catalog) is a warning with the list, not a failed run (pm, 15/12).
+  const token = join(dir, "token");
+  writeFileSync(token, "t0ken-for-test");
+  const gone = async () => new Response("Not Found", { status: 404 });
+  const byApi = ["--catalog", catalog, "--evals", evals, "--report", join(dir, "eval-report.json"), "--token", token, "--api", "https://api.test", "--all"];
+  assert.equal(await main(byApi, { runner: quiet, now, fetchImpl: gone }), 0);
+  const r404 = JSON.parse(readFileSync(join(dir, "eval-report.json"), "utf8"));
+  assert.deepEqual([r404.failed, r404.missing], [[], [{ id: "dept-hr-admin/x", slug: "timesheet-check", repo: "dept-hr-admin" }]]);
+  assert.deepEqual(runWarnings([join(dir, "eval-report.json")]),
+    ["catalog skills not found in their repo (blob HTTP 404), run sf_catalog again: dept-hr-admin/timesheet-check"]);
   assert.match(renderEvals([], { date: "2026-12-12", cfg }), /0\/0/);
 });

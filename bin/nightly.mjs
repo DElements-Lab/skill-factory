@@ -105,8 +105,12 @@ export function runWarnings(files) {
   // Released skills below the bar of their trial cases (bin/eval-skills.mjs): a person fixes them or runs sf_revert.
   for (const f of files.filter((p) => p.endsWith("eval-report.json"))) {
     try {
-      const below = JSON.parse(readFileSync(f, "utf8"))?.below ?? [];
+      const r = JSON.parse(readFileSync(f, "utf8"));
+      const below = r?.below ?? [];
       if (below.length) out.push(`below the bar of the trial cases: ${below.join(", ").slice(0, 300)}`);
+      // Catalog rows whose file version the repo no longer has: sf_catalog run again fixes them.
+      const missing = Array.isArray(r?.missing) ? r.missing : [];
+      if (missing.length) out.push(`catalog skills not found in their repo (blob HTTP 404), run sf_catalog again: ${missing.map((m) => `${m.repo}/${m.slug}`).join(", ").slice(0, 300)}`);
     } catch { out.push(`unreadable report ${f.split(/[\\/]/).pop()}`); }
   }
   return out;

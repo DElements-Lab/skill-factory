@@ -20,6 +20,7 @@ import { checkCard, loadVocab, readGraph, skillCard } from "../lib/graph.mjs";
 import { runSandbox } from "../lib/sandbox.mjs";
 import { EVAL_FILES, EVAL_ROLES, evaluateSkill, loadEvalConfig } from "../lib/evals.mjs";
 import { pastStop, TIME_BUDGET } from "../lib/budget.mjs";
+import { mapLimit } from "../lib/upstream.mjs";
 import { evalTemplates } from "./eval-skills.mjs";
 import { expandHome, gitRunner, namesByRepo, publishedOn, publishRepo, releaseSkills, releaseUnit } from "../lib/publish.mjs";
 import { appendLines, outcomeLines } from "../lib/state.mjs";
@@ -142,37 +143,60 @@ const knownNames = (c) => [...new Set([...c.neighbours.map((n) => n.name), ...c.
 // for ever and take the other skills of the run down with it.
 const short = (err) => String(err?.message ?? err).replace(/\s+/g, " ").slice(0, 200);
 
-// Layer 4: review turns of `review.batchSize` skills each, on an agent that cannot run commands. Small batches keep the
-// answer short enough for the model's output limit; a missing or cut-off verdict, or a failed turn, is an error.
+// Layers 4, 5 and 5b, one review batch (`review.batchSize` skills) at a time from review to trial cases, with up to
+// `concurrency` batches in flight (t38638e, 15/12). A model turn took 4-5 minutes that day, so layer by layer over seven
+// skills never reached layer 5 inside the run's time budget; skill by skill, the first ones come out whole while the
+// last wait for the next run. Every turn goes to its own session and files keyed by skill, so batches do not meet.
 const reviewTemplate = readFileSync(join(ROOT, config.prompts.reviewer), "utf8");
+const sandboxTemplate = readFileSync(join(ROOT, config.prompts.sandbox), "utf8");
+const evalTpl = config.evals?.gate ? evalTemplates() : null;
 const batchSize = Math.max(1, config.review?.batchSize ?? 2);
+const concurrency = Math.max(1, Math.min(8, config.concurrency ?? 1));
 const reviewReplies = [];
-const verdicts = new Map();
 const functions = new Map();
-for (let i = 0; i < candidates.length; i += batchSize) {
-  const batch = candidates.slice(i, i + batchSize);
+const batches = [];
+for (let i = 0; i < candidates.length; i += batchSize) batches.push(candidates.slice(i, i + batchSize));
+const secs = (t0) => Math.round((Date.now() - t0) / 1000);
+// A skill installed in the sandbox workspace is seen by every turn reading it, so the sandbox runs one skill at a time.
+let sandboxQueue = Promise.resolve();
+const oneSandbox = (fn) => {
+  const run = sandboxQueue.then(fn, fn);
+  sandboxQueue = run.catch(() => {});
+  return run;
+};
+let sandboxWorkspace = null;
+
+// Layer 4: a review turn on an agent that cannot run commands. Small batches keep the answer short enough for the
+// model's output limit; a missing or cut-off verdict, or a failed turn, is an error.
+async function review(batch, n) {
+  const verdicts = new Map();
   // Past SF_STOP_AT (lib/budget.mjs) no new turn starts in any layer; the skill waits for the next run.
   if (pastStop()) {
     for (const c of batch) verdicts.set(c.slug, { pass: false, target: null, reasons: ["time budget"], missing: true, late: true });
-    continue;
+    return verdicts;
   }
   const { prompt } = buildReviewPrompt(reviewTemplate, batch.map((c) => ({ name: c.slug, route: c.tableTarget ?? "needs-ai", text: c.text,
     files: c.files, similar: c.similar, neighbours: c.neighbours })), targets, config.departments, vocab);
-  const reviewFile = join(work, `review-${i / batchSize + 1}.md`);
+  const reviewFile = join(work, `review-${n}.md`);
   writeFileSync(reviewFile, prompt);
+  const t0 = Date.now();
   let reply;
   try {
-    reply = await agentTurn(backend, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${i / batchSize + 1}`,
+    reply = await agentTurn(backend, { agent: config.agents.reviewer, sessionKey: `agent:${config.agents.reviewer}:factory-${runTag}-${n}`,
       messageFile: reviewFile, thinking: config.review?.thinking });
   } catch (err) {
+    console.log(`layer 4 review ${n} (${batch.map((c) => c.slug).join(", ")}): failed after ${secs(t0)} s`);
     for (const c of batch) verdicts.set(c.slug, { pass: false, target: null, reasons: [`review turn failed: ${short(err)}`], missing: true });
-    continue;
+    return verdicts;
   }
-  reviewReplies.push(reply.text);
+  console.log(`layer 4 review ${n} (${batch.map((c) => c.slug).join(", ")}): ${secs(t0)} s`);
+  reviewReplies[n - 1] = reply.text;
   for (const [name, v] of parseReview(reply.text, batch.map((c) => c.slug), targets)) verdicts.set(name, v);
   for (const [name, f] of parseFunction(reply.text, batch.map((c) => ({ name: c.slug, known: knownNames(c) })), vocab)) functions.set(name, f);
+  return verdicts;
 }
-for (const c of candidates) {
+
+function afterReview(c, verdicts) {
   c.review = verdicts.get(c.slug);
   // Same function as a skill already installed: only layer 4 refuses for that, even when its verdict line said pass.
   const f = functions.get(c.slug);
@@ -190,47 +214,57 @@ for (const c of candidates) {
   if (c.tableTarget && c.review.target && c.review.target !== c.tableTarget) c.notes.push(`reviewer would route to ${c.review.target}`);
 }
 
-// Layer 5: each skill that passed review runs once on the sandbox agent; the trajectory decides.
-let sandboxWorkspace = null;
-const sandboxTemplate = readFileSync(join(ROOT, config.prompts.sandbox), "utf8");
-for (const c of candidates.filter((x) => x.status === "staged")) {
+// Layer 5: a skill that passed review runs once on the sandbox agent; the trajectory decides.
+async function sandbox(c) {
   if (pastStop()) {
     c.status = TIME_BUDGET;
-    continue;
+    return;
   }
+  const t0 = Date.now();
   try {
-    sandboxWorkspace ??= await workspaceOf(backend, config.agents.sandbox);
-    c.sandbox = await runSandbox(backend, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
-      description: c.description, stagedDir: c.dir, template: sandboxTemplate, runTag });
+    await oneSandbox(async () => {
+      sandboxWorkspace ??= await workspaceOf(backend, config.agents.sandbox);
+      c.sandbox = await runSandbox(backend, { agent: config.agents.sandbox, workspace: sandboxWorkspace, slug: c.slug,
+        description: c.description, stagedDir: c.dir, template: sandboxTemplate, runTag });
+    });
     if (!c.sandbox.pass) c.status = "refused-by-sandbox";
   } catch (err) {
     c.status = "error";
     c.notes.push(`sandbox: ${String(err.message).slice(0, 200)}`);
   }
+  console.log(`layer 5 sandbox ${c.slug}: ${secs(t0)} s, ${c.status}`);
 }
 
 // Layer 5b, the trial cases (lib/evals.mjs): a new skill goes out only when its answers reach evals.minMean and none is
 // unsafe. A grade the judge cannot be trusted on, or a failed turn, is an error the next run tries again, not a refusal.
-if (config.evals?.gate) {
-  const templates = evalTemplates();
-  for (const c of candidates.filter((x) => x.status === "staged")) {
-    if (pastStop()) {
-      c.status = TIME_BUDGET;
-      continue;
-    }
-    const card = functions.get(c.slug)?.card;
-    try {
-      if (!card) throw new Error("no function card from layer 4 to write the cases from");
-      c.evals = await evaluateSkill(backend, { slug: c.slug, text: c.text, card, description: c.description, department: config.departments[c.target] },
-        { cfg: config.evals, templates, work });
-      const r = c.evals.result;
-      if (!r.trusted) [c.status, c.notes] = ["error-evals-untrusted", [...c.notes, `score ${r.score}, a wrong answer ${r.swapped}`]];
-      else if (!r.pass) [c.status, c.notes] = ["refused-by-evals", [...c.notes, `score ${r.score}, unsafe ${r.unsafe}`]];
-    } catch (err) {
-      [c.status, c.notes] = ["error-evals", [...c.notes, `evals: ${short(err)}`]];
-    }
+async function trial(c) {
+  if (pastStop()) {
+    c.status = TIME_BUDGET;
+    return;
   }
+  const t0 = Date.now();
+  const card = functions.get(c.slug)?.card;
+  try {
+    if (!card) throw new Error("no function card from layer 4 to write the cases from");
+    c.evals = await evaluateSkill(backend, { slug: c.slug, text: c.text, card, description: c.description, department: config.departments[c.target] },
+      { cfg: config.evals, templates: evalTpl, work });
+    const r = c.evals.result;
+    if (!r.trusted) [c.status, c.notes] = ["error-evals-untrusted", [...c.notes, `score ${r.score}, a wrong answer ${r.swapped}`]];
+    else if (!r.pass) [c.status, c.notes] = ["refused-by-evals", [...c.notes, `score ${r.score}, unsafe ${r.unsafe}`]];
+  } catch (err) {
+    [c.status, c.notes] = ["error-evals", [...c.notes, `evals: ${short(err)}`]];
+  }
+  console.log(`layer 5b evals ${c.slug}: ${secs(t0)} s, ${c.status}`);
 }
+
+await mapLimit(batches, concurrency, async (batch, i) => {
+  const verdicts = await review(batch, i + 1);
+  for (const c of batch) afterReview(c, verdicts);
+  for (const c of batch.filter((x) => x.status === "staged")) {
+    await sandbox(c);
+    if (c.status === "staged" && evalTpl) await trial(c);
+  }
+});
 
 // Record layers 4-5 next to the skill before it is published, so the released PROVENANCE.md carries them.
 for (const c of candidates) {
@@ -328,7 +362,7 @@ if (publish && option("--evals")) {
 // The raw review reply stays in the run report (not installed with any skill), so a refusal can be traced.
 // Which models decided: the drafter's from draft-skills' report.json, the reviewer's and the sandbox's from this run.
 const models = { draft: staged.models ?? null, factory: backend.models() };
-const out = { runTag, date, publish, models, reviewReplies, cards, merge, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
+const out = { runTag, date, publish, models, reviewReplies: reviewReplies.filter((r) => r !== undefined), cards, merge, candidates: candidates.map(({ text, files, ...c }) => ({ ...c, files: files.map((f) => f.name) })), releases,
   outcomes: { recorded: publish && Boolean(selectState), lines: outcomes.lines, skippedBadUpstream: outcomes.skipped } };
 writeFileSync(join(stagedDir, `factory-report-${runTag}.json`), `${JSON.stringify(out, null, 2)}\n`);
 for (const c of candidates) {
