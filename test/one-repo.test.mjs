@@ -1,9 +1,9 @@
 // Where bot skills go (G4 of SKILL-FACTORY.md): tiktok into dept-mkt-ecom, content into dept-mkt-social, tagged skills/vX.Y.Z;
-// the other targets stay in skill-factory's own main branch, tagged auto/vX.Y.Z. Each target goes into
+// common and manager stay in skill-factory's own main branch, tagged auto/vX.Y.Z. Each target goes into
 // skills/<group prefix>-auto with its own assignment id; names are checked against every repo the Macs install from
 // (dedupRepos). Git is faked (clone = copy of a tree, add = snapshot); the trusted validator is real.
 // The last two tests need trees: SIM_REPOS_DIR (clones of the dept-* repos side by side), SIM_SEED_REPO (a skill-factory
-// tree that already holds a bot skill "factory-it-demo") and SIM_VALIDATOR (dept-it's tools/validate-skills.mjs).
+// tree that already holds a bot skill "factory-common-demo") and SIM_VALIDATOR (dept-it's tools/validate-skills.mjs).
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,16 +90,17 @@ test("namesByRepo over dedupRepos: each repo cloned once with the runner given",
     }
     return "";
   };
-  const names = await namesByRepo(reader, config.owner, [...config.dedupRepos, ...Object.values(config.targets)]);
-  assert.deepEqual(clones, config.dedupRepos);
+  const repos = [...config.dedupRepos, ...Object.values(config.targets)];
+  const names = await namesByRepo(reader, config.owner, repos);
+  assert.deepEqual(clones, [...new Set(repos)]);
   assert.ok(names.get("dept-it").has("paygate-engineering"), "a human skill of dept-it is seen");
-  assert.ok(names.get("skill-factory").has("factory-it-demo"), "a bot skill already published is seen");
+  assert.ok(names.get("skill-factory").has("factory-common-demo"), "a bot skill already published is seen");
   // What bin/factory.mjs refuses: a name used in a repo other than the target's.
   const elsewhere = (slug, target) => [...names].filter(([repo, set]) => repo !== config.targets[target] && set.has(slug)).map(([r]) => r);
-  assert.deepEqual([elsewhere("paygate-engineering", "it"), elsewhere("factory-it-demo", "it")], [["dept-it"], []]);
+  assert.deepEqual([elsewhere("paygate-engineering", "common"), elsewhere("factory-common-demo", "common")], [["dept-it"], []]);
 });
 
-test("publishRepo into skill-factory main (code + skills): it-auto and manager-auto, assignments, auto/v tags, validator OK", { skip: !SEED || !VALIDATOR }, async () => {
+test("publishRepo into skill-factory main (code + skills): common-auto and manager-auto, assignments, auto/v tags, validator OK", { skip: !SEED || !VALIDATOR }, async () => {
   const snaps = tmp("sf-snap-");
   let tags = "factory/v1.0.0\n";  // a code release on the same repo must not count
   const publishTarget = async (target, slug) => {
@@ -120,13 +121,13 @@ test("publishRepo into skill-factory main (code + skills): it-auto and manager-a
       skills: [{ slug, dir: skill }], validator: VALIDATOR, node: process.execPath, user: "bot", email: "bot@example.com", dryRun: false });
     return { r, snap, calls };
   };
-  const it = await publishTarget("it", "factory-it-new");
+  const common = await publishTarget("common", "factory-common-new");
   const mg = await publishTarget("manager", "factory-manager-new");
-  assert.deepEqual([it.r.repo, it.r.tag, mg.r.repo, mg.r.tag], ["skill-factory", "auto/v1.0.0", "skill-factory", "auto/v1.0.1"]);
-  assert.ok(it.calls.includes("clone --quiet --branch main https://github.com/DElements-Lab/skill-factory.git " + it.calls[0].split(" ").at(-1)));
-  assert.ok(it.calls.includes("push --quiet origin HEAD:main") && it.calls.includes("push --quiet origin auto/v1.0.0"));
-  assert.ok(readFileSync(join(it.snap, "skills/it-auto/factory-it-new/SKILL.md"), "utf8").includes("factory-it-new"));
-  assert.ok(readFileSync(join(it.snap, "bin/factory.mjs"), "utf8").length > 0, "the release tree is the whole repo, code included");
+  assert.deepEqual([common.r.repo, common.r.tag, mg.r.repo, mg.r.tag], ["skill-factory", "auto/v1.0.0", "skill-factory", "auto/v1.0.1"]);
+  assert.ok(common.calls.includes("clone --quiet --branch main https://github.com/DElements-Lab/skill-factory.git " + common.calls[0].split(" ").at(-1)));
+  assert.ok(common.calls.includes("push --quiet origin HEAD:main") && common.calls.includes("push --quiet origin auto/v1.0.0"));
+  assert.ok(readFileSync(join(common.snap, "skills/common-auto/factory-common-new/SKILL.md"), "utf8").includes("factory-common-new"));
+  assert.ok(readFileSync(join(common.snap, "bin/factory.mjs"), "utf8").length > 0, "the release tree is the whole repo, code included");
   assert.match(readFileSync(join(mg.snap, "assignments.conf"), "utf8"), /^manager-auto manager$/m);
 });
 

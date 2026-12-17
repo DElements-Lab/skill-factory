@@ -1,7 +1,7 @@
 # Đường Mac/OpenClaw đã bỏ
 
-Quyết định 11/12: toàn bộ workflow chạy trên Harness Cloud; Mac không dùng OpenClaw hay Codex, người dùng cuối dùng Gemini web.
-Nhà máy chỉ còn một đường chạy: pipeline `sf_*` trên Harness Cloud, model gọi qua `lib/model.mjs`. `draft-skills` và
+Quyết định 11/12 cho luồng xuất bản skill dùng chung: chạy trên Harness Cloud; người dùng cuối của luồng này dùng Gemini web.
+Luồng xuất bản chạy bằng pipeline `sf_*` trên Harness Cloud, model gọi qua `lib/model.mjs`. `draft-skills` và
 `factory` không còn cờ `--backend`. Không xoá file nào: phần cũ chuyển vào `legacy/` bằng `git mv`, không gì gọi tới nó.
 
 | File trong `legacy/` | Trước là | Thay bằng |
@@ -19,6 +19,7 @@ Job đêm `local.skill-factory` trên Mac IT: không còn (đọc trên Mac 11/1
 
 | File | Lý do giữ |
 |---|---|
+| `README.md`, `distribution/personal-skill-factory/SKILL.md` | Cách cài và chạy Factory cá nhân trong workspace của thành viên. Luồng này dùng CLI local để xuất Preview |
 | `docs/legacy.md`, `test/legacy.test.mjs` | Chính danh sách này và test canh nó |
 | `config/graph-vocab.json` | Từ điển nhận nền tảng được nhắc trong **nội dung skill** (skill cũ trong Kho có nhắc); là dữ liệu, không gọi gì. Bỏ từ này phải tăng `version` và dựng lại toàn bộ graph |
 | `config/signals.json` | Danh sách tên lệnh công khai mà `sf_signals` nhận, phải giống danh sách của `signals.py` trên Mac; là dữ liệu, không gọi gì |

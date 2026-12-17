@@ -1,0 +1,87 @@
+name: Personal Factory CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node tools/personal-pilot.mjs test
+      - run: node tools/validate-skills.mjs .
+      - name: Package the Full Factory
+        run: node tools/package-personal-factory.mjs "$RUNNER_TEMP/personal-factory-full"
+      - name: Upload the versioned installer
+        if: github.repository == 'DElements-Lab/skill-factory' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: personal-skill-factory-full
+          path: |
+            ${{ runner.temp }}/personal-factory-full/personal-skill-factory.zip
+            ${{ runner.temp }}/personal-factory-full/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  local-pc:
+    name: Local portal (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Extract and check the PC source ZIP
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'factory-pc.zip'
+          $install = Join-Path $env:RUNNER_TEMP 'Skill Factory pilot'
+          git archive --format=zip --prefix=skill-factory/ -o $zip HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $zip -DestinationPath $install
+          Set-Location (Join-Path $install 'skill-factory')
+          node --test test/personal-startup.test.mjs test/personal-portal.test.mjs test/personal-full.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tools/personal-pilot.mjs smoke (Join-Path $env:RUNNER_TEMP 'personal-factory-pc-output')
+
+  synthetic-pilot:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DElements-Lab/skill-factory' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the checked-in synthetic example
+        run: node tools/personal-pilot.mjs smoke "$RUNNER_TEMP/personal-factory-synthetic"
+      - name: Upload the synthetic package and verification files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synthetic-blender-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/personal-factory-synthetic/blender-glb-export.zip
+            ${{ runner.temp }}/personal-factory-synthetic/receipt.json
+            ${{ runner.temp }}/personal-factory-synthetic/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3

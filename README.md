@@ -7,12 +7,88 @@ one commit and one release tag per target. tiktok goes to dept-mkt-ecom and cont
 (`tagPrefix`); it, common, manager and, until its Mac is ready, shopee stay in this repo, tagged `auto/vX.Y.Z` (`tagPrefixByRepo`).
 The assignment line gives the group to `main` (`installAgent`; manager skills to `manager`). Human-written skills sit next to
 them in the department repos.
-Every step runs as a pipeline on Harness Cloud (`sf_*`, `.harness/`); nothing runs on a Mac. Staff use the skills in
+The shared publishing pipeline runs on Harness Cloud (`sf_*`, `.harness/`). Staff use the skills in
 Gemini web. What ran on the Macs before is in `legacy/` (why, and what still names it: `docs/legacy.md`). Code releases
 of the factory itself are tagged `factory/vX.Y.Z` and do not install skills.
 Plan and decisions: Google Chat space IT DEPT, task "Build automated skill factory on IT Mac mini".
 
 Rule: a step a script or tool can do is never given to an AI.
+
+## Install the personal Factory on Windows or macOS
+
+Use the Full skill when you want an agent to propose **which personal skills to build** from your own notes. The agent reads the material you approve for that session. The bundled Node.js CLI checks the local source files, prepares the plan and packages the candidates you select. GitHub distributes the Factory code. Member requests, plans, receipts and ZIPs stay in your chosen folders unless you share them.
+
+1. Sign in to the private repo. Open the **Personal Factory CI** run identified by your maintainer for the reviewed revision. When available, download its **personal-skill-factory-full** artifact and extract the GitHub wrapper to find `personal-skill-factory.zip` and `SHA256SUMS`. To make the same package from source, download the source ZIP at the specified commit or tag, extract it, open PowerShell or Terminal in the folder containing `tools`, and run `node tools/package-personal-factory.mjs "../factory-package"` with Node.js 24 and a fresh destination. Compare the inner ZIP's SHA-256 with `SHA256SUMS` using `Get-FileHash personal-skill-factory.zip` on Windows or `shasum -a 256 personal-skill-factory.zip` on macOS.
+2. Extract the installable ZIP. Copy the **entire** `personal-skill-factory` folder into the active skills directory below. The installed folder should contain `SKILL.md`, `factory-version.json` and `bin/personal-skill-factory.mjs`. Local execution requires Node.js 24 in the environment that runs the CLI. There are no npm dependencies to install.
+3. Start or reload your agent session and ask, for example, **“Use personal-skill-factory to propose Blender delivery skills from studio-notes.md. The target can export GLB in Blender.”** Give it only the files you want processed. Review the proposed names, workflows, checks and citations. Choose one, several or none. An Update also requires approval of the pinned base skill.
+4. After the build, each individual ZIP in `<output>/result/skills/` contains one installable skill. Several selected skills also produce `<output>/result/bundle.zip`; the private build receipt is `<output>/result/receipt.json`. Import the chosen skill into its target agent and try its acceptance cases there. **Preview** means Factory checked the package and matched the source passages. The member reviews whether the proposed steps follow from those passages. The target agent and tools still need a real task test.
+
+| Host | Where to load the Factory |
+| --- | --- |
+| Codex on a PC | Copy into `.agents/skills/` in your chosen project and start a new session there. Grant access to the separate request folder when needed. [Codex skills](https://learn.chatgpt.com/docs/build-skills) |
+| OpenClaw | Copy into `skills/` in that agent's active workspace. Its execution environment must have Node.js 24, access to the request folder and permission to run the CLI. Use paths visible to that sandbox. [OpenClaw skills](https://docs.openclaw.ai/tools/skills) |
+| Gemini CLI | With a working, entitled Gemini CLI installation and Agent Skills enabled, copy into `.gemini/skills/` in a trusted workspace. Check `/skills list` after reloading. [Gemini CLI skills](https://geminicli.com/docs/cli/skills/) · [Google account access changes](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) |
+| Gemini Apps in a browser | Supply the Factory's root `SKILL.md` as instructions and share only approved excerpts or files. Gemini proposes the jobs and returns JSON for you to save. Run the local CLI on your own PC, review the plan and select candidates. Then import each generated skill using your account's available upload option or use the extracted `SKILL.md` as chat instructions. [Gemini Apps upload requirements](https://support.google.com/gemini/answer/17094296) |
+
+The [Full skill instructions](distribution/personal-skill-factory/SKILL.md) include a worked manifest and proposal for free-form notes. They also cover named SOPs that the CLI can read directly. To see the commands from the installed Factory directory, run `node bin/personal-skill-factory.mjs --help`. Keep inputs and generated skills in a separate personal folder. To change Factory versions, keep a backup of the previous installation outside the agent's skills directory, install one complete reviewed version, reload the session, and prepare the plan again.
+
+## Member portal (local pilot)
+
+Sign in to GitHub with access to the private DElements-Lab repository. Open the commit or version link provided by the pilot maintainer and download its source ZIP with **Code → Download ZIP**. Extract it into a new folder named for that version and open PowerShell on Windows or Terminal on macOS in the extracted folder that contains `apps`. Check `node --version` for Node.js 24, then run:
+
+```sh
+node apps/factory-web/server.mjs
+```
+
+Open **http://127.0.0.1:4173** on that computer. Choose **Điền mẫu Blender**, then **Phân tích tài liệu**. Review the candidate’s steps and source lines, then choose **Dựng và tải ZIP Preview**. The ZIP contains one `<skill-name>/SKILL.md`. Import it into the intended agent and test the cases on that host. The local portal holds up to 32 recent plans in memory for 30 minutes. Closing the server clears them. The portal runs without a model, cloud database or sign-in. Keep your Markdown and generated downloads outside the program folder so you can switch versions independently.
+
+To update Factory, stop it with **Ctrl+C**, extract the new GitHub ZIP into a separate folder, and start the same command there. Run the Blender sample after changing versions to check that you can download a Preview. To roll back, stop the new copy and start the previous folder. Analyze your sources again after either switch to get a fresh proposal.
+
+To update an installed skill, save the previous ZIP, rebuild from the same Markdown, and replace the one installed skill in your target agent. Keep backup folders outside the agent's active skill directory. Use the saved ZIP to restore the previous `SKILL.md` if needed.
+
+For your own SOP, paste or select up to eight Markdown files, name the desired `##` workflow heading in your goal, and declare the capabilities available in the target host. Separate multiple requested headings with semicolons. A selected section uses the following form:
+
+```markdown
+## Blender GLB export
+Trigger: A delivery collection is ready.
+Outcome: A checked catalog.glb file.
+Requires: blender.export-glb
+1. Export only the delivery collection as catalog.glb.
+Check: The file contains only the approved meshes.
+```
+
+Use consecutively numbered actions with one plain-text `Check:` per step. `Requires:` is optional. This local discovery path uses named procedures and their source wording. For free-form books or notes, use the Full skill above or prepare reviewed SOP sections for this portal. The build rechecks the selected plan, runs the generated-skill importer and package validator, reopens the archive and labels it **Preview**. Real host behavior needs a separate test.
+
+By default the pilot starts with an empty catalog. To compare an existing member-visible catalog, set `SKILL_FACTORY_CATALOG` to a local JSON file containing the pinned catalog array from the [request schema](config/personal/request.schema.json) before starting the server. The server owns this catalog for the session. A compatible catalog row can carry a prior Factory skill as `base: {skillText, sha256}`. An append-only Update displays the pinned original and requires explicit approval of its digest. The build preserves the original steps and checks and returns a separate personal ZIP.
+
+The [Personal Factory CI workflow](.github/workflows/personal-factory-ci.yml) runs the tests on pull requests and checks a freshly unpacked copy on Windows and macOS. Its default-branch manual pilot builds the checked-in synthetic Blender example and uploads its ZIP and verification files. To run the same checks locally, use `node tools/personal-pilot.mjs test` and `node tools/personal-pilot.mjs smoke <new-directory-outside-the-repo>`. The shared cloud portal and private member-job worker remain planned.
+
+## Structured planner interface
+
+Run the plan-only command with Node 24 from the repository root:
+
+```sh
+node bin/plan-personal-skills.mjs test/fixtures/personal-plan/blender.json
+```
+
+The command reads one JSON file and prints a proposal. The example requests one new Blender GLB delivery skill and reuses a matching preview skill. The KYC section contributes no skill. Each candidate includes its disposition, reason, cases and supporting passages. Treat the output as private wherever the input contains private text.
+
+The [request schema](config/personal/request.schema.json) and [plan schema](config/personal/plan.schema.json) define the local interface. The request supplies the owner's goal, host capabilities, selected and authorized source IDs, and requested jobs. A job declares its proposed name, trigger, outcome, required rules, capabilities and acceptance cases. Provide every selected source. The catalog is an already authorized snapshot. For the local pilot the caller supplies those job and rule identifiers. The local portal can derive these inputs from named Markdown SOP sections. For free-form material, the Full skill can author a proposal for the local CLI. The authenticated cloud portal remains planned.
+
+Use the example for the normalized source format. To supply Markdown directly, replace a source's `sections` with `markdown` and `bindings`. For example:
+
+```json
+{
+  "id": "mixed-handbook",
+  "revision": "handbook-pilot-v1",
+  "markdown": "## GLB export\nExport only the delivery collection as catalog.glb.\n## KYC\nRequest proof of identity.",
+  "bindings": [
+    {"id": "catalog-export", "heading": "GLB export", "rules": ["blender.export"]}
+  ]
+}
+```
+
+Use simple top-level ATX sections for inline Markdown. For documents with Setext headings, HTML blocks, nested lists or block quotes, pass reviewed atomic sections. Bind every rule the job requires to an authorized passage. A missing rule or missing host capability blocks the candidate. The CLI reads inline data only. It does not call a model, run the drafter, or create a skill package.
 
 ## Layers
 
